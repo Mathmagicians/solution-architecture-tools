@@ -148,7 +148,7 @@ alone.
 - A decision is prepared before it is brought: both sides of a comparison are read in the tree and are of the
   same kind, a short name beside a short name. A question about a name quotes it as the code builds it, and the
   answer is passed on with the form it names and where that form lives: the name of a setting in
-  `arch-tool.yaml`, the name of a command as the help prints it. A decision that turns out to rest on a
+  `archie.yaml`, the name of a command as the help prints it. A decision that turns out to rest on a
   misreading is said to be so in one line.
 - A request this session's settings refuse is reported once, with the command and its output, and the command
   themathmagician can run; it is never passed to a peer.

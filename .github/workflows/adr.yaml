@@ -1,0 +1,75 @@
+name: adr
+
+# the decision records of docs/adr on their way: a pull request with a record that says Draft is red, since its
+# author commits In review; an approval of the pull request is a commit on its branch, by the one who approves,
+# that says Decided and who approved
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - docs/adr/**
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+
+jobs:
+  in-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the records the pull request changes are read from git
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: never
+      - name: no record of the pull request says Draft
+        run: make adr-check BASE_REF="$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
+  decided:
+    # an approval counts when it is of one who may write to the repository: on a public repository anyone may
+    # leave a review. A pull request from a fork gives the pipeline no right to write to its branch
+    if: >-
+      github.event_name == 'pull_request_review' && github.event.review.state == 'approved'
+      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.review.author_association)
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      APPROVER: ${{ github.event.review.user.login }}
+      APPROVER_ID: ${{ github.event.review.user.id }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: never
+      - name: the approval as a commit on the branch of the pull request, by the one who approved
+        run: >-
+          make adr-approve BASE_REF="$BASE_REF" HEAD_REF="$HEAD_REF" APPROVER="@$APPROVER"
+          APPROVER_NAME="$APPROVER" APPROVER_EMAIL="$APPROVER_ID+$APPROVER@users.noreply.github.com"
+        env:
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      # GitHub's own: a push of the pipeline starts no workflow, so the check of the branch is started by name
+      - name: the check of the branch, on the commit of the approval
+        run: gh workflow run cicd --ref "$HEAD_REF"

@@ -4,7 +4,7 @@ left to right direction
 
 actor "Archie Diagnome" as archie
 file "Markdown in your repository" as markdown
-component "arch-tool" as tool
+component "archie" as tool
 cloud "Pages of Confluence" as pages
 cloud "Issues of Jira" as issues
 folder "Drawings in every format" as drawings

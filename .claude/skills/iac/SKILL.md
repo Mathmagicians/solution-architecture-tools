@@ -14,11 +14,14 @@ make target. Nothing is set by hand in the browser.
 |---|---|---|
 | `.github/repository.json` | how a pull request merges, what the repository offers, its description | `make gh-settings` |
 | `.github/branch-protection.json` | the protection of `main`: the required checks, linear history, no force push, admins included | `make gh-main-protection` |
+| `.github/pages.json` | GitHub Pages: the branch and the folder it serves | `make gh-pages` |
 
 - The repository is created once, by hand, and no target does it; the command is a comment above `gh-init` in
   the Makefile.
-- `make gh-init` applies the settings and the protection of `main`, after the first push: the protection needs
-  `main` on GitHub.
+- `make gh-init` applies the settings, the protection of `main`, and GitHub Pages, after the first push: the
+  protection needs `main` on GitHub. `make gh-pages` starts the branch `gh-pages`, empty, where origin has none.
+- A target that applies prints what GitHub holds after it, and `make gh-check` prints all of it and changes
+  nothing.
 - The owner and the name come from the remote `origin`.
 
 ## The rules

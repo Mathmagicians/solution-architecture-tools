@@ -14,9 +14,9 @@ A fact that is someone else's has its home with them: we refer to it by a pinned
 
 | Fact | Its one home | Who refers to it |
 |---|---|---|
-| The names of the tokens and their scopes | `example/.arch-tool.sample` | the tool, the README, the workflows, by name |
-| The account and its tokens | `.arch-tool`, or the environment of a pipeline | the tool reads them for the command it runs; nothing else reads them |
-| The settings of a site and their comments | the template `arch-tool.yaml` the tool brings | `arch-tool init`, `Settings`, the example |
+| The names of the tokens and their scopes | `example/.archie.sample` | the tool, the README, the workflows, by name |
+| The account and its tokens | `.archie`, or the environment of a pipeline | the tool reads them for the command it runs; nothing else reads them |
+| The settings of a site and their comments | the template `archie.yaml` the tool brings | `archie init`, `Settings`, the example |
 | The logo and the greeting | `logo.txt` beside the classes | the tool's help, `make help` |
 | The conventions of a page and an issue | the README, How a page is written, and `example/` | the renderers, their tests |
 | The version | the git tag | Gradle, `make version`, the release |
@@ -28,7 +28,7 @@ A fact that is someone else's has its home with them: we refer to it by a pinned
 
 ## Off limits for agents
 
-- `.arch-tool` and `.env*`: never read, never opened, never sourced. `make` carries the values into the one
+- `.archie` and `.env*`: never read, never opened, never sourced. `make` carries the values into the one
   command that needs them, and that is the whole contact.
 - Git writes: no `add`, `commit`, `push`, `pull`, `checkout`, `rebase`, `tag`, `stash`, `config`, no branch
   changes. Staging is themathmagician's.

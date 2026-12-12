@@ -1,5 +1,11 @@
 package dk.mathmagicians.archtool.atlassian;
 
+import static dk.mathmagicians.archtool.atlassian.Markdown.BOLD;
+import static dk.mathmagicians.archtool.atlassian.Markdown.FENCE;
+import static dk.mathmagicians.archtool.atlassian.Markdown.HEADING;
+import static dk.mathmagicians.archtool.atlassian.Markdown.ITEM;
+import static dk.mathmagicians.archtool.atlassian.Markdown.LINK;
+
 import dk.mathmagicians.archtool.Refused;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -23,25 +29,44 @@ import java.util.stream.Stream;
 final class Storage {
 
     private static final Pattern IMAGE = Pattern.compile("!\\[[^\\]]*\\]\\([^)]+\\)");
-    private static final Pattern LINK = Pattern.compile("\\[[^\\]]+\\]\\([^)]+\\)");
     private static final Pattern TO_JIRA =
             Pattern.compile("^https://[a-z0-9-]+\\.atlassian\\.net/(browse|secure|jira)/");
     private static final Pattern STATUS = Pattern.compile("\\{status:[^}]+\\}");
     private static final Pattern COLOUR = Pattern.compile(":[^:]*$");
-    private static final Pattern BOLD = Pattern.compile("\\*\\*[^*]+\\*\\*");
     private static final Pattern MENTION =
             Pattern.compile("@([A-Za-z]+\\.[A-Za-z]+|[0-9A-Za-z]+:[0-9a-f-]+)");
     private static final Pattern NAMED_IN_BRACKETS = Pattern.compile("\\[\\[[^\\]]+\\]\\]");
     private static final Pattern DRAWING =
             Pattern.compile("^```mermaid [A-Za-z0-9][A-Za-z0-9._-]*\\.drawio$");
     private static final Pattern MIRRORED = Pattern.compile(" [A-Za-z0-9][A-Za-z0-9._-]*\\.ya?ml$");
-    private static final Pattern HEADING = Pattern.compile("^#+ .*");
-    private static final Pattern ITEM = Pattern.compile("^ *(-|[0-9]+\\.) .*");
-    private static final Pattern SEPARATOR = Pattern.compile("^[-:| ]+$");
     private static final Pattern NUMBER =
             Pattern.compile("^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?");
     private static final Pattern GEOMETRY = Pattern.compile("<mx(Geometry|Point) ");
-    private static final String ESCAPED_PIPE = "\u001c";
+
+    /// the last part of a title, `Team | Topic | Page`, the name a text links the page by
+    private static final Pattern BEFORE_THE_LAST_PART = Pattern.compile("^.* \\| ");
+
+    private static final String MACRO = "<ac:structured-macro ac:name=\"%s\">";
+    private static final String MACRO_END = "</ac:structured-macro>";
+    private static final String PARAMETER = "<ac:parameter ac:name=\"%s\">%s</ac:parameter>";
+    private static final String LINK_TO = "<a href=\"%s\"%s>%s</a>";
+
+    private static String macro(String name) {
+        return MACRO.formatted(name);
+    }
+
+    private static String parameter(String name, String value) {
+        return PARAMETER.formatted(name, value);
+    }
+
+    private static String lastPart(String title) {
+        return BEFORE_THE_LAST_PART.matcher(title).replaceFirst("");
+    }
+
+    /// A line of a code macro: what would end its CDATA is split over two.
+    private static String inCdata(String line) {
+        return line.replace("]]>", "]]]]><![CDATA[>");
+    }
 
     private final Map<String, String> people = new HashMap<>();
     private final String jiraServer;
@@ -67,7 +92,7 @@ final class Storage {
             }
         }
         for (String full : titles(pagesFolder)) {
-            String name = full.replaceFirst("^.* \\| ", "");
+            String name = lastPart(full);
             pages.put(name, full);
             // a title whose last part is one word is named in the text by the whole title
             if (!name.contains(" ") && !name.equals(full)) {
@@ -115,7 +140,7 @@ final class Storage {
         List<String> paths = new ArrayList<>();
         boolean inCode = false;
         for (String line : lines) {
-            if (line.startsWith("```")) {
+            if (line.startsWith(FENCE)) {
                 inCode = !inCode;
                 continue;
             }
@@ -126,7 +151,7 @@ final class Storage {
             while (image.find()) {
                 String link = image.group();
                 String path = link.substring(link.indexOf("](") + 2, link.length() - 1);
-                if (!path.matches("^https?:.*")) {
+                if (!Markdown.web(path)) {
                     paths.add(path);
                 }
             }
@@ -183,14 +208,14 @@ final class Storage {
                     header = true;
                 } else if (header) {
                     header = !line.equals("---");
-                } else if (inJira && line.startsWith("```")) {
+                } else if (inJira && line.startsWith(FENCE)) {
                     inJira = false;
                 } else if (inJira) {
                     if (!line.isEmpty()) {
                         issues(line);
                     }
                 } else if (inDrawing) {
-                    inDrawing = !line.startsWith("```");
+                    inDrawing = !line.startsWith(FENCE);
                 } else if (!inCode && DRAWING.matcher(line).matches()) {
                     closeAll();
                     drawing(line.substring(11));
@@ -198,22 +223,22 @@ final class Storage {
                 } else if (!inCode && line.equals("```jira")) {
                     closeAll();
                     inJira = true;
-                } else if (inCode && line.startsWith("```")) {
+                } else if (inCode && line.startsWith(FENCE)) {
                     print("]]></ac:plain-text-body></ac:structured-macro>");
                     inCode = false;
                     mirrored = false;
                 } else if (inCode) {
                     if (!mirrored) {
-                        print(line.replace("]]>", "]]]]><![CDATA[>"));
+                        print(inCdata(line));
                     }
-                } else if (line.startsWith("```")) {
+                } else if (line.startsWith(FENCE)) {
                     closeAll();
                     mirrored = fence(line.substring(3));
                     inCode = true;
                 } else if (line.startsWith("# ") && !titled) {
                     titled = true;
                     ownFull = line.substring(2);
-                    own = ownFull.replaceFirst("^.* \\| ", "");
+                    own = lastPart(ownFull);
                 } else if (HEADING.matcher(line).matches()) {
                     closeAll();
                     int level = line.indexOf(' ');
@@ -228,9 +253,7 @@ final class Storage {
                                     + ">");
                     noLink = false;
                     if (line.matches("^#+ Pages$")) {
-                        print(
-                                "<ac:structured-macro ac:name=\"children\"><ac:parameter"
-                                        + " ac:name=\"all\">true</ac:parameter></ac:structured-macro>");
+                        print(macro("children") + parameter("all", "true") + MACRO_END);
                     }
                 } else if (line.startsWith("|")) {
                     flushParagraph();
@@ -240,7 +263,7 @@ final class Storage {
                     flushParagraph();
                     closeTable();
                     item(line);
-                } else if (line.matches("^[ \\t]*$")) {
+                } else if (Markdown.blank(line)) {
                     closeAll();
                 } else if (line.startsWith("> ")) {
                     if (!inQuote) {
@@ -270,15 +293,13 @@ final class Storage {
         /// A fence ```jira: the issues of its JQL, as a table of Jira's.
         private void issues(String jql) {
             print(
-                    "<ac:structured-macro ac:name=\"jira\"><ac:parameter ac:name=\"server\">System"
-                            + " Jira</ac:parameter><ac:parameter ac:name=\"serverId\">"
-                            + jiraServer
-                            + "</ac:parameter><ac:parameter"
-                            + " ac:name=\"columns\">key,summary,assignee,status,due</ac:parameter>"
-                            + "<ac:parameter ac:name=\"maximumIssues\">50</ac:parameter><ac:parameter"
-                            + " ac:name=\"jqlQuery\">"
-                            + escape(jql)
-                            + "</ac:parameter></ac:structured-macro>");
+                    macro("jira")
+                            + parameter("server", "System Jira")
+                            + parameter("serverId", jiraServer)
+                            + parameter("columns", "key,summary,assignee,status,due")
+                            + parameter("maximumIssues", "50")
+                            + parameter("jqlQuery", escape(jql))
+                            + MACRO_END);
         }
 
         /// Opens the code macro of a fence, and says whether the fence mirrors a file: then the
@@ -291,20 +312,16 @@ final class Storage {
                 path = language.substring(mirrors.start() + 1);
                 language = language.substring(0, mirrors.start());
             }
-            language = language.replaceAll("[^A-Za-z0-9]", "");
+            language = Markdown.language(language);
             List<String> content = path.isEmpty() ? List.of() : mirror(path);
-            out.append("<ac:structured-macro ac:name=\"code\">");
+            out.append(macro("code"));
             if (language.equals("mermaid")) {
-                out.append("<ac:parameter ac:name=\"title\">mermaid</ac:parameter>");
+                out.append(parameter("title", language));
             } else if (language.matches("^(bash|java|xml|yaml|sql)$")) {
-                out.append("<ac:parameter ac:name=\"language\">")
-                        .append(language)
-                        .append("</ac:parameter>");
+                out.append(parameter("language", language));
             }
             if (!path.isEmpty()) {
-                out.append("<ac:parameter ac:name=\"title\">")
-                        .append(path)
-                        .append("</ac:parameter>");
+                out.append(parameter("title", path));
             }
             out.append("<ac:plain-text-body><![CDATA[");
             content.forEach(this::print);
@@ -353,7 +370,7 @@ final class Storage {
                 if (status.isEmpty() && line.startsWith("status:")) {
                     status = line.replaceFirst("^status: *", "");
                 }
-                content.add(line.replace("]]>", "]]]]><![CDATA[>"));
+                content.add(inCdata(line));
             }
             out.append(
                     "<ac:structured-macro ac:name=\"warning\"><ac:rich-text-body><p><strong>AUTOMATICALLY"
@@ -434,7 +451,11 @@ final class Storage {
         }
 
         private void closeLists() {
-            while (!lists.isEmpty()) {
+            closeListsDeeperThan(0);
+        }
+
+        private void closeListsDeeperThan(int level) {
+            while (lists.size() > level) {
                 print("</li></" + lists.remove(lists.size() - 1) + ">");
             }
         }
@@ -454,11 +475,8 @@ final class Storage {
         }
 
         private void row(String written) {
-            String line =
-                    written.replace("\\|", ESCAPED_PIPE)
-                            .replaceFirst("^\\| ?", "")
-                            .replaceFirst(" ?\\|[ \\t]*$", "");
-            if (inTable && SEPARATOR.matcher(line).matches() && line.contains("-")) {
+            String line = Markdown.row(written);
+            if (inTable && Markdown.SEPARATOR.matcher(line).matches() && line.contains("-")) {
                 return;
             }
             String tag = "td";
@@ -475,8 +493,7 @@ final class Storage {
             String[] cells = line.isEmpty() ? new String[0] : line.split("\\|", -1);
             out.append("<tr>");
             for (int i = 0; i < cells.length; i++) {
-                String cell =
-                        cells[i].replaceAll("^[ \\t]+|[ \\t]+$", "").replace(ESCAPED_PIPE, "|");
+                String cell = Markdown.cell(cells[i], Markdown.BAR);
                 if (headerColumn) {
                     tag = i == 0 ? "th" : "td";
                 }
@@ -495,15 +512,13 @@ final class Storage {
             String type;
             if (line.startsWith("-")) {
                 type = "ul";
-                line = line.replaceFirst("^- ", "");
+                line = Markdown.bulleted(line);
             } else {
                 type = "ol";
-                line = line.replaceFirst("^[0-9]+\\. ", "");
+                line = Markdown.numbered(line);
             }
             int level = indent / 2 + 1;
-            while (lists.size() > level) {
-                print("</li></" + lists.remove(lists.size() - 1) + ">");
-            }
+            closeListsDeeperThan(level);
             if (lists.size() == level) {
                 print("</li>");
             }
@@ -538,7 +553,7 @@ final class Storage {
                 String alt = link.substring(2, middle).replace("\"", "&quot;");
                 String path = link.substring(middle + 2, link.length() - 1);
                 String shown =
-                        path.matches("^https?:.*")
+                        Markdown.web(path)
                                 ? "<ri:url ri:value=\"" + path + "\"/>"
                                 : "<ri:attachment ri:filename=\""
                                         + path.substring(path.lastIndexOf('/') + 1)
@@ -567,19 +582,10 @@ final class Storage {
                 linked.append(linkPages(rest.substring(0, link.start())));
                 // a link to Jira, an issue or a board, is a smart link: Confluence shows what it
                 // leads to
-                if (TO_JIRA.matcher(url).find()) {
-                    linked.append("<a href=\"")
-                            .append(url)
-                            .append("\" data-card-appearance=\"inline\">")
-                            .append(url)
-                            .append("</a>");
-                } else {
-                    linked.append("<a href=\"")
-                            .append(url)
-                            .append("\">")
-                            .append(label)
-                            .append("</a>");
-                }
+                linked.append(
+                        TO_JIRA.matcher(url).find()
+                                ? LINK_TO.formatted(url, " data-card-appearance=\"inline\"", url)
+                                : LINK_TO.formatted(url, "", label));
                 rest = rest.substring(link.end());
                 link = LINK.matcher(rest);
             }
@@ -599,16 +605,10 @@ final class Storage {
                 }
                 words =
                         words.substring(0, status.start())
-                                + "<ac:structured-macro ac:name=\"status\"><ac:parameter"
-                                + " ac:name=\"title\">"
-                                + label
-                                + "</ac:parameter>"
-                                + (colour.isEmpty()
-                                        ? ""
-                                        : "<ac:parameter ac:name=\"colour\">"
-                                                + colour
-                                                + "</ac:parameter>")
-                                + "</ac:structured-macro>"
+                                + macro("status")
+                                + parameter("title", label)
+                                + (colour.isEmpty() ? "" : parameter("colour", colour))
+                                + MACRO_END
                                 + words.substring(status.end());
                 status = STATUS.matcher(words);
             }

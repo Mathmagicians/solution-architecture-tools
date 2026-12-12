@@ -8,12 +8,13 @@
 
 ## Impact at a glance
 
-| Usability | Simplicity | Reliability | Security | Evolvability | In total |
-|---|---|---|---|---|---|
-| **=** | **+2** | **+1** | **=** | **+3** | **+6** |
-| 3 to 3 | 2 to 4 | 3 to 4 | 3 to 3 | 1 to 4 | |
+| | Usability | Simplicity | Reliability | Security | Evolvability | In total |
+|---|---|---|---|---|---|---|
+| Before | 3 | 2 | 3 | 3 | 1 | 12 |
+| After | 3 | 4 | 4 | 3 | 4 | 18 |
+| **Score** | **=** | **+2** | **+1** | **=** | **+3** | **+6** |
 
-<sub>A quality of the architecture is scored 1 to 5, before the decision and after it, and 5 is the good end in every column. The bold number is what the decision changes: + is better, - is worse, = is the same.</sub>
+<sub>A quality of the architecture is scored 1 to 5, before the decision and after it, and 5 is the good end in every column. The score is what the decision changes: + is better, - is worse, = is the same.</sub>
 
 ## Context
 

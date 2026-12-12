@@ -8,7 +8,7 @@ description: How a deck is built, worded, and drawn. Use when writing or changin
 A deck tells a story to an audience that reads a slide in seconds. Every line on a slide is a fact the audience
 needs. themathmagician owns the story and the wording; Claude draws, lays out, checks, and exports.
 
-`arch-tool slides` is on the roadmap: its map is `arch-tool slides` in the release's `discovery.md`. Until it is
+`archie slides` is on the roadmap: its map is `archie slides` in the release's `discovery.md`. Until it is
 built, this skill holds what a slide says and how it looks.
 
 ## The structure of a deck

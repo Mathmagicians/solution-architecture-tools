@@ -15,7 +15,7 @@ it is **In production**, once per release. The method, the folders, and the othe
 The gate runs in three steps: Claude runs the checks, presents the evidence in chat, and themathmagician signs off.
 
 Before the pull request, the sequence `cicd.yaml` plays, on the developer machine: `make check`, then
-`make install` and the installed `arch-tool help`. A red step is the finding, and the pull request waits.
+`make install` and the installed `archie help`. A red step is the finding, and the pull request waits.
 
 On the pull request:
 
@@ -33,7 +33,7 @@ After the merge:
 | Check | How |
 |---|---|
 | `v<version>` is on the merge commit, and the release holds a download per machine | `gh api repos/<repo>/tags`; the release's page |
-| The download runs on each machine it is built for | `arch-tool --version` and `arch-tool help` from the download |
+| The download runs on each machine it is built for | `archie --version` and `archie help` from the download |
 
 Evidence presented: the runs by id, the PR's checks, and what each download printed.
 `*verification.md` records each check with its evidence and date. On the yes, the release is in production, and the

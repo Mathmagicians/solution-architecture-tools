@@ -13,8 +13,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/// `arch-tool nugget`: a nugget is a named part of a file, the lines between `<!-- nugget: <name>
-/// -->` and `<!-- /nugget -->`, small enough for a slide. Its address is `<file>#<name>`.
+/// `archie nugget`: a nugget is a named part of a file, the lines between `<!-- nugget: <name> -->`
+/// and `<!-- /nugget -->`, small enough for a slide. Its address is `<file>#<name>`.
 public final class Nugget {
 
     static final String HELP =
@@ -27,7 +27,7 @@ public final class Nugget {
               <!-- /nugget -->
 
             USAGE
-              arch-tool nugget <file>[#<nugget>]
+              archie nugget <file>[#<nugget>]
 
             With a file, the names of its nuggets, a line each. With <file>#<nugget>, that nugget.
 
@@ -35,15 +35,31 @@ public final class Nugget {
               -h, --help   Show help for a command
 
             EXAMPLES
-              $ arch-tool nugget docs/adr/adr001-the-tool-and-its-stack.md
-              $ arch-tool nugget docs/adr/adr001-the-tool-and-its-stack.md#the-decision
+              $ archie nugget docs/adr/adr001-the-tool-and-its-stack.md
+              $ archie nugget docs/adr/adr001-the-tool-and-its-stack.md#the-decision
             """;
 
-    private static final Pattern OPENS =
-            Pattern.compile("^\\s*<!--\\s*nugget:\\s*([^\\s#]+)\\s*-->\\s*$");
-    private static final Pattern EMBEDS =
-            Pattern.compile("^\\s*<!--\\s*nugget:\\s*(\\S+)#([^\\s#]+)\\s*-->\\s*$");
-    private static final Pattern CLOSES = Pattern.compile("^\\s*<!--\\s*/nugget\\s*-->\\s*$");
+    private static final String USAGE = "archie nugget <file>[#<nugget>]";
+
+    /// between a file and the name of its nugget, in an address
+    private static final char OF = '#';
+
+    /// A line that is a comment and nothing else, by what the comment holds.
+    private static final String COMMENT = "^\\s*<!--\\s*%s\\s*-->\\s*$";
+
+    private static final String NAME = "([^\\s" + OF + "]+)";
+    private static final Pattern OPENS = comment("nugget:\\s*" + NAME);
+    private static final Pattern EMBEDS = comment("nugget:\\s*(\\S+)" + OF + NAME);
+    private static final Pattern CLOSES = comment("/nugget");
+
+    private static final String NOT_THERE = "%s is not there";
+    private static final String NO_NUGGET = "%s has no nugget %s%s";
+    private static final String NOT_CLOSED =
+            "%s, line %d: the nugget %s is not closed with <!-- /nugget -->";
+
+    private static Pattern comment(String holds) {
+        return Pattern.compile(COMMENT.formatted(holds));
+    }
 
     private Nugget() {}
 
@@ -51,10 +67,10 @@ public final class Nugget {
     /// addresses.
     static void run(Path folder, PrintStream out, List<String> words) {
         if (words.size() != 1) {
-            throw new Refused("usage: arch-tool nugget <file>[#<nugget>]");
+            throw Refused.usage(USAGE);
         }
         String word = words.get(0);
-        int hash = word.lastIndexOf('#');
+        int hash = word.lastIndexOf(OF);
         if (hash < 0) {
             in(folder, word).keySet().forEach(out::println);
         } else {
@@ -67,13 +83,7 @@ public final class Nugget {
         Map<String, List<String>> nuggets = in(folder, file);
         List<String> lines = nuggets.get(name);
         if (lines == null) {
-            throw new Refused(
-                    file
-                            + " has no nugget "
-                            + name
-                            + (nuggets.isEmpty()
-                                    ? ""
-                                    : "; it has: " + String.join(", ", nuggets.keySet())));
+            throw new Refused(NO_NUGGET, file, name, Refused.itHas(nuggets.keySet()));
         }
         return lines;
     }
@@ -99,7 +109,7 @@ public final class Nugget {
         try {
             lines = Files.readAllLines(folder.resolve(file));
         } catch (NoSuchFileException e) {
-            throw new Refused(file + " is not there");
+            throw new Refused(NOT_THERE, file);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -123,13 +133,7 @@ public final class Nugget {
 
     private static void refuseOpen(String file, int line, String open) {
         if (open != null) {
-            throw new Refused(
-                    file
-                            + ", line "
-                            + line
-                            + ": the nugget "
-                            + open
-                            + " is not closed with <!-- /nugget -->");
+            throw new Refused(NOT_CLOSED, file, line, open);
         }
     }
 }

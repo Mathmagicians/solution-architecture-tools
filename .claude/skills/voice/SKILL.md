@@ -34,11 +34,11 @@ Every file outside `.claude/` reads as written by the team, once, in the present
 
 | We say | Not |
 |---|---|
-| the tool, `arch-tool` | the script, the CLI, the app |
+| the tool, `archie` | the script, the CLI, the app |
 | a page, an issue | a document, a ticket |
 | mirror; status, pull, push | sync, publish, upload |
 | the plan, a line per page with its sign | the diff, the dry run |
-| the settings, `arch-tool.yaml` | the configuration, the config |
-| the account and its tokens, `.arch-tool` | the credentials, the secrets |
+| the settings, `archie.yaml` | the configuration, the config |
+| the account and its tokens, `.archie` | the credentials, the secrets |
 | a command is refused, and ends red | a command fails, errors out |
 | Archie Diagnome, the architect of every story | the user, the persona |

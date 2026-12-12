@@ -1,9 +1,13 @@
 # the account and its tokens, and what a machine sets for make
+.archie
+# the name of that file before the tool was called archie
 .arch-tool
 *.private
 
 .gradle
 build/
+# the packages of the decks, when npm ran on the machine
+docs/slides/node_modules/
 !gradle/wrapper/gradle-wrapper.jar
 
 ### IntelliJ IDEA ###

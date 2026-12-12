@@ -31,13 +31,15 @@ jobs:
       - name: compile, formatting check, unit tests, jar
         run: make check
       - name: the command line, as make install puts it on a machine
-        run: make install PREFIX="$RUNNER_TEMP/arch-tool"
+        run: make install PREFIX="$RUNNER_TEMP/archie"
       - name: the command line answers, its help and its version
         run: |
-          "$RUNNER_TEMP/arch-tool/bin/arch-tool" help
-          "$RUNNER_TEMP/arch-tool/bin/arch-tool" --version
+          "$RUNNER_TEMP/archie/bin/archie" help
+          "$RUNNER_TEMP/archie/bin/archie" --version
+      - name: the download, unpacked and run on the Java it brings
+        run: make download-check
       - name: the version into the job summary
-        run: printf '### Built\n\n| Tool | Version |\n|---|---|\n| `arch-tool` | `%s` |\n' "$("$RUNNER_TEMP/arch-tool/bin/arch-tool" --version)" >> "$GITHUB_STEP_SUMMARY"
+        run: printf '### Built\n\n| Tool | Version |\n|---|---|\n| `archie` | `%s` |\n' "$("$RUNNER_TEMP/archie/bin/archie" --version)" >> "$GITHUB_STEP_SUMMARY"
 
   tag:
     needs: ci
@@ -45,6 +47,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     env:
       GIT_AUTHOR_NAME: github-actions[bot]
       GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
@@ -68,5 +72,39 @@ jobs:
         run: echo "version=${INPUT_VERSION:-$(make -s next-version)}" >> "$GITHUB_OUTPUT"
       - name: the git tag of the release, on the commit that was checked
         run: make git-tag RELEASE=${{ steps.release.outputs.version }}
+      - name: the release on GitHub Releases, where the downloads are put
+        run: make gh-release RELEASE=${{ steps.release.outputs.version }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: the release into the job summary
-        run: printf '### Released\n\n| Git tag |\n|---|\n| `v%s` |\n' "${{ steps.release.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+        run: printf '### Released\n\n| Git tag | Download |\n|---|---|\n| `v%s` | https://github.com/%s/releases/tag/v%s |\n' "${{ steps.release.outputs.version }}" "$GITHUB_REPOSITORY" "${{ steps.release.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+
+  # the download brings a Java cut for one machine, so it is built, checked, and put on the release on each
+  download:
+    needs: tag
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: v${{ needs.tag.outputs.version }}
+          fetch-depth: 0   # the version comes from git tags
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: never
+      - name: the download of this machine, checked, on the release
+        run: make gh-release-download RELEASE=${{ needs.tag.outputs.version }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

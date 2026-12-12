@@ -1,14 +1,14 @@
-# arch-tool
+# archie
 
 ```
           .    *          .
        *      /\      *
              /* \           .
       .     / *  \     *
-           /______\
-          d[0]-[0]b        * . *
-            \ vv /        /
-   [v]      /|><|\-------*        [ ]-->[ ]
+           /__<3__\
+         8d[0]-[0]b8       * . *
+         8  \ uu /  8     /
+   [v]   '  /|><|\-------*        [ ]-->[ ]
    [v]     /_|01|_\                 '-->[ ]
    [v]
 
@@ -22,87 +22,140 @@ and a git based flow. Your records, your pages, and your issues are Markdown in 
 repository, and you status, pull, and push them.
 
 ```
-arch-tool help
-arch-tool init
-arch-tool adr init
-arch-tool adr list
-arch-tool adr add <title>
-arch-tool adr edit <number>
-arch-tool adr review
-arch-tool adr decide
-arch-tool nugget <file>[#<nugget>]
-arch-tool slidev up <deck>
-arch-tool slidev check
-arch-tool slidev down
-arch-tool slidev export
-arch-tool slidev build
-arch-tool atlassian confluence status
-arch-tool atlassian confluence pull
-arch-tool atlassian confluence render <file>
-arch-tool atlassian confluence push
-arch-tool atlassian jira status
-arch-tool atlassian jira render <file>
-arch-tool atlassian jira push
+archie help
+archie init
+archie adr init
+archie adr list
+archie adr add <title>
+archie adr edit <number>
+archie adr review
+archie adr decide
+archie nugget <file>[#<nugget>]
+archie slidev up <deck>
+archie slidev check
+archie slidev down
+archie slidev export
+archie slidev build
+archie atlassian confluence status
+archie atlassian confluence pull
+archie atlassian confluence render <file>
+archie atlassian confluence push
+archie atlassian jira status
+archie atlassian jira render <file>
+archie atlassian jira push
 ```
 
-## Install
+## How to get archie
 
-Download `arch-tool` for your machine, macOS, Linux, or Windows, from
-[github.com/Mathmagicians/solution-architecture-tools/releases](https://github.com/Mathmagicians/solution-architecture-tools/releases),
-and unpack it. The download brings its own Java.
+The download is a zip per machine, on
+[the releases](https://github.com/Mathmagicians/solution-architecture-tools/releases):
+`archie-<version>-<machine>.zip`. It needs no Java on your machine: the download brings the three modules of
+Java the tool runs on, `java.base`, `java.logging`, and `java.net.http`, and nothing else of it.
 
-```bash
-arch-tool help
-arch-tool --version
-```
-
-## Requirements
-
-| For | You need |
+| Your machine | `<machine>` |
 |---|---|
-| The tool | to download it from [the releases](https://github.com/Mathmagicians/solution-architecture-tools/releases); its dependencies are baked in |
-| `arch-tool atlassian` | a site of Atlassian Cloud, and an account with an API token for Confluence and one for Jira |
-| `arch-tool adr edit` | an editor, named by `VISUAL` or `EDITOR` |
-| `arch-tool slidev` | Docker; the tool pulls its image of Slidev, or builds the Dockerfile the setting `slidev.dockerfile` names |
-| Building it yourself | Java 25, GNU make, and git |
+| macOS, Apple silicon | `macos-aarch64` |
+| macOS, Intel | `macos-x64` |
+| Linux | `linux-x64` |
+| Windows | `windows-x64` |
 
-## Set up
+1. Download the zip and unpack it, on macOS and Linux:
+
+   ```bash
+   VERSION=<version>         # the release you take, without the v
+   MACHINE=macos-aarch64     # your machine, of the table
+   curl -fsSLO https://github.com/Mathmagicians/solution-architecture-tools/releases/download/v$VERSION/archie-$VERSION-$MACHINE.zip
+   mkdir -p ~/.local/opt ~/.local/bin
+   unzip archie-$VERSION-$MACHINE.zip -d ~/.local/opt
+   ```
+
+2. Put the command on your path:
+
+   ```bash
+   ln -sf ~/.local/opt/archie-$VERSION-$MACHINE/bin/archie ~/.local/bin/archie
+   ```
+
+3. Ask her who she is:
+
+   ```bash
+   archie --version
+   archie help
+   ```
+
+On Windows, download the zip from the releases, unpack it, and add its folder `bin` to your `Path`; the command
+is `archie.bat`.
+
+### Additional tools
+
+The download is all `archie help`, `archie init`, `archie nugget`, and `archie adr add`, `list`, `review`, and
+`decide` need. A workflow that reaches outside the tool needs what it reaches for:
+
+| For | You need | Without it |
+|---|---|---|
+| `archie atlassian` | a site of Atlassian Cloud, and an account with an API token for Confluence and one for Jira | `render` works; `status`, `pull`, and `push` do not |
+| `archie slidev` | [Docker](https://docs.docker.com/get-docker/), and a Dockerfile for Slidev, named by the setting `slidev.dockerfile`; [`docs/slides/Dockerfile`](docs/slides/Dockerfile) is ours | the command says Docker is missing |
+| `archie adr edit` | an editor, named by `VISUAL` or `EDITOR` | the command says no editor is named |
+| `archie adr decide`, your name as the approver | [`gh`](https://cli.github.com), the command line of GitHub, logged in | name yourself: `--approver`, or the line `ADR_APPROVER` of `.archie` |
+| The check that `.archie` is not committed | git | a file of tokens git tracks is not refused |
+| The decision records in a pull request | git, GNU make, and a pipeline, [ours](.github/workflows/adr.yaml) is for GitHub | you run `archie adr review` and `decide` at a terminal |
+| Building it yourself | Java 25, GNU make, and git | |
+
+## Set up with archie
 
 1. In the repository that holds your pages, write the file of settings:
 
    ```bash
-   arch-tool init
+   archie init
    ```
 
-   It writes `arch-tool.yaml`, every setting with a comment that says what it is and where its value is found in
+   It writes `archie.yaml`, every setting with a comment that says what it is and where its value is found in
    Confluence and in Jira. Fill in the values and commit the file. It holds no account and no token.
 
-2. Give the tool your account and its API tokens, in `.arch-tool` beside `arch-tool.yaml`, a name and a value per
-   line. [`example/.arch-tool.sample`](example/.arch-tool.sample) lists the names and the scopes each token needs.
+2. Give the tool your account and its API tokens, in `.archie` beside `archie.yaml`, a name and a value per
+   line. [`example/.archie.sample`](example/.archie.sample) lists the names and the scopes each token needs.
 
    ```bash
-   cp example/.arch-tool.sample .arch-tool
-   chmod 600 .arch-tool
-   echo .arch-tool >> .gitignore
+   cp example/.archie.sample .archie
+   chmod 600 .archie
+   echo .archie >> .gitignore
    ```
 
-   - `.arch-tool` is never committed: the tool reads no token from a file git tracks, or one others on the machine
+   - `.archie` is never committed: the tool reads no token from a file git tracks, or one others on the machine
      can read.
-   - `~/.arch-tool`, in your home folder, serves every repository: a token it names is taken from there.
+   - `~/.archie`, in your home folder, serves every repository: a token it names is taken from there.
    - A variable of the environment of the same name wins over both files, so a pipeline needs no file.
 
-## Use
+## How to use
+
+A workflow per stakeholder, each with its commands. `archie help <command>` says what a command does, with its
+options and an example.
+
+| Workflow | For | Commands |
+|---|---|---|
+| [Confluence](#confluence) | documentation kept fresh | `archie atlassian confluence` |
+| [Jira](#jira) | the developers and their tickets | `archie atlassian jira` |
+| [Decision records](#decision-records) | your decisions, decided together | `archie adr` |
+| [Slideware](#slideware) | the approval meetings | `archie nugget`, `archie slidev` |
+
+### Confluence
+
+A page is a `.md` file, its `# ` line the title, and a folder is a page with children. [`example/`](example) is a
+small tree of pages and issues of an invented team, with its settings, to read and to run:
+
+```bash
+archie atlassian confluence render example/<page>.md
+```
 
 Colleagues edit the pages in Confluence too. Their edits come into your files first, so a push never writes over
 them.
 
 | Step | Command | Gives |
 |---|---|---|
-| 1. Look | `arch-tool atlassian confluence status` | the plan, a line per page, nothing written |
-| 2. Pull | `arch-tool atlassian confluence pull` | each page edited in Confluence, in its file as Markdown: the change is the diff of the file in git |
-| 3. Edit | the `.md` files | `arch-tool atlassian confluence render <file>` shows a page as Confluence gets it, nothing sent |
-| 4. Look again | `arch-tool atlassian confluence status` | the plan now |
-| 5. Push | `arch-tool atlassian confluence push` | the plan carried out |
+| 1. Look | `archie atlassian confluence status` | the plan, a line per page, nothing written |
+| 2. Pull | `archie atlassian confluence pull` | each page edited in Confluence, in its file as Markdown: the change is the diff of the file in git |
+| 3. Edit | the `.md` files | `archie atlassian confluence render <file>` shows a page as Confluence gets it, nothing sent |
+| 4. Look again | `archie atlassian confluence status` | the plan now |
+| 5. Push | `archie atlassian confluence push` | the plan carried out |
 
 A line of the plan starts with a sign:
 
@@ -120,21 +173,52 @@ A line of the plan starts with a sign:
 
 - A push creates, updates, and moves pages, and removes none.
 - `status`, `pull`, and `push` take a `<file>`, and handle that page only.
-- The issues of Jira go the same way with `arch-tool atlassian jira status` and `push`; an issue is not pulled.
-- `arch-tool help <command>` says what a command does, with its options and an example.
 
-## How a page is written
+### Jira
 
-A page is a `.md` file, its `# ` line the title, and a folder is a page with children. [`example/`](example) is a
-small tree of pages and issues of an invented team, with its settings, to read and to run:
+An issue is a `.md` file too, and it goes the way of a page; an issue is not pulled.
 
-```bash
-arch-tool atlassian confluence render example/<page>.md
-```
+| Step | Command | Gives |
+|---|---|---|
+| 1. Look | `archie atlassian jira status` | the plan, a line per issue, nothing written |
+| 2. Edit | the `.md` files | `archie atlassian jira render <file>` shows an issue as Jira gets it, nothing sent |
+| 3. Push | `archie atlassian jira push` | the plan carried out |
 
-## Slideware
+### Decision records
 
-A deck is a `.md` file, played by Slidev in Docker. A slide is compact, so it takes a nugget of a record or a
+A decision is a record in `docs/adr`, a `.md` file with its number, its status, and its impact at a glance.
+
+| Command | Gives |
+|---|---|
+| `archie adr init` | the template of the folder, `adr-template.md.sample`, to change as your own |
+| `archie adr add <title>` | a new record from the template, with the number after the last one |
+| `archie adr list` | the records, a line each: number, status, date, title |
+| `archie adr edit <number>` | the record in your editor |
+
+A record is decided the way code is merged: in a pull request. Its status is in the file, so everyone reads it
+from the repository.
+
+| Step | Who | Does | The record says |
+|---|---|---|---|
+| 1. Write | the author | `archie adr add <title>`, and writes the context, the decision, and its impact | Draft |
+| 2. Ask | the author | `archie adr review`, commits, and opens a pull request | In review |
+| 3. Approve | anyone who may write to the repository | approves the pull request | Decided, approved by them |
+| 4. Merge | the author | merges | Decided, on `main` |
+
+- An approval is a commit: the pipeline writes the name of the one who approves into the row `Approved by`, as
+  `@<user>`, and commits it to the branch of the pull request with that person as its author. A second approval
+  adds a second name.
+- A pull request with a record that still says Draft is red, and says which command moves it.
+- The same commands work at a terminal: `archie adr decide <number>` stamps a record by hand, with the name of
+  `--approver`, or the line `ADR_APPROVER=@First.Last` of your `.archie`, or else your user of GitHub.
+
+The pipeline is three make targets, `adr-check`, `adr-decide`, and `adr-approve`, and a workflow that calls
+them: [`.github/workflows/adr.yaml`](.github/workflows/adr.yaml) is ours for GitHub. Another pipeline calls the
+same targets, with the branch and the one who approved.
+
+### Slideware
+
+A deck is a `.md` file of `docs/slides`, played by Slidev in Docker. A slide is compact, so it takes a nugget of a record or a
 page, a named part of it, and never a copy: the text and the drawing have one home.
 
 1. Name the nugget where the text lives, between two comments:
@@ -148,8 +232,8 @@ page, a named part of it, and never a copy: the text and the drawing have one ho
 2. Find it and look at it:
 
    ```bash
-   arch-tool nugget docs/adr/adr001-the-tool-and-its-stack.md                 # the nuggets of a file
-   arch-tool nugget docs/adr/adr001-the-tool-and-its-stack.md#the-decision    # that nugget
+   archie nugget docs/adr/adr001-the-tool-and-its-stack.md                 # the nuggets of a file
+   archie nugget docs/adr/adr001-the-tool-and-its-stack.md#the-decision    # that nugget
    ```
 
 3. In the deck, write a line where the nugget goes, with its address, `<file>#<nugget>`:
@@ -163,11 +247,12 @@ page, a named part of it, and never a copy: the text and the drawing have one ho
    nugget.
 
    ```bash
-   arch-tool slidev up <deck>
+   archie slidev up <deck>
    ```
 
-- After a change to the deck or to a record, `arch-tool slidev up <deck>` again shows it in the browser.
-- `arch-tool slidev export` and `arch-tool slidev build` put the nuggets in place the same way.
+- After a change to the deck or to a record, `archie slidev up <deck>` again shows it in the browser.
+- `archie slidev export` writes each deck as a PDF and a PowerPoint under `docs/generated/slides`, to commit,
+  and `archie slidev build` as a site; both put the nuggets in place the same way.
 
 ## Build it yourself
 
@@ -175,7 +260,8 @@ page, a named part of it, and never a copy: the text and the drawing have one ho
 make               # the targets
 make check         # format, compile, unit tests, jar: what the pipeline runs
 make install       # the command line from this checkout, under ~/.local; PREFIX=<folder> for another place
-arch-tool help
+make download-check   # the download for this machine, unpacked and run on the Java it brings
+archie help
 ```
 
 ## Release
@@ -187,11 +273,11 @@ arch-tool help
 
 ## Tech Stack
 
-- Java 25 - the tool, and the runtime its download brings
+- Java 25 - the tool, and the runtime its download brings, cut by `jlink` to the modules the tool runs on
 - Gradle 9.7.1 (Groovy DSL) - wrapper committed
 - Spotless 8.10.4 with google-java-format, AOSP style - the formatting of the Java sources
 - JUnit Jupiter - the unit tests, at the version Gradle brings for it
-- SnakeYAML 2.5 - reads `arch-tool.yaml`
+- SnakeYAML 2.5 - reads `archie.yaml`
 - GNU make - the entry point for humans and the pipeline
 - GitHub Actions, GitHub Releases, GitHub Packages - the pipeline, the downloads, and the tool as a dependency
 
@@ -203,8 +289,8 @@ arch-tool help
 
 The plan is in [`docs/releases`](docs/releases), a folder per release.
 
-- [ ] [0.0.1](docs/releases/release-0.0.1/release-0.0.1.md), the pages of Confluence and the issues of Jira,
+- [ ] [0.1.0](docs/releases/release-0.1.0/release-0.1.0.md), the pages of Confluence and the issues of Jira,
   mirrored from Markdown
-- [ ] [0.1.0](docs/releases/release-0.1.0/release-0.1.0.md), the tool in the pipeline of a GitOps repository: the
+- [ ] [0.2.0](docs/releases/release-0.2.0/release-0.2.0.md), the tool in the pipeline of a GitOps repository: the
   architecture decision records mirrored to Confluence with the status of the change, Draft, In review for a pull
   request, Decided for a push to `main`

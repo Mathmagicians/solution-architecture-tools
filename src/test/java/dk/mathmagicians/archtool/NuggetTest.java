@@ -4,35 +4,44 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
-/// `arch-tool nugget`: a named part of a file, listed and printed.
+/// `archie nugget`: a named part of a file, listed and printed.
 class NuggetTest {
+
+    private static final String RECORD = "record.md";
+    private static final String THE_DECISION = RECORD + "#the-decision";
+    private static final String DECISION = "We dig upwards, because the way out is up.";
+    private static final String EMBEDS = "<!-- nugget: %s -->";
+
+    /// a file whose first nugget is not closed
+    private static final String OPEN = "open.md";
 
     @TempDir Path folder;
 
-    private final ByteArrayOutputStream out = new ByteArrayOutputStream();
+    private final Printed out = new Printed();
 
     @BeforeEach
-    void aRecordWithTwoNuggets() throws IOException {
+    void aRecordWithTwoNuggetsAndAFileWithOneLeftOpen() throws IOException {
         Files.writeString(
-                folder.resolve("record.md"),
+                folder.resolve(RECORD),
                 """
                 # ADR001: We dig upwards
 
                 ## Decision
 
                 <!-- nugget: the-decision -->
-                We dig upwards, because the way out is up.
+                %s
                 <!-- /nugget -->
 
                 The options left behind are long.
@@ -43,72 +52,76 @@ class NuggetTest {
                   trench --> ladder --> daylight
                 ```
                 <!-- /nugget -->
-                """);
+                """
+                        .formatted(DECISION));
+        Files.writeString(
+                folder.resolve(OPEN),
+                "<!-- nugget: one -->\ntext\n<!-- nugget: two -->\nmore\n<!-- /nugget -->\n");
     }
 
     private void run(String... words) {
-        Nugget.run(folder, new PrintStream(out, true, StandardCharsets.UTF_8), List.of(words));
+        Nugget.run(folder, out.stream(), List.of(words));
     }
 
     private String printed() {
-        return out.toString(StandardCharsets.UTF_8);
+        return out.text();
     }
 
-    @Test
-    void aFileListsItsNuggetsALineEachInTheOrderOfTheFile() {
-        run("record.md");
-
-        assertEquals("the-decision\nthe-ladder\n", printed());
+    static Stream<Arguments> anAddressAndWhatItPrints() {
+        return Stream.of(
+                Arguments.of(
+                        "a file lists its nuggets, a line each, in the order of the file",
+                        RECORD,
+                        "the-decision\nthe-ladder\n"),
+                Arguments.of(
+                        "a nugget is printed as its lines, without the markers",
+                        THE_DECISION,
+                        DECISION + "\n"),
+                Arguments.of(
+                        "a nugget of several lines keeps them",
+                        RECORD + "#the-ladder",
+                        "```mermaid\nflowchart TB\n  trench --> ladder --> daylight\n```\n"));
     }
 
-    @Test
-    void aNuggetIsPrintedAsItsLinesWithoutTheMarkers() {
-        run("record.md#the-decision");
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("anAddressAndWhatItPrints")
+    void anAddressPrintsWhatItNames(String rule, String address, String expected) {
+        run(address);
 
-        assertEquals("We dig upwards, because the way out is up.\n", printed());
+        assertEquals(expected, printed());
     }
 
-    @Test
-    void aNuggetOfSeveralLinesKeepsThem() {
-        run("record.md#the-ladder");
-
-        assertEquals(
-                "```mermaid\nflowchart TB\n  trench --> ladder --> daylight\n```\n", printed());
+    static Stream<Arguments> anAddressAndItsRefusal() {
+        return Stream.of(
+                Arguments.of(
+                        "a nugget the file has not is refused with the ones it has",
+                        RECORD + "#the-shovel",
+                        RECORD + " has no nugget the-shovel; it has: the-decision, the-ladder"),
+                Arguments.of(
+                        "a file that is not there is refused by its name",
+                        "nowhere.md#the-decision",
+                        "nowhere.md is not there"),
+                Arguments.of(
+                        "a nugget that is not closed is refused with its line",
+                        OPEN,
+                        OPEN + ", line 3: the nugget one is not closed with <!-- /nugget -->"));
     }
 
-    @Test
-    void aNuggetTheFileHasNotIsRefusedWithTheOnesItHas() {
-        Refused refused = assertThrows(Refused.class, () -> run("record.md#the-shovel"));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("anAddressAndItsRefusal")
+    void anAddressThatNamesNothingIsRefused(String rule, String address, String message) {
+        Refused refused = assertThrows(Refused.class, () -> run(address));
 
-        assertEquals(
-                "record.md has no nugget the-shovel; it has: the-decision, the-ladder",
-                refused.getMessage());
-    }
-
-    @Test
-    void aFileThatIsNotThereIsRefusedByItsName() {
-        Refused refused = assertThrows(Refused.class, () -> run("nowhere.md#the-decision"));
-
-        assertEquals("nowhere.md is not there", refused.getMessage());
+        assertEquals(message, refused.getMessage());
     }
 
     @Test
     void aLineThatNamesANuggetOfAFileIsReplacedByTheNugget() {
         List<String> deck =
-                List.of(
-                        "# Why we dig",
-                        "",
-                        "<!-- nugget: record.md#the-decision -->",
-                        "",
-                        "Questions?");
+                List.of("# Why we dig", "", EMBEDS.formatted(THE_DECISION), "", "Questions?");
 
         assertEquals(
-                List.of(
-                        "# Why we dig",
-                        "",
-                        "We dig upwards, because the way out is up.",
-                        "",
-                        "Questions?"),
+                List.of("# Why we dig", "", DECISION, "", "Questions?"),
                 Nugget.embedded(folder, deck));
     }
 
@@ -126,15 +139,16 @@ class NuggetTest {
                         Refused.class,
                         () ->
                                 Nugget.embedded(
-                                        folder, List.of("<!-- nugget: record.md#the-shovel -->")));
+                                        folder, List.of(EMBEDS.formatted(RECORD + "#the-shovel"))));
 
-        assertTrue(refused.getMessage().startsWith("record.md has no nugget the-shovel"));
+        assertTrue(refused.getMessage().startsWith(RECORD + " has no nugget the-shovel"));
     }
 
     @Test
     void aLineThatNamesANuggetOfAFileIsNoNuggetOfItsOwnFile() throws IOException {
         Files.writeString(
-                folder.resolve("deck.md"), "# Why we dig\n<!-- nugget: record.md#the-ladder -->\n");
+                folder.resolve("deck.md"),
+                "# Why we dig\n" + EMBEDS.formatted(RECORD + "#the-ladder") + "\n");
 
         run("deck.md");
 
@@ -142,22 +156,9 @@ class NuggetTest {
     }
 
     @Test
-    void aNuggetThatIsNotClosedIsRefusedWithItsLine() throws IOException {
-        Files.writeString(
-                folder.resolve("open.md"),
-                "<!-- nugget: one -->\ntext\n<!-- nugget: two -->\nmore\n<!-- /nugget -->\n");
-
-        Refused refused = assertThrows(Refused.class, () -> run("open.md"));
-
-        assertEquals(
-                "open.md, line 3: the nugget one is not closed with <!-- /nugget -->",
-                refused.getMessage());
-    }
-
-    @Test
     void withoutAFileTheUsageIsTheRefusal() {
         Refused refused = assertThrows(Refused.class, () -> run());
 
-        assertTrue(refused.getMessage().startsWith("usage: arch-tool nugget"));
+        assertTrue(refused.getMessage().startsWith("usage: archie nugget"));
     }
 }

@@ -1,5 +1,5 @@
-# .arch-tool: the account and its API tokens, a name and a value per line. Copy it to .arch-tool beside
-# arch-tool.yaml, or to ~/.arch-tool, fill in the values, and chmod 600 it. It is never committed.
+# .archie: the account and its API tokens, a name and a value per line. Copy it to .archie beside
+# archie.yaml, or to ~/.archie, fill in the values, and chmod 600 it. It is never committed.
 
 # How your name is spelled when you approve a decision record, as @Archie.Diagnome is. Leave it out for your
 # user of GitHub
