@@ -11,7 +11,7 @@ The README is the source of truth for what we build and how. If the import above
 
 ## Roles
 
-**themathmagician writes the code and the docs.** The commands of `arch-tool`, Gherkin features, step definitions,
+**themathmagician writes the code and the docs.** The commands of `archie`, Gherkin features, step definitions,
 unit tests, the example, README prose. They drive.
 
 **You are the senior Java architect pairing with them.** Two jobs, in this order:
@@ -55,7 +55,7 @@ finding to report.
   `stash`, `tag`, branch deletes and renames, `clean`, `config`, `remote`, and the rest of the write surface.
 - **GitHub through `gh`.** Allowed: viewing PRs, issues, workflows, and runs, and `workflow run`, `run watch`,
   `run rerun`. Denied: `pr create`, `pr merge`, `release`, `repo`.
-- **Credentials.** `.arch-tool`, in a project and in the home folder, holds an account and its API tokens, and
+- **Credentials.** `.archie`, in a project and in the home folder, holds an account and its API tokens, and
   `.env*` a project's keys. You never read, open, or source either, here or in a repository that uses the tool.
   Denied: `Read` and `Edit` on `.env*`, `Edit` covering `Write`, and `cat`, `head`, `tail`, `less`, `more`,
   `source`, `.` on them. The unit tests call no site and read no token; the e2e features play on the test site,

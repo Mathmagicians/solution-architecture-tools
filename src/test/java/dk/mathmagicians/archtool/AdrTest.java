@@ -4,32 +4,55 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class AdrTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
+    private static final String SETTINGS = "archie.yaml";
+    private static final String RECORDS = "pages/adr";
+    private static final String SETTINGS_OF_THE_RECORDS = "adr:\n  records: " + RECORDS + "\n";
+
+    /// The records of the tests, by title and by file.
+    private static final String HAT_TITLE = "The hat is pointed";
+
+    private static final String HAT = "adr001-the-hat-is-pointed.md";
+    private static final String BEARD_TITLE = "The beard is white";
+    private static final String BEARD = "adr002-the-beard-is-white.md";
+    private static final String PAGES_TITLE = "Archie mirrors her pages";
+    private static final String PAGES = "adr001-archie-mirrors-her-pages.md";
+
+    private static final String ARCHIE = "@Archie.Diagnome";
+    private static final String GRETA = "@Greta.Gnome";
+    private static final String DIGBY = "@Digby.Spade";
+
+    private static final Pattern STAMP =
+            Pattern.compile("^\\| (?:Status|Approved by) \\| (.*) \\|$");
 
     @TempDir Path folder;
 
-    private final ByteArrayOutputStream out = new ByteArrayOutputStream();
+    private final Printed out = new Printed();
     private final List<Path> opened = new ArrayList<>();
     private String githubUser = "archie";
 
     @BeforeEach
     void theSettingsNameTheFolderOfTheRecords() throws IOException {
-        Files.writeString(folder.resolve("arch-tool.yaml"), "adr:\n  records: pages/adr\n");
+        Files.writeString(folder.resolve(SETTINGS), SETTINGS_OF_THE_RECORDS);
     }
 
     private void run(String... words) {
@@ -39,7 +62,7 @@ class AdrTest {
     private void run(List<String> approvers, String... words) {
         Adr.run(
                 folder,
-                new PrintStream(out, true, StandardCharsets.UTF_8),
+                out.stream(),
                 TODAY,
                 opened::add,
                 new Account(folder, folder.resolve("home"), name -> null),
@@ -48,128 +71,135 @@ class AdrTest {
                 List.of(words));
     }
 
-    private String status(String name) throws IOException {
+    private String printed() {
+        return out.text();
+    }
+
+    private Path record(String name) {
+        return folder.resolve(RECORDS).resolve(name);
+    }
+
+    /// The status of a record and who approved it, as its two rows say: `Decided, @archie`.
+    private String stamp(String name) throws IOException {
         return Files.readAllLines(record(name)).stream()
-                .filter(line -> line.startsWith("| Status |") || line.startsWith("| Approved by |"))
-                .reduce("", (rows, row) -> rows + row + "\n");
+                .map(STAMP::matcher)
+                .filter(Matcher::matches)
+                .map(row -> row.group(1))
+                .reduce((status, approvers) -> status + ", " + approvers)
+                .orElse("");
     }
 
     @Test
     void reviewMovesADraftToInReviewAndPrintsItsFile() throws IOException {
-        run("add", "The hat is pointed");
+        run("add", HAT_TITLE);
         out.reset();
 
         run("review");
 
-        assertEquals(record("adr001-the-hat-is-pointed.md") + "\n", printed());
-        assertEquals(
-                "| Status | In review |\n| Approved by | Pending |\n",
-                status("adr001-the-hat-is-pointed.md"));
+        assertEquals(record(HAT) + "\n", printed());
+        assertEquals("In review, Pending", stamp(HAT));
     }
 
     @Test
     void reviewLeavesARecordThatIsDecidedAndPrintsNothing() throws IOException {
-        run("add", "The hat is pointed");
+        run("add", HAT_TITLE);
         run("decide");
         out.reset();
 
         run("review");
 
         assertEquals("", printed());
-        assertTrue(status("adr001-the-hat-is-pointed.md").startsWith("| Status | Decided |"));
+        assertEquals("Decided, @archie", stamp(HAT));
     }
 
     @Test
     void reviewWithANumberMovesThatRecordOnly() throws IOException {
-        run("add", "The hat is pointed");
-        run("add", "The beard is white");
+        run("add", HAT_TITLE);
+        run("add", BEARD_TITLE);
 
         run("review", "2");
 
-        assertTrue(status("adr001-the-hat-is-pointed.md").startsWith("| Status | Draft |"));
-        assertTrue(status("adr002-the-beard-is-white.md").startsWith("| Status | In review |"));
+        assertEquals("Draft, Pending", stamp(HAT));
+        assertEquals("In review, Pending", stamp(BEARD));
     }
 
-    @Test
-    void decideMovesARecordInReviewToDecidedApprovedByTheUserOfGitHub() throws IOException {
-        run("add", "The hat is pointed");
+    static Stream<Arguments> whoApproves() {
+        return Stream.of(
+                Arguments.of("the user of GitHub, where nothing else names one", "", "", "@archie"),
+                Arguments.of("the setting, before the user of GitHub", "", ARCHIE, ARCHIE),
+                Arguments.of("the flag, before the setting", GRETA, ARCHIE, GRETA));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("whoApproves")
+    void decideMovesARecordInReviewToDecidedApprovedBy(
+            String rule, String flag, String setting, String approver) throws IOException {
+        if (!setting.isEmpty()) {
+            AccountTest.own(folder, Adr.APPROVER + "=" + setting + "\n");
+        }
+        run("add", HAT_TITLE);
         run("review");
 
-        run("decide");
+        run(flag.isEmpty() ? List.of() : List.of(flag), "decide");
 
-        assertEquals(
-                "| Status | Decided |\n| Approved by | @archie |\n",
-                status("adr001-the-hat-is-pointed.md"));
+        assertEquals("Decided, " + approver, stamp(HAT));
     }
 
     @Test
-    void theSettingSaysHowTheApproverIsSpelledBeforeTheUserOfGitHub() throws IOException {
-        AccountTest.own(folder, "ADR_APPROVER=@Archie.Diagnome\n");
-        run("add", "The hat is pointed");
+    void aSecondApproverOfADecidedRecordThatIsNamedIsStampedBesideTheFirst() throws IOException {
+        run("add", HAT_TITLE);
+        run(List.of(GRETA), "decide", "1");
+        out.reset();
 
-        run("decide");
+        run(List.of(DIGBY), "decide", "1");
+        run(List.of(GRETA), "decide", "1");
 
-        assertTrue(
-                status("adr001-the-hat-is-pointed.md")
-                        .endsWith("| Approved by | @Archie.Diagnome |\n"));
+        assertEquals("Decided, " + GRETA + ", " + DIGBY, stamp(HAT));
+        assertEquals(record(HAT) + "\n", printed());
     }
 
     @Test
-    void theFlagNamesTheApproverBeforeTheSetting() throws IOException {
-        run("add", "The hat is pointed");
+    void decideWithoutANumberStampsNoRecordThatIsDecidedAlready() throws IOException {
+        run("add", HAT_TITLE);
+        run(List.of(GRETA), "decide");
 
-        run(List.of("@Greta.Gnome"), "decide");
+        run(List.of(DIGBY), "decide");
 
-        assertTrue(
-                status("adr001-the-hat-is-pointed.md")
-                        .endsWith("| Approved by | @Greta.Gnome |\n"));
+        assertEquals("Decided, " + GRETA, stamp(HAT));
     }
 
     @Test
     void decideWithNoApproverToNameIsRefusedAndMovesNothing() throws IOException {
         githubUser = null;
-        run("add", "The hat is pointed");
+        run("add", HAT_TITLE);
 
         Refused refused = assertThrows(Refused.class, () -> run("decide"));
 
-        assertTrue(refused.getMessage().contains("ADR_APPROVER"), refused.getMessage());
-        assertTrue(status("adr001-the-hat-is-pointed.md").startsWith("| Status | Draft |"));
+        assertTrue(refused.getMessage().contains(Adr.APPROVER), refused.getMessage());
+        assertEquals("Draft, Pending", stamp(HAT));
     }
 
     @Test
     void aStatusTheSettingsNameWinsOverTheOneOfTheTool() throws IOException {
         Files.writeString(
-                folder.resolve("arch-tool.yaml"),
-                "adr:\n  records: pages/adr\n  in-review: Under review\n");
-        run("add", "The hat is pointed");
+                folder.resolve(SETTINGS), SETTINGS_OF_THE_RECORDS + "  in-review: Under review\n");
+        run("add", HAT_TITLE);
 
         run("review");
 
-        assertTrue(status("adr001-the-hat-is-pointed.md").startsWith("| Status | Under review |"));
+        assertEquals("Under review, Pending", stamp(HAT));
     }
 
     @Test
     void editWithApproversWritesThemIntoTheRecordAndOpensNoEditor() throws IOException {
-        run("add", "Archie mirrors her pages");
+        run("add", PAGES_TITLE);
         out.reset();
 
-        run(List.of("@Archie.Diagnome", "@Greta.Gnome"), "edit", "1");
+        run(List.of(ARCHIE, GRETA), "edit", "1");
 
-        Path edited = record("adr001-archie-mirrors-her-pages.md");
-        assertEquals(edited + "\n", printed());
-        assertTrue(
-                Files.readString(edited)
-                        .contains("| Approved by | @Archie.Diagnome, @Greta.Gnome |"),
-                Files.readString(edited));
+        assertEquals(record(PAGES) + "\n", printed());
+        assertEquals("Draft, " + ARCHIE + ", " + GRETA, stamp(PAGES));
         assertEquals(List.of(), opened);
-    }
-
-    private String printed() {
-        return out.toString(StandardCharsets.UTF_8);
-    }
-
-    private Path record(String name) {
-        return folder.resolve("pages/adr").resolve(name);
     }
 
     @Test
@@ -184,30 +214,29 @@ class AdrTest {
                 refused.getMessage());
     }
 
-    @Test
-    void theTemplateOfTheToolHasTheQualitiesAtAGlance() {
-        String template = Adr.template();
-
-        assertTrue(template.startsWith("# ADR<number>: <title>\n"), template);
-        assertTrue(
-                template.contains(
-                        "| Usability | Simplicity | Reliability | Security | Evolvability | In total |"),
-                template);
-        assertTrue(template.contains("## Context"), template);
-        assertTrue(template.contains("## Decision"), template);
-        assertTrue(template.contains("## Consequences"), template);
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "# ADR<number>: <title>\n",
+                "| Usability | Simplicity | Reliability | Security | Evolvability | In total |",
+                "## Context",
+                "## Decision",
+                "## Consequences"
+            })
+    void theTemplateOfTheToolHasTheQualitiesAtAGlance(String part) {
+        assertTrue(Adr.template().contains(part), Adr.template());
     }
 
     @Test
     void addWritesTheTemplateWithItsNumberItsTitleAndTheDay() throws IOException {
         run("add", "Archie", "mirrors", "her", "pages");
 
-        Path added = record("adr001-archie-mirrors-her-pages.md");
+        Path added = record(PAGES);
         assertEquals(added + "\n", printed());
         String written = Files.readString(added);
-        assertTrue(written.startsWith("# ADR001: Archie mirrors her pages\n"), written);
-        assertTrue(written.contains("| Date | 2026-12-12 |"), written);
-        assertTrue(written.contains("| Status | Draft |"), written);
+        assertTrue(written.startsWith("# ADR001: " + PAGES_TITLE + "\n"), written);
+        assertTrue(written.contains("| Date | " + TODAY + " |"), written);
+        assertEquals("Draft, Pending", stamp(PAGES));
     }
 
     @Test
@@ -216,9 +245,9 @@ class AdrTest {
         Files.writeString(record("adr003-the-third.md"), "# ADR003: The third\n");
         Files.writeString(record("adr012-an-older-one.md"), "# ADR012: An older one\n");
 
-        run("add", "The hat is pointed");
+        run("add", HAT_TITLE);
 
-        assertTrue(Files.isRegularFile(record("adr013-the-hat-is-pointed.md")), printed());
+        assertTrue(Files.isRegularFile(record(HAT.replace("001", "013"))), printed());
     }
 
     @Test
@@ -228,18 +257,17 @@ class AdrTest {
 
         run("add", "Short");
 
-        assertEquals("# 001 Short, 2026-12-12\n", Files.readString(record("adr001-short.md")));
+        assertEquals("# 001 Short, " + TODAY + "\n", Files.readString(record("adr001-short.md")));
     }
 
     @Test
     void theTemplateTheSettingsNameWinsAndOneThatIsNoFileIsRefused() throws IOException {
         Files.writeString(
-                folder.resolve("arch-tool.yaml"),
-                "adr:\n  records: pages/adr\n  template: mine.md\n");
+                folder.resolve(SETTINGS), SETTINGS_OF_THE_RECORDS + "  template: mine.md\n");
 
         Refused refused = assertThrows(Refused.class, () -> run("add", "Short"));
         assertTrue(
-                refused.getMessage().startsWith("arch-tool.yaml: adr.template: "),
+                refused.getMessage().startsWith(SETTINGS + ": adr.template: "),
                 refused.getMessage());
 
         Files.writeString(folder.resolve("mine.md"), "mine <number>\n");
@@ -249,36 +277,34 @@ class AdrTest {
 
     @Test
     void withoutSettingsTheRecordsAreInDocsAdr() throws IOException {
-        Files.delete(folder.resolve("arch-tool.yaml"));
+        Files.delete(folder.resolve(SETTINGS));
 
-        run("add", "The hat is pointed");
+        run("add", HAT_TITLE);
 
-        assertTrue(
-                Files.isRegularFile(folder.resolve("docs/adr/adr001-the-hat-is-pointed.md")),
-                printed());
+        assertTrue(Files.isRegularFile(folder.resolve("docs/adr").resolve(HAT)), printed());
     }
 
     @Test
     void listPrintsALinePerRecordByNumberWithStatusDateAndTitle() {
-        run("add", "Archie mirrors her pages");
-        run("add", "The hat is pointed");
+        run("add", PAGES_TITLE);
+        run("add", HAT_TITLE);
         out.reset();
 
         run("list");
 
         assertEquals(
-                "001\tDraft\t2026-12-12\tArchie mirrors her pages\n"
-                        + "002\tDraft\t2026-12-12\tThe hat is pointed\n",
+                "001\tDraft\t%1$s\t%2$s\n002\tDraft\t%1$s\t%3$s\n"
+                        .formatted(TODAY, PAGES_TITLE, HAT_TITLE),
                 printed());
     }
 
     @Test
     void editOpensTheRecordOfTheNumberAndRefusesANumberNoRecordHas() {
-        run("add", "Archie mirrors her pages");
+        run("add", PAGES_TITLE);
 
         run("edit", "1");
 
-        assertEquals(List.of(record("adr001-archie-mirrors-her-pages.md")), opened);
+        assertEquals(List.of(record(PAGES)), opened);
         Refused refused = assertThrows(Refused.class, () -> run("edit", "7"));
         assertEquals("no record has the number 7", refused.getMessage());
     }

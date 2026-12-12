@@ -1,12 +1,12 @@
 ---
 theme: default
-title: arch-tool, the user guide
-info: The areas of arch-tool, a slide each, with the commands to type.
+title: archie, the user guide
+info: The areas of archie, a slide each, with the commands to type.
 transition: slide-left
 layout: cover
 ---
 
-# arch-tool ✨
+# archie ✨
 
 The user guide, for architects who would rather type than click
 
@@ -25,13 +25,13 @@ transition: slide-up
 # The shape of every command
 
 ```bash
-arch-tool <command> <subcommand> [flags] [--] [<file>...]
+archie <command> <subcommand> [flags] [--] [<file>...]
 ```
 
 <v-clicks>
 
 - It reads as `gh` reads. If your fingers know `git`, they know this.
-- Results go to standard output, opinions to standard error. So it pipes: `arch-tool adr list | grep Draft`
+- Results go to standard output, opinions to standard error. So it pipes: `archie adr list | grep Draft`
 - It ends with `0` when it did the thing, `1` when it refused, `2` when it has no idea what you typed.
 - `--help` works after everything. Archie has never met a flag she did not document.
 
@@ -39,16 +39,16 @@ arch-tool <command> <subcommand> [flags] [--] [<file>...]
 
 ---
 
-# 🛠️ Settings: `arch-tool init`
+# 🛠️ Settings: `archie init`
 
 ```bash
-arch-tool init          # writes arch-tool.yaml, every setting under a comment
+archie init          # writes archie.yaml, every setting under a comment
 ```
 
 <v-clicks>
 
-- `arch-tool.yaml` is committed. It holds your site, and no secret. Reviewers may look.
-- `.arch-tool` is yours alone: your tokens, and how you spell your name. `chmod 600`, never committed.
+- `archie.yaml` is committed. It holds your site, and no secret. Reviewers may look.
+- `.archie` is yours alone: your tokens, and how you spell your name. `chmod 600`, never committed.
 - A setting you leave out has the value the tool brings. You name what differs, and nothing else.
 - A pipeline sets variables of the environment, and needs no file at all.
 
@@ -62,15 +62,15 @@ Archie's law: a token in a repository is a token on the internet.
 
 ---
 
-# 📜 Decision records: `arch-tool adr`
+# 📜 Decision records: `archie adr`
 
 ```bash
-arch-tool adr init                       # the template, to make your own
-arch-tool adr add We dig upwards         # adr001-we-dig-upwards.md, numbered for you
-arch-tool adr list                       # number, status, date, title
-arch-tool adr edit 1                     # in your $EDITOR, where you live
-arch-tool adr review                     # Draft becomes In review: the pipeline of a pull request
-arch-tool adr decide                     # ... becomes Decided, approved by you: the merge to main
+archie adr init                       # the template, to make your own
+archie adr add We dig upwards         # adr001-we-dig-upwards.md, numbered for you
+archie adr list                       # number, status, date, title
+archie adr edit 1                     # in your $EDITOR, where you live
+archie adr review                     # Draft becomes In review: the pipeline of a pull request
+archie adr decide                     # ... becomes Decided, approved by you: the merge to main
 ```
 
 <v-clicks>
@@ -83,7 +83,7 @@ arch-tool adr decide                     # ... becomes Decided, approved by you:
 
 ---
 
-# 💎 Nuggets: `arch-tool nugget`
+# 💎 Nuggets: `archie nugget`
 
 A nugget is a named part of a file, small enough for a slide.
 
@@ -94,8 +94,8 @@ We dig upwards, because the way out is up.
 ```
 
 ```bash
-arch-tool nugget docs/adr/adr001-we-dig-upwards.md                  # the nuggets of a file
-arch-tool nugget docs/adr/adr001-we-dig-upwards.md#the-decision     # that nugget
+archie nugget docs/adr/adr001-we-dig-upwards.md                  # the nuggets of a file
+archie nugget docs/adr/adr001-we-dig-upwards.md#the-decision     # that nugget
 ```
 
 <v-clicks>
@@ -107,11 +107,11 @@ arch-tool nugget docs/adr/adr001-we-dig-upwards.md#the-decision     # that nugge
 
 ---
 
-# 📚 Confluence and Jira: `arch-tool atlassian`
+# 📚 Confluence and Jira: `archie atlassian`
 
 ```bash
-arch-tool atlassian confluence render page.md    # the page as Confluence gets it, nothing sent
-arch-tool atlassian jira render issue.md         # the issue as Jira gets it, nothing sent
+archie atlassian confluence render page.md    # the page as Confluence gets it, nothing sent
+archie atlassian jira render issue.md         # the issue as Jira gets it, nothing sent
 ```
 
 <v-clicks>
@@ -131,14 +131,14 @@ when you type them.
 
 ---
 
-# 🎤 Slideware: `arch-tool slidev`
+# 🎤 Slideware: `archie slidev`
 
 ```bash
-arch-tool slidev up user-guide       # this deck, in your browser, with live reload
-arch-tool slidev check               # what is up, and where
-arch-tool slidev down                # stop it
-arch-tool slidev export              # a PDF, and a PowerPoint with editable text
-arch-tool slidev build               # a static site, as GitHub Pages serves this one
+archie slidev up user-guide       # this deck, in your browser, with live reload
+archie slidev check               # what is up, and where
+archie slidev down                # stop it
+archie slidev export              # a PDF, and a PowerPoint with editable text
+archie slidev build               # a static site, as GitHub Pages serves this one
 ```
 
 <v-clicks>
@@ -158,7 +158,7 @@ transition: fade-out
 # That is the tool ✨
 
 ```bash
-arch-tool help
+archie help
 ```
 
 Records, pages, issues, and slides: Markdown in your repository, and one command line.

@@ -1,0 +1,6 @@
+# archie.yaml: the settings of this repository, for archie. A setting that is left out has the value the
+# tool brings.
+
+slidev:
+  # the Dockerfile of the decks, built and played by archie slidev
+  dockerfile: slides/Dockerfile

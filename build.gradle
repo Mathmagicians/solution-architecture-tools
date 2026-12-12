@@ -1,4 +1,4 @@
-// arch-tool, a command line: the version from git tags, the Java toolchain, the formatting, the tests, and the
+// archie, a command line: the version from git tags, the Java toolchain, the formatting, the tests, and the
 // launcher make install puts on the path.
 plugins {
     id 'java'
@@ -38,7 +38,7 @@ repositories {
 }
 
 dependencies {
-    // SnakeYAML reads arch-tool.yaml
+    // SnakeYAML reads archie.yaml
     implementation 'org.yaml:snakeyaml:2.5'
 }
 
@@ -85,8 +85,75 @@ tasks.named('processResources') {
     }
 }
 
-// the launcher is named after the tool, build/install/arch-tool/bin/arch-tool
+// the launcher is named after the tool, build/install/archie/bin/archie
 application {
-    applicationName = 'arch-tool'
+    applicationName = 'archie'
     mainClass = 'dk.mathmagicians.archtool.ArchTool'
+}
+
+// the launcher starts the Java that is beside it, the folder runtime of the download, before the machine's
+tasks.named('startScripts') {
+    doLast {
+        unixScript.text = unixScript.text.replace(
+                '# Determine the Java command to use to start the JVM.',
+                '# The download brings its own Java, the folder runtime.\n' +
+                'if [ -x "$APP_HOME/runtime/bin/java" ] ; then JAVA_HOME=$APP_HOME/runtime ; fi\n\n' +
+                '# Determine the Java command to use to start the JVM.')
+        windowsScript.text = windowsScript.text.replace(
+                '@rem Find java.exe',
+                '@rem The download brings its own Java, the folder runtime.\r\n' +
+                'if exist "%APP_HOME%\\runtime\\bin\\java.exe" set JAVA_HOME=%APP_HOME%\\runtime\r\n\r\n' +
+                '@rem Find java.exe')
+    }
+}
+
+// The download: the tool with a Java of its own, cut by jlink to the modules the tool runs on, so a machine needs
+// no Java. jlink cuts for the machine it runs on, so the download is built once per operating system.
+// java.logging is what SnakeYAML logs with, java.net.http what calls Atlassian.
+def runtimeModules = 'java.base,java.logging,java.net.http'
+def toolchainHome = javaToolchains.launcherFor(java.toolchain).map { it.metadata.installationPath.asFile }
+def runtimeFolder = layout.buildDirectory.dir('runtime')
+
+tasks.register('runtime', Exec) {
+    description = 'Cuts the Java the download brings, with jlink.'
+    group = 'distribution'
+    inputs.property 'modules', runtimeModules
+    outputs.dir runtimeFolder
+    def output = runtimeFolder.get().asFile
+    // jlink writes into no folder that is there
+    doFirst { output.deleteDir() }
+    executable = new File(toolchainHome.get(), 'bin/jlink').path
+    args '--add-modules', runtimeModules, '--strip-debug', '--no-header-files', '--no-man-pages',
+            '--compress', 'zip-9', '--output', output.path
+}
+
+// macos-aarch64, linux-x64, windows-x64: the machine the download is for
+def osName = System.getProperty('os.name').toLowerCase()
+def machine = (osName.contains('mac') ? 'macos' : osName.contains('win') ? 'windows' : 'linux') + '-' +
+        (System.getProperty('os.arch') in ['aarch64', 'arm64'] ? 'aarch64' : 'x64')
+
+distributions {
+    standalone {
+        distributionBaseName = 'archie'
+        distributionClassifier = machine
+        contents {
+            with distributions.main.contents
+            // an archive gives a file no right to run unless it is said: java, and what java starts a program with
+            from(tasks.named('runtime')) {
+                into 'runtime'
+                eachFile { file ->
+                    if (file.file.canExecute()) {
+                        file.permissions { unix('rwxr-xr-x') }
+                    }
+                }
+            }
+        }
+    }
+}
+
+tasks.register('machine') {
+    description = 'Prints the machine the download of this build is for.'
+    group = 'help'
+    def name = machine
+    doLast { println name }
 }

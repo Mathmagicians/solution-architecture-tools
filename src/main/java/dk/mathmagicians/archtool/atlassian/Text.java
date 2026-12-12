@@ -22,7 +22,7 @@ final class Text {
         try {
             return lines(Files.readString(file, StandardCharsets.UTF_8));
         } catch (NoSuchFileException e) {
-            throw new Refused(file + " is no file");
+            throw Refused.noFile(file);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

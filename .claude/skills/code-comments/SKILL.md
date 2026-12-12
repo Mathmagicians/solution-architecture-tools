@@ -19,7 +19,7 @@ present tense, see `/voice`.
 - **Fluff.** No "simple", "just", "easy", "nice", "clean", "robust", "proper", "obvious", "note that",
   "of course", "important", no exclamation marks, no smileys. An adjective stays when it carries information:
   `idempotent`, `unchecked`, `bounded`, `package-private`.
-- **A restated rule.** The README holds the rules and `arch-tool.yaml` holds the values; a comment names the
+- **A restated rule.** The README holds the rules and `archie.yaml` holds the values; a comment names the
   rule or the value it applies, it does not repeat it.
 
 ## What a comment carries, per file
@@ -31,7 +31,7 @@ present tense, see `/voice`.
 - make: a `##` comment on every target, the text of `make help`; a `##@` line per section; a `#` above a
   variable says what it holds and where its value comes from.
 - workflows: a `#` above a job or a step says what it does and what it needs.
-- settings: a `#` above every setting of `arch-tool.yaml` says what it is and where its value is found.
+- settings: a `#` above every setting of `archie.yaml` says what it is and where its value is found.
 - A feature file's description says what the capability is, in domain language.
 
 ## The check

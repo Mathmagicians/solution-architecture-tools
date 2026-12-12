@@ -11,7 +11,7 @@ us in `references/`.
 
 ## Off limits
 
-`.arch-tool` and `.env*` are never read, opened, or sourced by an agent. Git is read-only for an agent: no `add`, `commit`,
+`.archie` and `.env*` are never read, opened, or sourced by an agent. Git is read-only for an agent: no `add`, `commit`,
 `push`, `pull`, `checkout`, `rebase`, `tag`, `stash`, `config`, no branch changes. Staging is themathmagician's; a report
 names what changed, never paths to stage, never what is uncommitted, never a git command, unless asked.
 ## A step
@@ -40,7 +40,7 @@ names what changed, never paths to stage, never what is uncommitted, never a git
 | the e2e features | `make e2e`, on the test site |
 
 Docs move in the same change: the README line, the `##` comment that feeds `make help`, the names of
-`example/.arch-tool.sample`.
+`example/.archie.sample`.
 
 ## CI triage
 
@@ -74,7 +74,7 @@ repository's address.
 - Presentation lives in the workflow: job summaries, artifacts. The Makefile runs things.
 - Gradle owns up-to-date checks; make expresses dependencies between targets.
 - `make` targets, never a raw tool by hand; a missing target is proposed, not worked around.
-- `example/.arch-tool.sample` is the source of the names of the tokens; GitHub holds them as secrets.
+- `example/.archie.sample` is the source of the names of the tokens; GitHub holds them as secrets.
 - Docs say what we do, once. Code is the documentation. No version-source remarks, no tool names in the team's
   files.
 - What a tool declared is verified by name, one lookup each, never by listing what else lives there.

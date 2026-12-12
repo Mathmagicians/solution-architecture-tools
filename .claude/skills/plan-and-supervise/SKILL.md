@@ -75,8 +75,8 @@ groups the features it releases, as many as themathmagician decides. Each phase 
 
 ## Naming and placement
 
-- A feature, a rule, a task, and a brief are named by what they are: "arch-tool atlassian, the push and pull workflow",
-  "The tokens, read from `.arch-tool`". The release version is the one number in a name.
+- A feature, a rule, a task, and a brief are named by what they are: "archie atlassian, the push and pull workflow",
+  "The tokens, read from `.archie`". The release version is the one number in a name.
 - Work goes where themathmagician puts it, in their words: a feature, its release, and its version come from them. A
   split, a new release, or a new feature is theirs to name; a question in a map is the place to raise one.
 
@@ -178,13 +178,14 @@ one round at a time; the plan and the file follow the sign-off.
 
 ## What is open, at the end of a report
 
-A report that leaves something open ends with three lists, in this order, and nothing open is said only in the
-prose above them. The same lists answer "what is next", "what is the status", and "what is open".
+Every reply, while something is open, ends with three lists, in this order, and nothing open is said only in the
+prose above them. The two that are themathmagician's are the last part of the output, always, and always in
+full: every item written out, never "as listed before".
 
-1. **Your tasks, @themathmagician**: what only themathmagician can do, a command to run, a commit, a merge, an
-   approval, a site to set up. Numbered `M1`, `M2`, and on, so that themathmagician acks one by its number.
+1. **Mine, next**: what Claude does next, in the order it does it.
 2. **Open questions**: what is themathmagician's to decide, numbered `1.`, `2.`, and on.
-3. **Mine, next**: what Claude does next, in the order it does it.
+3. **Your tasks, @themathmagician**: what only themathmagician can do, a command to run, a commit, a merge, an
+   approval, a site to set up. Numbered `M1`, `M2`, and on, so that themathmagician acks one by its number.
 
 - Each item is one line that stands on its own: the task or the question in bold, then the context a reader
   needs who has read nothing else, the command, the file, the consequence of leaving it.

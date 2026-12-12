@@ -1,6 +1,0 @@
-# arch-tool.yaml: the settings of this repository, for arch-tool. A setting that is left out has the value the
-# tool brings.
-
-slidev:
-  # the Dockerfile of the decks, built and played by arch-tool slidev
-  dockerfile: slides/Dockerfile

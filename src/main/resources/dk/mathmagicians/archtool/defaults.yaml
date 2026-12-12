@@ -1,4 +1,4 @@
-# The defaults of the tool: the value of every setting arch-tool.yaml may leave out. A setting of arch-tool.yaml
+# The defaults of the tool: the value of every setting archie.yaml may leave out. A setting of archie.yaml
 # wins over its line here.
 
 confluence:
@@ -6,6 +6,8 @@ confluence:
 
 slidev:
   decks: slides
+  # the port slidev up plays the first deck on, by name; the next deck plays on the next port
+  port: 3333
   # where slidev build writes the site of a deck, a folder per deck, and the path the site is served under
   site: build/site
   base: /

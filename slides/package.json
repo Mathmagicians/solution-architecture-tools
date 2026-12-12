@@ -1,7 +1,7 @@
 {
   "name": "slides",
   "private": true,
-  "description": "The decks of arch-tool, Archie's journey and the user guide; arch-tool slidev plays them",
+  "description": "The decks of archie, Archie's journey and the user guide; archie slidev plays them",
   "engines": {
     "node": ">=22.12.0"
   },

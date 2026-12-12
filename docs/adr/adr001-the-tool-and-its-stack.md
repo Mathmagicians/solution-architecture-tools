@@ -27,7 +27,7 @@ the tool, and what is it built on, so that a client installs it and we change it
 <!-- nugget: from-scripts-to-a-tool -->
 ```mermaid
 flowchart LR
-  scripts["scripts<br/>bash, awk, curl, jq"] -->|carved out| tool["arch-tool<br/>one command line"]
+  scripts["scripts<br/>bash, awk, curl, jq"] -->|carved out| tool["archie<br/>one command line"]
   tool --> records["decision records"]
   tool --> pages["Confluence and Jira"]
   tool --> slides["slideware"]
@@ -51,8 +51,8 @@ The tool is a command line of its own, open source, and it stands on the tool th
 |---|---|---|
 | The code | Java 25, built with Gradle | a renderer needs types and unit tests, and the team that keeps the tool writes Java |
 | The install | a download that brings its own runtime | a client installs one thing, on macOS, Linux, or Windows |
-| The settings of a site | `arch-tool.yaml` in the repository, read with SnakeYAML, over the defaults of the tool | a setting is public and reviewed, and a team names only what differs |
-| The account and its tokens | `.arch-tool`, which only its owner reads and git never tracks, or the environment | a token is neither public nor reviewed |
+| The settings of a site | `archie.yaml` in the repository, read with SnakeYAML, over the defaults of the tool | a setting is public and reviewed, and a team names only what differs |
+| The account and its tokens | `.archie`, which only its owner reads and git never tracks, or the environment | a token is neither public nor reviewed |
 | History and review | git, and a pull request | the records, the pages, and the issues are Markdown in the repository |
 | Slides and drawings | Slidev in Docker, and the engine of a drawing's format | the tool writes no renderer and no converter of its own |
 | Running it | GNU make, for a person and for the pipeline | one entry point, the same on a laptop and in the pipeline |
@@ -69,7 +69,7 @@ Left behind:
 
 ## Consequences
 
-- A user downloads the tool for their machine and needs no Java, no curl, and no jq. `arch-tool slidev` needs
+- A user downloads the tool for their machine and needs no Java, no curl, and no jq. `archie slidev` needs
   Docker, and its help says so.
 - Nothing of a company is in the tool: no host, no id, no name. A team's repository holds what is theirs, and the
   example is an invented team.

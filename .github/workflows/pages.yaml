@@ -10,7 +10,7 @@ on:
       - slides/**
       - docs/adr/**
       - src/main/**
-      - arch-tool.yaml
+      - archie.yaml
       - Makefile
       - .github/workflows/pages.yaml
   workflow_dispatch:

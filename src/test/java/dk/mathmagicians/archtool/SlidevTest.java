@@ -5,10 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -16,13 +13,34 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
-/// `arch-tool slidev`, with Docker faked: the deck Slidev gets, and the commands Docker is given.
+/// `archie slidev`, with Docker faked: the deck Slidev gets, and the commands Docker is given.
 class SlidevTest {
+
+    private static final String SETTINGS = "archie.yaml";
+    private static final String DOCKERFILE_OF_ITS_OWN =
+            "slidev:\n  dockerfile: slides/Dockerfile\n";
+
+    /// the deck the tests play, and what Slidev gets for it: its nugget in place
+    private static final String JOURNEY = "slides/journey.md";
+
+    private static final String WRITTEN = "build/slides/decks/journey.md";
+    private static final String WITH_ITS_NUGGET = "# The journey\n\nWe dig upwards.\n";
+
+    /// The commands Docker is given, with the folder of the repository as `~`.
+    private static final String IMAGE_BUILT =
+            "docker build -q -t archie-slidev -f ~/slides/Dockerfile ~/slides";
+
+    private static final String MOUNTS =
+            " -v ~/slides:/slides -v /slides/node_modules -v ~/" + WRITTEN + ":/" + JOURNEY + ":ro";
+    private static final String PLAYED_ONCE = "docker run --rm" + MOUNTS;
+    private static final String UP = "journey\thttp://localhost:3334\n";
 
     @TempDir Path folder;
 
-    private final ByteArrayOutputStream out = new ByteArrayOutputStream();
+    private final Printed out = new Printed();
     private final List<String> commands = new ArrayList<>();
 
     /// what `docker ps` answers: the containers that are up
@@ -30,12 +48,11 @@ class SlidevTest {
 
     @BeforeEach
     void aRepositoryWithTwoDecksARecordAndItsOwnDockerfile() throws IOException {
-        Files.writeString(
-                folder.resolve("arch-tool.yaml"), "slidev:\n  dockerfile: slides/Dockerfile\n");
+        Files.writeString(folder.resolve(SETTINGS), DOCKERFILE_OF_ITS_OWN);
         Files.createDirectories(folder.resolve("slides"));
         Files.writeString(folder.resolve("slides/Dockerfile"), "FROM scratch\n");
         Files.writeString(
-                folder.resolve("slides/journey.md"),
+                folder.resolve(JOURNEY),
                 "# The journey\n\n<!-- nugget: record.md#the-decision -->\n");
         Files.writeString(folder.resolve("slides/guide.md"), "# The guide\n");
         Files.writeString(
@@ -49,30 +66,19 @@ class SlidevTest {
     }
 
     private void run(String base, String... words) {
-        Slidev.run(
-                folder,
-                new PrintStream(out, true, StandardCharsets.UTF_8),
-                this::docker,
-                base,
-                List.of(words));
+        Slidev.run(folder, out.stream(), this::docker, base, List.of(words));
     }
 
     private String printed() {
-        return out.toString(StandardCharsets.UTF_8);
+        return out.portable();
     }
-
-    private static final String MOUNTS =
-            " -v ~/slides:/slides -v /slides/node_modules"
-                    + " -v ~/build/slides/decks/journey.md:/slides/journey.md:ro";
 
     @Test
     void buildWritesTheDeckWithItsNuggetsInPlaceAndLeavesTheSourceAsItIs() throws IOException {
         run("/tool/", "build", "journey");
 
-        assertEquals(
-                "# The journey\n\nWe dig upwards.\n",
-                Files.readString(folder.resolve("build/slides/decks/journey.md")));
-        assertTrue(Files.readString(folder.resolve("slides/journey.md")).contains("nugget:"));
+        assertEquals(WITH_ITS_NUGGET, Files.readString(folder.resolve(WRITTEN)));
+        assertTrue(Files.readString(folder.resolve(JOURNEY)).contains("nugget:"));
     }
 
     @Test
@@ -81,20 +87,19 @@ class SlidevTest {
 
         assertEquals(
                 List.of(
-                        "docker build -q -t arch-tool-slidev -f ~/slides/Dockerfile ~/slides",
-                        "docker run --rm"
-                                + MOUNTS
-                                + " -v ~/build/site:/site arch-tool-slidev build journey.md"
+                        IMAGE_BUILT,
+                        PLAYED_ONCE
+                                + " -v ~/build/site:/site archie-slidev build journey.md"
                                 + " --base /tool/journey/ --out /site/journey"),
                 commands);
-        assertEquals("build/site/journey\n", printed().replace('\\', '/'));
+        assertEquals("build/site/journey\n", printed());
     }
 
     @Test
     void buildWithoutADeckBuildsEveryDeckAndWithoutABaseUnderTheRootOfAHost() {
         run(null, "build");
 
-        assertEquals("build/site/guide\nbuild/site/journey\n", printed().replace('\\', '/'));
+        assertEquals("build/site/guide\nbuild/site/journey\n", printed());
         assertTrue(commands.get(1).endsWith("--base /guide/ --out /site/guide"), commands.get(1));
     }
 
@@ -111,49 +116,77 @@ class SlidevTest {
 
         assertEquals(
                 List.of(
-                        "docker build -q -t arch-tool-slidev -f ~/slides/Dockerfile ~/slides",
-                        "docker ps --filter name=arch-tool-slidev- --format {{.Names}}",
-                        "docker run -d --rm --name arch-tool-slidev-journey"
-                                + " -p 127.0.0.1:3031:3031"
+                        IMAGE_BUILT,
+                        "docker ps --filter name=archie-slidev- --format {{.Names}}",
+                        "docker run -d --rm --name archie-slidev-journey"
+                                + " -p 127.0.0.1:3334:3334"
                                 + MOUNTS
-                                + " arch-tool-slidev journey.md --remote --port=3031"),
+                                + " archie-slidev journey.md --remote --port=3334"),
                 commands);
-        assertEquals("journey\thttp://localhost:3031\n", printed());
+        assertEquals(UP, printed());
+    }
+
+    @Test
+    void theSettingNamesThePortOfTheFirstDeckAndTheNextDeckPlaysOnTheNextPort() throws IOException {
+        Files.writeString(folder.resolve(SETTINGS), DOCKERFILE_OF_ITS_OWN + "  port: 4000\n");
+
+        run(null, "up", "journey");
+
+        String started = commands.get(commands.size() - 1);
+        assertTrue(started.contains(" -p 127.0.0.1:4001:4001 "), started);
+        assertTrue(started.endsWith(" --port=4001"), started);
+        assertEquals("journey\thttp://localhost:4001\n", printed());
+
+        out.reset();
+        up = "archie-slidev-guide\n";
+        run(null, "check");
+        assertEquals("guide\thttp://localhost:4000\n", printed());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"hat", "0", "65536", "-1", "3030.5"})
+    void aPortThatIsNoneIsRefusedWithTheNameOfTheSetting(String port) throws IOException {
+        Files.writeString(
+                folder.resolve(SETTINGS), DOCKERFILE_OF_ITS_OWN + "  port: " + port + "\n");
+
+        Refused refused = assertThrows(Refused.class, () -> run(null, "check"));
+
+        assertEquals(
+                "archie.yaml: slidev.port: " + port + " is no port, a number from 1 to 65535",
+                refused.getMessage());
     }
 
     @Test
     void upOfADeckThatIsUpWritesItAgainAndStartsNoSecondOne() throws IOException {
-        up = "arch-tool-slidev-journey\n";
-        Files.createDirectories(folder.resolve("build/slides/decks"));
-        Files.writeString(folder.resolve("build/slides/decks/journey.md"), "stale\n");
+        up = "archie-slidev-journey\n";
+        Files.createDirectories(folder.resolve(WRITTEN).getParent());
+        Files.writeString(folder.resolve(WRITTEN), "stale\n");
 
         run(null, "up", "journey");
 
         assertFalse(commands.stream().anyMatch(command -> command.startsWith("docker run")));
-        assertEquals(
-                "# The journey\n\nWe dig upwards.\n",
-                Files.readString(folder.resolve("build/slides/decks/journey.md")));
-        assertEquals("journey\thttp://localhost:3031\n", printed());
+        assertEquals(WITH_ITS_NUGGET, Files.readString(folder.resolve(WRITTEN)));
+        assertEquals(UP, printed());
     }
 
     @Test
     void checkPrintsALinePerDeckThatIsUpOrThatNoneIsAndIsNeverRed() {
         run(null, "check");
-        assertEquals("no deck is up: arch-tool slidev up <deck>\n", printed());
+        assertEquals("no deck is up: archie slidev up <deck>\n", printed());
 
         out.reset();
-        up = "arch-tool-slidev-guide\narch-tool-slidev-journey\n";
+        up = "archie-slidev-guide\narchie-slidev-journey\n";
         run(null, "check");
-        assertEquals("guide\thttp://localhost:3030\njourney\thttp://localhost:3031\n", printed());
+        assertEquals("guide\thttp://localhost:3333\n" + UP, printed());
     }
 
     @Test
     void downStopsTheDecksThatAreUp() {
-        up = "arch-tool-slidev-journey\n";
+        up = "archie-slidev-journey\n";
 
         run(null, "down");
 
-        assertEquals("docker stop arch-tool-slidev-journey", commands.get(commands.size() - 1));
+        assertEquals("docker stop archie-slidev-journey", commands.get(commands.size() - 1));
         assertEquals("journey\n", printed());
     }
 
@@ -161,10 +194,10 @@ class SlidevTest {
     void exportWritesADeckAsAPdfAndAsAPowerPointWithEditableText() {
         run(null, "export", "journey");
 
-        String run = "docker run --rm" + MOUNTS + " -v ~/build/slides/export:/pdf arch-tool-slidev";
+        String run = PLAYED_ONCE + " -v ~/build/slides/export:/pdf archie-slidev";
         assertEquals(
                 List.of(
-                        "docker build -q -t arch-tool-slidev -f ~/slides/Dockerfile ~/slides",
+                        IMAGE_BUILT,
                         run
                                 + " export journey.md --wait 3000 --timeout 120000"
                                 + " --output /pdf/journey.pdf",
@@ -173,8 +206,7 @@ class SlidevTest {
                                 + " --timeout 120000 --output /pdf/journey.pptx"),
                 commands);
         assertEquals(
-                "build/slides/export/journey.pdf\nbuild/slides/export/journey.pptx\n",
-                printed().replace('\\', '/'));
+                "build/slides/export/journey.pdf\nbuild/slides/export/journey.pptx\n", printed());
     }
 
     @Test
@@ -192,7 +224,7 @@ class SlidevTest {
                         () ->
                                 Slidev.run(
                                         folder,
-                                        new PrintStream(out, true, StandardCharsets.UTF_8),
+                                        out.stream(),
                                         command -> new Slidev.Docker.Answer(1, ""),
                                         null,
                                         List.of("build")));
@@ -202,7 +234,7 @@ class SlidevTest {
 
     @Test
     void withoutADockerfileOfYourOwnTheRefusalNamesTheSetting() throws IOException {
-        Files.delete(folder.resolve("arch-tool.yaml"));
+        Files.delete(folder.resolve(SETTINGS));
 
         Refused refused = assertThrows(Refused.class, () -> run(null, "build"));
 

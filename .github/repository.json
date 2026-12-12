@@ -1,5 +1,5 @@
 {
-  "description": "arch-tool, a command line for a solution architect: a git style workflow for Confluence and Jira",
+  "description": "archie, a command line for a solution architect: a git style workflow for Confluence and Jira",
   "has_wiki": false,
   "has_projects": false,
   "allow_squash_merge": true,

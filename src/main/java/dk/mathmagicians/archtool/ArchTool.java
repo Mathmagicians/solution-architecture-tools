@@ -14,15 +14,38 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
-/// The command line `arch-tool`: it reads the command, prints what the command asks for, and ends
-/// with [#OK], with [#REFUSED] for a command that does not do what it was asked, or with
+/// The command line `archie`: it reads the command, prints what the command asks for, and ends with
+/// [#OK], with [#REFUSED] for a command that does not do what it was asked, or with
 /// [#UNKNOWN_COMMAND] for a command it does not know.
 public final class ArchTool {
 
-    static final String NAME = "arch-tool";
+    static final String NAME = "archie";
     static final int OK = 0;
     static final int REFUSED = 1;
     static final int UNKNOWN_COMMAND = 2;
+
+    /// The flags, as the help of each command names them.
+    private static final List<String> HELP = List.of("--help", "-h");
+
+    private static final String VERSION = "--version";
+    private static final String APPROVER = "--approver";
+    private static final String BASE = "--base";
+
+    /// after it every word is a file
+    private static final String FILES_FOLLOW = "--";
+
+    /// between a flag and its value, where they are one word
+    private static final String IS = "=";
+
+    private static final String SAID = "%s: %s";
+    private static final String VERSIONED = "%s %s";
+    private static final String UNKNOWN_FLAG = "unknown flag: %s";
+    private static final String NO_COMMAND = "'%s' is no command of %s";
+    private static final String EITHER = "%s, or %s";
+    private static final String NO_DOCKER =
+            "Docker is not on this machine, and archie slidev plays a deck in it:"
+                    + " https://docs.docker.com/get-started/get-docker/";
+    private static final String NO_EDITOR = "no editor: set EDITOR, or open %s";
 
     /// What the tool is for, where the help holds no logo to say it.
     private static final String ABOUT =
@@ -39,17 +62,17 @@ public final class ArchTool {
 
             To start, in the repository that holds your pages:
 
-              arch-tool init     write arch-tool.yaml, the settings of your site
+              archie init     write archie.yaml, the settings of your site
             """;
 
     private static final String USAGE =
             """
 
             USAGE
-              arch-tool <command> <subcommand> [flags] [--] [<file>...]
+              archie <command> <subcommand> [flags] [--] [<file>...]
 
             COMMANDS
-              init:        Write arch-tool.yaml, the settings of your site, into this folder
+              init:        Write archie.yaml, the settings of your site, into this folder
               adr:         Keep the architecture decision records: init, list, add, edit, review, decide
               nugget:      Dig a named part out of a file, for a page and a slide to share
               atlassian:   Mirror the pages of Confluence and the issues of Jira
@@ -62,13 +85,13 @@ public final class ArchTool {
                   --version   Show the version of the tool
 
             EXAMPLES
-              $ arch-tool init
-              $ arch-tool adr add We mirror our pages from Markdown
-              $ arch-tool atlassian confluence render -- adr/adr001-we-mirror-our-pages-from-markdown.md
-              $ arch-tool atlassian jira render issue.md | less
+              $ archie init
+              $ archie adr add We mirror our pages from Markdown
+              $ archie atlassian confluence render -- adr/adr001-we-mirror-our-pages-from-markdown.md
+              $ archie atlassian jira render issue.md | less
 
             LEARN MORE
-              Use `arch-tool <command> --help` for more about a command.
+              Use `archie <command> --help` for more about a command.
               What a command gives goes to standard output, what it has to say to standard error.
               It ends with 0, with 1 when it does not do what it was asked, and with 2 for a
               command or a flag it does not know.
@@ -79,7 +102,7 @@ public final class ArchTool {
             Mirror the pages of Confluence and the issues of Jira.
 
             USAGE
-              arch-tool atlassian <subcommand> [flags] [--] <file>...
+              archie atlassian <subcommand> [flags] [--] <file>...
 
             SUBCOMMANDS
               confluence render:   A page as Confluence gets it, nothing sent
@@ -94,8 +117,8 @@ public final class ArchTool {
               -h, --help   Show help for a command
 
             EXAMPLES
-              $ arch-tool atlassian confluence render -- adr/0001-we-mirror.md
-              $ arch-tool atlassian jira render issue.md | less
+              $ archie atlassian confluence render -- adr/0001-we-mirror.md
+              $ archie atlassian jira render issue.md | less
             """;
 
     private final PrintStream out;
@@ -136,9 +159,7 @@ public final class ArchTool {
                     new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             return new Slidev.Docker.Answer(process.waitFor(), printed);
         } catch (IOException e) {
-            throw new Refused(
-                    "Docker is not on this machine, and arch-tool slidev plays a deck in it:"
-                            + " https://docs.docker.com/get-started/get-docker/");
+            throw new Refused(NO_DOCKER);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new Refused("interrupted");
@@ -159,36 +180,33 @@ public final class ArchTool {
         boolean version = false;
         boolean flags = true;
         List<String> approvers = new ArrayList<>();
-        boolean approver = false;
-        String base = null;
-        boolean basePath = false;
+        List<String> bases = new ArrayList<>();
+        // the flag whose value the next word is
+        List<String> valued = null;
         for (String arg : args) {
-            if (approver) {
-                approvers.add(arg);
-                approver = false;
-            } else if (basePath) {
-                base = arg;
-                basePath = false;
-            } else if (flags && arg.equals("--base")) {
-                basePath = true;
-            } else if (flags && arg.startsWith("--base=")) {
-                base = arg.substring("--base=".length());
-            } else if (flags && arg.equals("--approver")) {
-                approver = true;
-            } else if (flags && arg.startsWith("--approver=")) {
-                approvers.add(arg.substring("--approver=".length()));
-            } else if (flags && arg.equals("--")) {
+            if (valued != null) {
+                valued.add(arg);
+                valued = null;
+            } else if (!flags || !arg.startsWith("-")) {
+                words.add(arg);
+            } else if (arg.equals(FILES_FOLLOW)) {
                 flags = false;
-            } else if (flags && (arg.equals("--help") || arg.equals("-h"))) {
+            } else if (arg.equals(APPROVER)) {
+                valued = approvers;
+            } else if (arg.startsWith(APPROVER + IS)) {
+                approvers.add(arg.substring((APPROVER + IS).length()));
+            } else if (arg.equals(BASE)) {
+                valued = bases;
+            } else if (arg.startsWith(BASE + IS)) {
+                bases.add(arg.substring((BASE + IS).length()));
+            } else if (HELP.contains(arg)) {
                 help = true;
-            } else if (flags && arg.equals("--version")) {
+            } else if (arg.equals(VERSION)) {
                 version = true;
-            } else if (flags && arg.startsWith("-")) {
-                err.println(NAME + ": unknown flag: " + arg);
+            } else {
+                err.println(said(UNKNOWN_FLAG.formatted(arg)));
                 err.print(USAGE);
                 return UNKNOWN_COMMAND;
-            } else {
-                words.add(arg);
             }
         }
         if (!words.isEmpty() && words.get(0).equals("help")) {
@@ -196,8 +214,30 @@ public final class ArchTool {
             words.remove(0);
         }
         String command = words.isEmpty() ? "" : words.get(0);
+        List<String> rest = words.subList(Math.min(1, words.size()), words.size());
+        String base = bases.isEmpty() ? null : bases.get(bases.size() - 1);
+        try {
+            return run(command, rest, help, version, approvers, base);
+        } catch (Refused refused) {
+            err.println(said(refused.getMessage()));
+            return REFUSED;
+        }
+    }
+
+    /// What the tool has to say, under its name.
+    static String said(String message) {
+        return SAID.formatted(NAME, message);
+    }
+
+    private int run(
+            String command,
+            List<String> rest,
+            boolean help,
+            boolean version,
+            List<String> approvers,
+            String base) {
         if (version || command.equals("version")) {
-            out.println(NAME + " " + version());
+            out.println(VERSIONED.formatted(NAME, version()));
             return OK;
         }
         switch (command) {
@@ -205,13 +245,12 @@ public final class ArchTool {
                 if (onATerminal) {
                     out.print(logo());
                 }
-                out.println(NAME + " " + version());
+                out.println(VERSIONED.formatted(NAME, version()));
                 if (!onATerminal) {
                     out.print(ABOUT);
                 }
                 out.print(START);
                 out.print(USAGE);
-                return OK;
             }
             case "init" -> {
                 if (help) {
@@ -224,24 +263,16 @@ public final class ArchTool {
                 return Init.run(folder, out, err, named);
             }
             case "slidev" -> {
-                if (help || words.size() < 2) {
+                if (help || rest.isEmpty()) {
                     out.print(Slidev.HELP);
-                    return OK;
-                }
-                try {
-                    Slidev.run(folder, out, docker, base, words.subList(1, words.size()));
-                    return OK;
-                } catch (Refused refused) {
-                    err.println(NAME + ": " + refused.getMessage());
-                    return REFUSED;
+                } else {
+                    Slidev.run(folder, out, docker, base, rest);
                 }
             }
             case "adr" -> {
                 if (help) {
                     out.print(Adr.HELP);
-                    return OK;
-                }
-                try {
+                } else {
                     Adr.run(
                             folder,
                             out,
@@ -250,24 +281,14 @@ public final class ArchTool {
                             Account.of(folder),
                             ArchTool::githubUser,
                             approvers,
-                            words.subList(1, words.size()));
-                    return OK;
-                } catch (Refused refused) {
-                    err.println(NAME + ": " + refused.getMessage());
-                    return REFUSED;
+                            rest);
                 }
             }
             case "nugget" -> {
                 if (help) {
                     out.print(Nugget.HELP);
-                    return OK;
-                }
-                try {
-                    Nugget.run(folder, out, words.subList(1, words.size()));
-                    return OK;
-                } catch (Refused refused) {
-                    err.println(NAME + ": " + refused.getMessage());
-                    return REFUSED;
+                } else {
+                    Nugget.run(folder, out, rest);
                 }
             }
             case "atlassian" -> {
@@ -275,29 +296,21 @@ public final class ArchTool {
                     out.print(ATLASSIAN);
                     return OK;
                 }
-                try {
-                    String[] rest =
-                            words.subList(Math.min(2, words.size()), words.size())
-                                    .toArray(String[]::new);
-                    switch (words.size() < 2 ? "" : words.get(1)) {
-                        case "confluence" -> Confluence.run(folder, out, rest);
-                        case "jira" -> Jira.run(folder, out, rest);
-                        default ->
-                                throw new Refused(
-                                        "usage: " + Confluence.USAGE + ", or " + Jira.USAGE);
-                    }
-                    return OK;
-                } catch (Refused refused) {
-                    err.println(NAME + ": " + refused.getMessage());
-                    return REFUSED;
+                String[] files =
+                        rest.subList(Math.min(1, rest.size()), rest.size()).toArray(String[]::new);
+                switch (rest.isEmpty() ? "" : rest.get(0)) {
+                    case Confluence.COMMAND -> Confluence.run(folder, out, files);
+                    case Jira.COMMAND -> Jira.run(folder, out, files);
+                    default -> throw Refused.usage(EITHER.formatted(Confluence.USAGE, Jira.USAGE));
                 }
             }
             default -> {
-                err.println(NAME + ": '" + command + "' is no command of " + NAME);
+                err.println(said(NO_COMMAND.formatted(command, NAME)));
                 err.print(USAGE);
                 return UNKNOWN_COMMAND;
             }
         }
+        return OK;
     }
 
     /// The user of GitHub: `GITHUB_ACTOR` in a pipeline, else the login `gh` is signed in with, or
@@ -331,14 +344,14 @@ public final class ArchTool {
             editor = System.getenv("EDITOR");
         }
         if (editor == null || editor.isBlank()) {
-            throw new Refused("no editor: set EDITOR, or open " + file);
+            throw new Refused(NO_EDITOR, file);
         }
         List<String> command = new ArrayList<>(List.of(editor.trim().split("\\s+")));
         command.add(file.toString());
         try {
             int code = new ProcessBuilder(command).inheritIO().start().waitFor();
             if (code != 0) {
-                throw new Refused(editor + " ended with " + code);
+                throw Refused.endedWith(editor, code);
             }
         } catch (IOException e) {
             throw new Refused(editor + " does not start: " + e.getMessage());

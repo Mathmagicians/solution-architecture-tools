@@ -24,7 +24,7 @@ does a command look like, so that a user who knows one knows them all, and a pip
 ## Decision
 
 Everything the tool does is a command, and a command reads as `gh` reads:
-`arch-tool <command> <subcommand> [flags] [--] [<file>...]`, because an architect has `git` and `gh` in the
+`archie <command> <subcommand> [flags] [--] [<file>...]`, because an architect has `git` and `gh` in the
 fingers already.
 
 - What a command gives goes to standard output, what it has to say to standard error.
@@ -32,8 +32,8 @@ fingers already.
 - `--help` works after every command, and says the usage, the subcommands, the flags, and an example. `--` ends
   the flags.
 - A plan before a write: `status` prints what `push` does, a line per thing with a sign, and writes nothing.
-- A step of a record's way is a command the pipeline runs: `arch-tool adr review` in a pull request,
-  `arch-tool adr decide` on a merge to `main`.
+- A step of a record's way is a command the pipeline runs: `archie adr review` in a pull request,
+  `archie adr decide` on a merge to `main`.
 - What runs in Docker has `up`, `check`, and `down`.
 - A question is asked of a person at a terminal only, and has an answer without one.
 
@@ -45,7 +45,7 @@ Left behind:
 
 ## Consequences
 
-- A command chains: `arch-tool adr list | grep Draft`.
+- A command chains: `archie adr list | grep Draft`.
 - A pipeline runs the tool as a person does, and a command that ends red fails the job.
 - The logo is for a terminal; piped output is text only.
 - A new area is a new command, with the same shape and its own help.

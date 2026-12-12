@@ -9,144 +9,147 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class StorageTest {
+
+    private static final String PEOPLE = "people.tsv";
+    private static final String JIRA_SERVER = "jira-1";
 
     @TempDir Path pages;
 
     @BeforeEach
     void thePagesOfArchie() throws IOException {
-        Files.writeString(pages.resolve("people.tsv"), "@Archie.Diagnome\t42:abc-def\n");
+        Files.writeString(pages.resolve(PEOPLE), "@Archie.Diagnome\t42:abc-def\n");
         Files.writeString(pages.resolve("burrow.md"), "# Gnomes | The Burrow Platform\n");
+        Files.writeString(pages.resolve("hat.png"), "png");
     }
 
     private String rendered(String markdown) throws IOException {
         Path file = pages.resolve("page.md");
         Files.writeString(file, "# Gnomes | Page\n\n" + markdown);
-        return new Storage(pages, pages.resolve("people.tsv"), "jira-1", null).render(file);
+        return new Storage(pages, pages.resolve(PEOPLE), JIRA_SERVER, null).render(file);
     }
 
-    @Test
-    void theTitleLineIsNoPartOfThePage() throws IOException {
-        assertEquals("<p>Hello &amp; welcome</p>\n", rendered("Hello & welcome\n"));
+    static Stream<Arguments> aPageAndItsStorageFormat() {
+        return Stream.of(
+                Arguments.of(
+                        "the title line is no part of the page",
+                        "Hello & welcome\n",
+                        "<p>Hello &amp; welcome</p>\n"),
+                Arguments.of(
+                        "a heading, a paragraph, and a list are written",
+                        "## Why\n\nOne line\nand **bold** and `a < b`\n\n- first\n  - nested\n",
+                        """
+                        <h2>Why</h2>
+                        <p>One line and <strong>bold</strong> and <code>a &lt; b</code></p>
+                        <ul>
+                        <li>first
+                        <ul>
+                        <li>nested
+                        </li></ul>
+                        </li></ul>
+                        """),
+                Arguments.of(
+                        "a table has a header row, and a pipe a cell escapes",
+                        "| Sign | The page |\n|---|---|\n| a\\|b | is the same |\n",
+                        """
+                        <table><tbody>
+                        <tr><th>Sign</th><th>The page</th></tr>
+                        <tr><td>a|b</td><td>is the same</td></tr>
+                        </tbody></table>
+                        """),
+                Arguments.of(
+                        "a table with an empty header row has a header column",
+                        "| | |\n|---|---|\n| Status | Draft |\n",
+                        """
+                        <table><tbody>
+                        <tr><th>Status</th><td>Draft</td></tr>
+                        </tbody></table>
+                        """),
+                Arguments.of(
+                        "a quote is an info panel",
+                        "> Read this\n> first\n",
+                        "<ac:structured-macro ac:name=\"info\"><ac:rich-text-body><p>Read this"
+                                + " first</p></ac:rich-text-body></ac:structured-macro>\n"),
+                Arguments.of(
+                        "a person the people name is mentioned, and another stays text",
+                        "@Archie.Diagnome and @Nobody.Here\n",
+                        "<p><ac:link><ri:user ri:account-id=\"42:abc-def\"/></ac:link> and"
+                                + " @Nobody.Here</p>\n"),
+                Arguments.of(
+                        "a page named in the text is a link to it, and in a heading stays text",
+                        "## The Burrow Platform\n\nSee The Burrow Platform.\n",
+                        "<h2>The Burrow Platform</h2>\n<p>See <ac:link><ri:page"
+                                + " ri:content-title=\"Gnomes | The Burrow Platform\"/>"
+                                + "<ac:plain-text-link-body><![CDATA[The Burrow Platform]]>"
+                                + "</ac:plain-text-link-body></ac:link>.</p>\n"),
+                Arguments.of(
+                        "a link to Jira is a smart link, and another keeps its label",
+                        "[GN-1](https://gnomes.atlassian.net/browse/GN-1)"
+                                + " [there](https://example.org)\n",
+                        "<p><a href=\"https://gnomes.atlassian.net/browse/GN-1\""
+                                + " data-card-appearance=\"inline\">"
+                                + "https://gnomes.atlassian.net/browse/GN-1</a>"
+                                + " <a href=\"https://example.org\">there</a></p>\n"),
+                Arguments.of(
+                        "a status is a label with its colour",
+                        "{status:Decided:Green}\n",
+                        "<p><ac:structured-macro ac:name=\"status\"><ac:parameter"
+                                + " ac:name=\"title\">Decided</ac:parameter><ac:parameter"
+                                + " ac:name=\"colour\">Green</ac:parameter></ac:structured-macro>"
+                                + "</p>\n"),
+                Arguments.of(
+                        "a fence is a code macro with its language",
+                        "```bash\nmake check\n```\n",
+                        "<ac:structured-macro ac:name=\"code\"><ac:parameter"
+                                + " ac:name=\"language\">bash</ac:parameter><ac:plain-text-body>"
+                                + "<![CDATA[make check\n]]></ac:plain-text-body>"
+                                + "</ac:structured-macro>\n"),
+                Arguments.of(
+                        "an image is shown from its attachment",
+                        "![A hat](hat.png)\n",
+                        "<p><ac:image ac:alt=\"A hat\"><ri:attachment ri:filename=\"hat.png\"/>"
+                                + "</ac:image></p>\n"));
     }
 
-    @Test
-    void aHeadingAParagraphAndAListAreWritten() throws IOException {
-        assertEquals(
-                """
-                <h2>Why</h2>
-                <p>One line and <strong>bold</strong> and <code>a &lt; b</code></p>
-                <ul>
-                <li>first
-                <ul>
-                <li>nested
-                </li></ul>
-                </li></ul>
-                """,
-                rendered("## Why\n\nOne line\nand **bold** and `a < b`\n\n- first\n  - nested\n"));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("aPageAndItsStorageFormat")
+    void aPageIsRenderedAsStorageFormat(String rule, String markdown, String storage)
+            throws IOException {
+        assertEquals(storage, rendered(markdown));
     }
 
-    @Test
-    void aTableHasAHeaderRowAndAPipeACellEscapes() throws IOException {
-        assertEquals(
-                """
-                <table><tbody>
-                <tr><th>Sign</th><th>The page</th></tr>
-                <tr><td>a|b</td><td>is the same</td></tr>
-                </tbody></table>
-                """,
-                rendered("| Sign | The page |\n|---|---|\n| a\\|b | is the same |\n"));
+    static Stream<Arguments> aPageAndAMacroItHolds() {
+        String issues = "```jira\nproject = GN\n```\n";
+        return Stream.of(
+                Arguments.of(
+                        "the heading Pages lists the children",
+                        "## Pages\n",
+                        "<ac:structured-macro ac:name=\"children\">"),
+                Arguments.of(
+                        "a jira fence asks the server of the settings",
+                        issues,
+                        "<ac:parameter ac:name=\"serverId\">" + JIRA_SERVER + "</ac:parameter>"),
+                Arguments.of(
+                        "a jira fence shows the issues of its query",
+                        issues,
+                        "<ac:parameter ac:name=\"jqlQuery\">project = GN</ac:parameter>"));
     }
 
-    @Test
-    void aTableWithAnEmptyHeaderRowHasAHeaderColumn() throws IOException {
-        assertEquals(
-                """
-                <table><tbody>
-                <tr><th>Status</th><td>Draft</td></tr>
-                </tbody></table>
-                """,
-                rendered("| | |\n|---|---|\n| Status | Draft |\n"));
-    }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("aPageAndAMacroItHolds")
+    void aPageHoldsTheMacroOfWhatItAsksFor(String rule, String markdown, String macro)
+            throws IOException {
+        String page = rendered(markdown);
 
-    @Test
-    void aQuoteIsAnInfoPanel() throws IOException {
-        assertEquals(
-                "<ac:structured-macro ac:name=\"info\"><ac:rich-text-body><p>Read this"
-                        + " first</p></ac:rich-text-body></ac:structured-macro>\n",
-                rendered("> Read this\n> first\n"));
-    }
-
-    @Test
-    void aPersonThePeopleNameIsMentionedAndAnotherStaysText() throws IOException {
-        assertEquals(
-                "<p><ac:link><ri:user ri:account-id=\"42:abc-def\"/></ac:link> and @Nobody.Here</p>\n",
-                rendered("@Archie.Diagnome and @Nobody.Here\n"));
-    }
-
-    @Test
-    void aPageNamedInTheTextIsALinkToItAndInAHeadingStaysText() throws IOException {
-        String link =
-                "<ac:link><ri:page ri:content-title=\"Gnomes | The Burrow Platform\"/>"
-                        + "<ac:plain-text-link-body><![CDATA[The Burrow Platform]]>"
-                        + "</ac:plain-text-link-body></ac:link>";
-        assertEquals(
-                "<h2>The Burrow Platform</h2>\n<p>See " + link + ".</p>\n",
-                rendered("## The Burrow Platform\n\nSee The Burrow Platform.\n"));
-    }
-
-    @Test
-    void aLinkToJiraIsASmartLinkAndAnotherKeepsItsLabel() throws IOException {
-        assertEquals(
-                "<p><a href=\"https://gnomes.atlassian.net/browse/GN-1\""
-                        + " data-card-appearance=\"inline\">https://gnomes.atlassian.net/browse/GN-1</a>"
-                        + " <a href=\"https://example.org\">there</a></p>\n",
-                rendered(
-                        "[GN-1](https://gnomes.atlassian.net/browse/GN-1) [there](https://example.org)\n"));
-    }
-
-    @Test
-    void aStatusIsALabelWithItsColour() throws IOException {
-        assertEquals(
-                "<p><ac:structured-macro ac:name=\"status\"><ac:parameter"
-                        + " ac:name=\"title\">Decided</ac:parameter><ac:parameter"
-                        + " ac:name=\"colour\">Green</ac:parameter></ac:structured-macro></p>\n",
-                rendered("{status:Decided:Green}\n"));
-    }
-
-    @Test
-    void aFenceIsACodeMacroWithItsLanguage() throws IOException {
-        assertEquals(
-                "<ac:structured-macro ac:name=\"code\"><ac:parameter"
-                        + " ac:name=\"language\">bash</ac:parameter><ac:plain-text-body><![CDATA[make"
-                        + " check\n]]></ac:plain-text-body></ac:structured-macro>\n",
-                rendered("```bash\nmake check\n```\n"));
-    }
-
-    @Test
-    void theHeadingPagesListsTheChildren() throws IOException {
-        assertTrue(rendered("## Pages\n").contains("<ac:structured-macro ac:name=\"children\">"));
-    }
-
-    @Test
-    void aJiraFenceShowsTheIssuesOfItsQuery() throws IOException {
-        String page = rendered("```jira\nproject = GN\n```\n");
-        assertTrue(page.contains("<ac:parameter ac:name=\"serverId\">jira-1</ac:parameter>"), page);
-        assertTrue(
-                page.contains("<ac:parameter ac:name=\"jqlQuery\">project = GN</ac:parameter>"),
-                page);
-    }
-
-    @Test
-    void anImageIsShownFromItsAttachment() throws IOException {
-        Files.writeString(pages.resolve("hat.png"), "png");
-        assertEquals(
-                "<p><ac:image ac:alt=\"A hat\"><ri:attachment ri:filename=\"hat.png\"/></ac:image></p>\n",
-                rendered("![A hat](hat.png)\n"));
+        assertTrue(page.contains(macro), page);
     }
 
     @Test

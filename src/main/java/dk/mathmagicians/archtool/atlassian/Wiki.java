@@ -1,5 +1,11 @@
 package dk.mathmagicians.archtool.atlassian;
 
+import static dk.mathmagicians.archtool.atlassian.Markdown.BOLD;
+import static dk.mathmagicians.archtool.atlassian.Markdown.FENCE;
+import static dk.mathmagicians.archtool.atlassian.Markdown.HEADING;
+import static dk.mathmagicians.archtool.atlassian.Markdown.ITEM;
+import static dk.mathmagicians.archtool.atlassian.Markdown.LINK;
+
 import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -10,12 +16,9 @@ import java.util.regex.Pattern;
 /// summary, are no part of it.
 final class Wiki {
 
-    private static final Pattern LINK = Pattern.compile("\\[[^\\]]+\\]\\([^)]+\\)");
-    private static final Pattern BOLD = Pattern.compile("\\*\\*[^*]+\\*\\*");
-    private static final Pattern HEADING = Pattern.compile("^#+ .*");
-    private static final Pattern ITEM = Pattern.compile("^ *(-|[0-9]+\\.) .*");
-    private static final Pattern SEPARATOR = Pattern.compile("^[-:| ]+$");
-    private static final String ESCAPED_PIPE = "\u001c";
+    private static final String CODE = "{code}";
+    private static final String CODE_IN = "{code:%s}";
+    private static final Pattern HIGHLIGHTED = Pattern.compile("^(bash|java|xml|yaml|sql|json)$");
 
     private final StringBuilder out = new StringBuilder();
     private String paragraph = "";
@@ -40,19 +43,16 @@ final class Wiki {
                 header = true;
             } else if (header) {
                 header = !line.equals("---");
-            } else if (inCode && line.startsWith("```")) {
-                print("{code}");
+            } else if (inCode && line.startsWith(FENCE)) {
+                print(CODE);
                 print("");
                 inCode = false;
             } else if (inCode) {
                 print(line);
-            } else if (line.startsWith("```")) {
+            } else if (line.startsWith(FENCE)) {
                 closeAll();
-                String language = line.substring(3).replaceAll("[^A-Za-z0-9]", "");
-                print(
-                        language.matches("^(bash|java|xml|yaml|sql|json)$")
-                                ? "{code:" + language + "}"
-                                : "{code}");
+                String language = Markdown.language(line.substring(FENCE.length()));
+                print(HIGHLIGHTED.matcher(language).matches() ? CODE_IN.formatted(language) : CODE);
                 inCode = true;
             } else if (line.startsWith("# ") && !titled) {
                 titled = true;
@@ -73,7 +73,7 @@ final class Wiki {
                     closeBlock();
                 }
                 item(line);
-            } else if (line.matches("^[ \\t]*$")) {
+            } else if (Markdown.blank(line)) {
                 closeAll();
             } else {
                 closeBlock();
@@ -110,18 +110,15 @@ final class Wiki {
     }
 
     private void row(String written) {
-        String line =
-                written.replace("\\|", ESCAPED_PIPE)
-                        .replaceFirst("^\\| ?", "")
-                        .replaceFirst(" ?\\|[ \\t]*$", "");
-        if (inTable && SEPARATOR.matcher(line).matches() && line.contains("-")) {
+        String line = Markdown.row(written);
+        if (inTable && Markdown.SEPARATOR.matcher(line).matches() && line.contains("-")) {
             return;
         }
         String bar = inTable ? "|" : "||";
         inTable = true;
         StringBuilder row = new StringBuilder(bar);
         for (String written1 : line.isEmpty() ? new String[0] : line.split("\\|", -1)) {
-            String cell = written1.replaceAll("^[ \\t]+|[ \\t]+$", "").replace(ESCAPED_PIPE, "\\|");
+            String cell = Markdown.cell(written1, "\\" + Markdown.BAR);
             row.append(cell.isEmpty() ? " " : inline(cell)).append(bar);
         }
         print(row.toString());
@@ -136,10 +133,10 @@ final class Wiki {
         String mark;
         if (line.startsWith("-")) {
             mark = "*";
-            line = line.replaceFirst("^- ", "");
+            line = Markdown.bulleted(line);
         } else {
             mark = "#";
-            line = line.replaceFirst("^[0-9]+\\. ", "");
+            line = Markdown.numbered(line);
         }
         print(mark.repeat(indent / 2 + 1) + " " + inline(line));
         inList = true;

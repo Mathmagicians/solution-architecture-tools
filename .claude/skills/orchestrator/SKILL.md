@@ -32,7 +32,7 @@ to the peers.
 
 | Work | Goes to |
 |---|---|
-| The commands of `arch-tool`, their tests, the example | the session pairing on the code |
+| The commands of `archie`, their tests, the example | the session pairing on the code |
 | The Makefile, the build files, the workflows, the settings of the repository on GitHub | the session pairing on the plumbing |
 | The plan files and the README | the session that keeps the documentation, the `documentar` skill |
 

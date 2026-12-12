@@ -1,15 +1,37 @@
 ---
 theme: default
 title: Archie's journey
-info: Archie Diagnome, a unix wizard in a corporate world, and what arch-tool does for her. One page.
+info: Archie Diagnome, a unix wizard in a corporate world, and what archie does for her. One page.
 transition: fade-out
 layout: two-cols-header
 class: text-sm px-16 py-10
 ---
 
+<div class="flex items-center justify-between gap-10">
+<div>
+
 # ✨ Archie's journey
 
 Archie Diagnome thinks in pipes. Her enterprise thinks in pages, tickets, and steering committees.
+
+</div>
+<div class="shrink-0 rounded-lg overflow-hidden shadow-xl bg-[#1e1e2e] text-left">
+<div class="flex items-center gap-1.5 px-3 py-1.5 bg-[#313244]">
+<span class="w-2 h-2 rounded-full bg-red-400"></span><span class="w-2 h-2 rounded-full bg-yellow-400"></span><span class="w-2 h-2 rounded-full bg-green-400"></span>
+<span class="ml-2 text-[9px] font-mono text-gray-400">archie@home: ~</span>
+</div>
+<pre v-pre class="!m-0 px-4 py-2 !bg-transparent font-mono text-[8px] leading-[1.15] text-green-300"><span class="text-gray-400">$</span> archie
+      *      /\      *
+            /* \           .
+     .     / *  \     *
+          /__&lt;3__\
+        8d[0]-[0]b8       * . *
+        8  \ uu /  8     /
+  [v]   '  /|>&lt;|\-------*
+  [v]     /_|01|_\
+<span class="text-gray-400">$</span> <span class="animate-pulse">▌</span></pre>
+</div>
+</div>
 
 ::left::
 
