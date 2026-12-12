@@ -4,7 +4,7 @@ title: Archie's journey
 info: Archie Diagnome, a unix wizard in a corporate world, and what archie does for her. One page.
 transition: fade-out
 layout: two-cols-header
-class: text-sm px-16 py-10
+class: text-sm px-20 py-12
 ---
 
 <div class="flex items-center justify-between gap-10">
@@ -15,7 +15,7 @@ class: text-sm px-16 py-10
 Archie Diagnome thinks in pipes. Her enterprise thinks in pages, tickets, and steering committees.
 
 </div>
-<div class="shrink-0 rounded-lg overflow-hidden shadow-xl bg-[#1e1e2e] text-left">
+<div class="shrink-0 rounded-lg overflow-hidden shadow-xl bg-[#1e1e2e] border border-gray-500 text-left">
 <div class="flex items-center gap-1.5 px-3 py-1.5 bg-[#313244]">
 <span class="w-2 h-2 rounded-full bg-red-400"></span><span class="w-2 h-2 rounded-full bg-yellow-400"></span><span class="w-2 h-2 rounded-full bg-green-400"></span>
 <span class="ml-2 text-[9px] font-mono text-gray-400">archie@home: ~</span>
@@ -35,13 +35,13 @@ Archie Diagnome thinks in pipes. Her enterprise thinks in pages, tickets, and st
 
 ::left::
 
-<div class="pr-10">
+<div class="pr-12 pt-4">
 
 ### 🕳️ The trench
 
 <!-- nugget: docs/adr/adr001-the-tool-and-its-stack.md#the-problem -->
 
-<div v-click class="mt-8">
+<div class="mt-8">
 
 ### 🧙‍♀️ The spell
 
@@ -49,35 +49,35 @@ Archie Diagnome thinks in pipes. Her enterprise thinks in pages, tickets, and st
 
 </div>
 
-</div>
-
-::right::
-
-<div class="pl-10">
-
-<div class="scale-85 origin-top-left mb-2">
-
-<!-- nugget: docs/adr/adr001-the-tool-and-its-stack.md#from-scripts-to-a-tool -->
-
-</div>
-
-<div v-click class="mt-6">
-
-### 🏆 The treasure
-
-<div class="text-xs mt-3">
-
-<!-- nugget: docs/adr/adr001-the-tool-and-its-stack.md#impact -->
-
-</div>
-
-<div class="mt-6 opacity-80">
+<div class="mt-8 opacity-80">
 
 One home for a text and a drawing, and Archie is home for dinner. 🍄
 
 </div>
 
-<a href="https://github.com/Mathmagicians/solution-architecture-tools/releases/latest" target="_blank" class="inline-block mt-6 px-6 py-2 rounded-full bg-green-700 !text-white font-semibold !no-underline !border-none">I want Archie ✨</a>
+<a href="https://github.com/Mathmagicians/solution-architecture-tools/releases/latest" target="_blank" class="inline-block mt-4 px-6 py-2 rounded-full bg-green-700 !text-white font-semibold !no-underline !border-none">I want Archie ✨</a>
+
+</div>
+
+::right::
+
+<div class="pl-12 pt-4">
+
+<div class="scale-85 origin-top-left">
+
+<!-- nugget: docs/adr/adr001-the-tool-and-its-stack.md#from-scripts-to-a-tool -->
+
+</div>
+
+<div class="mt-8">
+
+### 🏆 The treasure
+
+<div class="text-xs mt-4">
+
+<!-- nugget: docs/adr/adr001-the-tool-and-its-stack.md#impact -->
+
+</div>
 
 </div>
 

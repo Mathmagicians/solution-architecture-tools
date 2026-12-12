@@ -56,6 +56,10 @@ repository; a command changes the file, and a person or the pipeline commits it.
 - the merge: `main` has the record as Decided, with who approved it
 - a pull request from a fork: the pipeline has no right to write to its branch, and the approval commits nothing
 
+Parked for a later release, themathmagician, 2026-12-12: one person works on the repository, so `main` asks for
+no approving review, and the approving team is no named team of GitHub. With a team: `main` requires one
+approving review, and a `CODEOWNERS` file names who approves `docs/adr`.
+
 ### Rule: The tool runs in a pipeline without a file of tokens
 
 - a job with the account and its tokens as variables of the environment, `archie atlassian confluence push`:

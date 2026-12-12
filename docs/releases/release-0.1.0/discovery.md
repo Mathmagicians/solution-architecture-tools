@@ -222,6 +222,21 @@ before, so that the cut changes what does the sync and nothing of what it does.
 - a page edited in Confluence, `!`: it stays as it is, and the others are written
 - `archie atlassian confluence push --force`: the file is written over the edited page, as today
 
+### Rule: A page carries its pictures
+
+Handed over from `data-contracts-poc`, 2026-12-12, where the script got it that day,
+`confluence-sync.sh:131`. There the render is played, and the upload, the hash, and the pull are not: the tool's
+tests are the first to play them.
+
+- a page that names a picture, `![the trench](trench.png)`, rendered: the page shows the picture as an attachment
+  of the page
+- a push of that page: the picture is attached to the page, `^`, and shown there
+- a second push with no picture changed: the page is `=`, and no picture is put again
+- a picture that changes, pushed: the picture is attached again, and the page is `~`
+- a pull of that page: the line of the picture stays in the file, as it was written
+- a token without `write:attachment:confluence` or `read:content-details:confluence`: the command names the
+  scope, and ends red
+
 ### Rule: A pull writes a page edited in Confluence into its file
 
 - `archie atlassian confluence pull`, with a page in another version than the one last written: `<`, the page
@@ -393,7 +408,13 @@ PowerPoint with one command, so that management and the developers read the same
 - `archie slidev check`: a line per deck that is up, with its address, or one line that none is; never red
 - `archie slidev down`: the decks that are up are stopped
 - What runs in Docker has `up`, `check`, and `down`, always, themathmagician, 2026-12-12
-- `archie slidev export`: every deck as `<deck>.pdf` and `<deck>.pptx` in the folder the settings name
+- `archie slidev export`: every deck as `<deck>.pdf` and `<deck>.pptx` in the folder the setting
+  `slidev.exports` names, else `docs/generated/slides`
+- The decks are documentation: a deck is a `.md` file of `docs/slides`, or of the folder the setting
+  `slidev.decks` names, themathmagician, 2026-12-12. Ours are there, with their Dockerfile
+- What is generated to keep lands under `docs/generated`, a folder per kind, and is committed, as in
+  `data-contracts-poc`, themathmagician, 2026-12-12. What is generated on the way, the deck with its nuggets in
+  place and the site, stays under `build`
 - The command is `slidev` and its subcommands `up`, `check`, `down`, `export`, and `build`, themathmagician,
   2026-12-12
 - without Docker on the machine: the command says so, and ends red
@@ -447,6 +468,35 @@ themathmagician, 2026-12-12: the pages of Confluence look as they should.
 
 1. A line that embeds a nugget, `<!-- nugget: <file>#<nugget> -->`, in a page: the page gets the nugget in its
    place, as a deck does, as drawn; or a page embeds none?
+
+## archie adr export
+
+**Goal:** what the tool generates is exportable: a decision record comes as a PDF, as a deck does, to send to a
+board that reads no repository.
+
+**Story:** Archie wants a decision record as a PDF, so that a steering committee reads the decision, its impact
+at a glance, and its drawing, as the repository has them.
+
+### Rule: A record is exported as a PDF, into the folder of what is generated
+
+themathmagician, 2026-12-12: everything archie generates is exportable, and the records come as a PDF.
+
+- `archie adr export 1`: the record is `docs/generated/adr/adr001-<title>.pdf`, and the command prints the file
+- `archie adr export`: every record, a PDF each
+- the PDF has the title, the table of the status, the impact at a glance, the text, and a drawing as a picture
+- a nugget's two lines: the PDF has the text, and neither line
+- a record that changes, exported again: the PDF is written again, and the record stays as it is
+- no Docker on the machine: the command is refused, and says what it needs
+- a number no record has: the command is refused, and names the records there are
+
+**Questions**
+
+1. What prints the PDF. The tool writes the record as a deck, a slide per `## ` heading, and Slidev in Docker
+   exports it, with the image and the Chromium a deck is exported with, as drawn: nothing new enters, a drawing
+   is drawn, and a long section is cut at the edge of its slide. Or the record is a page of HTML that Chromium
+   prints: it reads as a document, and it needs a converter from Markdown to HTML, an external or one of our own.
+2. The other things the tool gives, a page as Confluence gets it, an issue, a nugget: are they exported as a PDF
+   too, or are the records and the decks all?
 
 ## archie diagrams
 

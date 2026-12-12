@@ -218,7 +218,10 @@ class AdrTest {
     @ValueSource(
             strings = {
                 "# ADR<number>: <title>\n",
-                "| Usability | Simplicity | Reliability | Security | Evolvability | In total |",
+                "| | Usability | Simplicity | Reliability | Security | Evolvability | In total |",
+                "| Before | <2> |",
+                "| After | <4> |",
+                "| **Score** | **<+2>** |",
                 "## Context",
                 "## Decision",
                 "## Consequences"

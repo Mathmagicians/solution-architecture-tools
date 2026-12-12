@@ -3,4 +3,4 @@
 
 slidev:
   # the Dockerfile of the decks, built and played by archie slidev
-  dockerfile: slides/Dockerfile
+  dockerfile: docs/slides/Dockerfile

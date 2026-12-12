@@ -2,20 +2,21 @@
 
 | | |
 |---|---|
-| Status | Draft |
+| Status | Decided |
 | Date | 2026-12-12 |
-| Approved by | Pending |
+| Approved by | @themathmagician |
 
 ## Impact at a glance
 
 <!-- nugget: impact -->
-| Usability | Simplicity | Reliability | Security | Evolvability | In total |
-|---|---|---|---|---|---|
-| **+2** | **-1** | **+2** | **+2** | **+3** | **+8** |
-| 2 to 4 | 4 to 3 | 2 to 4 | 2 to 4 | 1 to 4 | |
+| | Usability | Simplicity | Reliability | Security | Evolvability | In total |
+|---|---|---|---|---|---|---|
+| Before | 2 | 4 | 2 | 2 | 1 | 11 |
+| After | 4 | 3 | 4 | 4 | 4 | 19 |
+| **Score** | **+2** | **-1** | **+2** | **+2** | **+3** | **+8** |
 <!-- /nugget -->
 
-<sub>A quality of the architecture is scored 1 to 5, before the decision and after it, and 5 is the good end in every column. The bold number is what the decision changes: + is better, - is worse, = is the same.</sub>
+<sub>A quality of the architecture is scored 1 to 5, before the decision and after it, and 5 is the good end in every column. The score is what the decision changes: + is better, - is worse, = is the same.</sub>
 
 ## Context
 

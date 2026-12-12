@@ -45,29 +45,62 @@ archie atlassian jira render <file>
 archie atlassian jira push
 ```
 
-## Install
+## How to get archie
 
-Download `archie` for your machine, macOS, Linux, or Windows, from
-[github.com/Mathmagicians/solution-architecture-tools/releases](https://github.com/Mathmagicians/solution-architecture-tools/releases),
-and unpack it. It needs no Java on your machine: the download brings the three modules of Java the tool runs
-on, `java.base`, `java.logging`, and `java.net.http`, and nothing else of it.
+The download is a zip per machine, on
+[the releases](https://github.com/Mathmagicians/solution-architecture-tools/releases):
+`archie-<version>-<machine>.zip`. It needs no Java on your machine: the download brings the three modules of
+Java the tool runs on, `java.base`, `java.logging`, and `java.net.http`, and nothing else of it.
 
-```bash
-archie help
-archie --version
-```
-
-## Requirements
-
-| For | You need |
+| Your machine | `<machine>` |
 |---|---|
-| The tool | to download it from [the releases](https://github.com/Mathmagicians/solution-architecture-tools/releases); its dependencies are baked in, the Java it runs on too |
-| `archie atlassian` | a site of Atlassian Cloud, and an account with an API token for Confluence and one for Jira |
-| `archie adr edit` | an editor, named by `VISUAL` or `EDITOR` |
-| `archie slidev` | Docker, and a Dockerfile for Slidev, named by the setting `slidev.dockerfile`; [`slides/Dockerfile`](slides/Dockerfile) is ours |
-| Building it yourself | Java 25, GNU make, and git |
+| macOS, Apple silicon | `macos-aarch64` |
+| macOS, Intel | `macos-x64` |
+| Linux | `linux-x64` |
+| Windows | `windows-x64` |
 
-## Set up
+1. Download the zip and unpack it, on macOS and Linux:
+
+   ```bash
+   VERSION=<version>         # the release you take, without the v
+   MACHINE=macos-aarch64     # your machine, of the table
+   curl -fsSLO https://github.com/Mathmagicians/solution-architecture-tools/releases/download/v$VERSION/archie-$VERSION-$MACHINE.zip
+   mkdir -p ~/.local/opt ~/.local/bin
+   unzip archie-$VERSION-$MACHINE.zip -d ~/.local/opt
+   ```
+
+2. Put the command on your path:
+
+   ```bash
+   ln -sf ~/.local/opt/archie-$VERSION-$MACHINE/bin/archie ~/.local/bin/archie
+   ```
+
+3. Ask her who she is:
+
+   ```bash
+   archie --version
+   archie help
+   ```
+
+On Windows, download the zip from the releases, unpack it, and add its folder `bin` to your `Path`; the command
+is `archie.bat`.
+
+### Additional tools
+
+The download is all `archie help`, `archie init`, `archie nugget`, and `archie adr add`, `list`, `review`, and
+`decide` need. A workflow that reaches outside the tool needs what it reaches for:
+
+| For | You need | Without it |
+|---|---|---|
+| `archie atlassian` | a site of Atlassian Cloud, and an account with an API token for Confluence and one for Jira | `render` works; `status`, `pull`, and `push` do not |
+| `archie slidev` | [Docker](https://docs.docker.com/get-docker/), and a Dockerfile for Slidev, named by the setting `slidev.dockerfile`; [`docs/slides/Dockerfile`](docs/slides/Dockerfile) is ours | the command says Docker is missing |
+| `archie adr edit` | an editor, named by `VISUAL` or `EDITOR` | the command says no editor is named |
+| `archie adr decide`, your name as the approver | [`gh`](https://cli.github.com), the command line of GitHub, logged in | name yourself: `--approver`, or the line `ADR_APPROVER` of `.archie` |
+| The check that `.archie` is not committed | git | a file of tokens git tracks is not refused |
+| The decision records in a pull request | git, GNU make, and a pipeline, [ours](.github/workflows/adr.yaml) is for GitHub | you run `archie adr review` and `decide` at a terminal |
+| Building it yourself | Java 25, GNU make, and git | |
+
+## Set up with archie
 
 1. In the repository that holds your pages, write the file of settings:
 
@@ -92,7 +125,26 @@ archie --version
    - `~/.archie`, in your home folder, serves every repository: a token it names is taken from there.
    - A variable of the environment of the same name wins over both files, so a pipeline needs no file.
 
-## Use
+## How to use
+
+A workflow per stakeholder, each with its commands. `archie help <command>` says what a command does, with its
+options and an example.
+
+| Workflow | For | Commands |
+|---|---|---|
+| [Confluence](#confluence) | documentation kept fresh | `archie atlassian confluence` |
+| [Jira](#jira) | the developers and their tickets | `archie atlassian jira` |
+| [Decision records](#decision-records) | your decisions, decided together | `archie adr` |
+| [Slideware](#slideware) | the approval meetings | `archie nugget`, `archie slidev` |
+
+### Confluence
+
+A page is a `.md` file, its `# ` line the title, and a folder is a page with children. [`example/`](example) is a
+small tree of pages and issues of an invented team, with its settings, to read and to run:
+
+```bash
+archie atlassian confluence render example/<page>.md
+```
 
 Colleagues edit the pages in Confluence too. Their edits come into your files first, so a push never writes over
 them.
@@ -121,13 +173,30 @@ A line of the plan starts with a sign:
 
 - A push creates, updates, and moves pages, and removes none.
 - `status`, `pull`, and `push` take a `<file>`, and handle that page only.
-- The issues of Jira go the same way with `archie atlassian jira status` and `push`; an issue is not pulled.
-- `archie help <command>` says what a command does, with its options and an example.
 
-## Decide together
+### Jira
 
-A decision is a record in `docs/adr`, and it is decided the way code is merged: in a pull request. Its status
-is in the file, so everyone reads it from the repository.
+An issue is a `.md` file too, and it goes the way of a page; an issue is not pulled.
+
+| Step | Command | Gives |
+|---|---|---|
+| 1. Look | `archie atlassian jira status` | the plan, a line per issue, nothing written |
+| 2. Edit | the `.md` files | `archie atlassian jira render <file>` shows an issue as Jira gets it, nothing sent |
+| 3. Push | `archie atlassian jira push` | the plan carried out |
+
+### Decision records
+
+A decision is a record in `docs/adr`, a `.md` file with its number, its status, and its impact at a glance.
+
+| Command | Gives |
+|---|---|
+| `archie adr init` | the template of the folder, `adr-template.md.sample`, to change as your own |
+| `archie adr add <title>` | a new record from the template, with the number after the last one |
+| `archie adr list` | the records, a line each: number, status, date, title |
+| `archie adr edit <number>` | the record in your editor |
+
+A record is decided the way code is merged: in a pull request. Its status is in the file, so everyone reads it
+from the repository.
 
 | Step | Who | Does | The record says |
 |---|---|---|---|
@@ -147,18 +216,9 @@ The pipeline is three make targets, `adr-check`, `adr-decide`, and `adr-approve`
 them: [`.github/workflows/adr.yaml`](.github/workflows/adr.yaml) is ours for GitHub. Another pipeline calls the
 same targets, with the branch and the one who approved.
 
-## How a page is written
+### Slideware
 
-A page is a `.md` file, its `# ` line the title, and a folder is a page with children. [`example/`](example) is a
-small tree of pages and issues of an invented team, with its settings, to read and to run:
-
-```bash
-archie atlassian confluence render example/<page>.md
-```
-
-## Slideware
-
-A deck is a `.md` file, played by Slidev in Docker. A slide is compact, so it takes a nugget of a record or a
+A deck is a `.md` file of `docs/slides`, played by Slidev in Docker. A slide is compact, so it takes a nugget of a record or a
 page, a named part of it, and never a copy: the text and the drawing have one home.
 
 1. Name the nugget where the text lives, between two comments:
@@ -191,7 +251,8 @@ page, a named part of it, and never a copy: the text and the drawing have one ho
    ```
 
 - After a change to the deck or to a record, `archie slidev up <deck>` again shows it in the browser.
-- `archie slidev export` and `archie slidev build` put the nuggets in place the same way.
+- `archie slidev export` writes each deck as a PDF and a PowerPoint under `docs/generated/slides`, to commit,
+  and `archie slidev build` as a site; both put the nuggets in place the same way.
 
 ## Build it yourself
 

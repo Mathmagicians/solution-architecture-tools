@@ -18,8 +18,8 @@ final class Slidev {
     static final String HELP =
             """
             Present, export, and publish a talk written as Markdown, for those approval meetings
-            with IT boards. A deck is a .md file of the folder slides, or of the folder the setting
-            slidev.decks of archie.yaml names.
+            with IT boards. A deck is a .md file of the folder docs/slides, or of the folder the
+            setting slidev.decks of archie.yaml names.
 
             For slides to work you need Docker installed. Archie takes it from there: she builds the
             Dockerfile the setting slidev.dockerfile names, and plays your deck in it with Slidev.

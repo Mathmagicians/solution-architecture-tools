@@ -82,16 +82,18 @@ download-check: download   ## unpack the download and run it without the Java of
 	@env -u JAVA_HOME -u JAVA_TOOL_OPTIONS PATH=/usr/bin:/bin build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/bin/$(NAME) adr list > /dev/null
 	@echo "the download runs on its own Java: $$(build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/runtime/bin/java --list-modules | tr '\n' ' ')"
 
-##@ The decks of slides/, played by the tool of this checkout: Docker is all the machine needs
+##@ The decks of docs/slides/, played by the tool of this checkout: Docker is all the machine needs
 # the command line of this checkout, built before a target runs it
 TOOL := build/install/$(NAME)/bin/$(NAME)
 tool = $(GRADLE) -q installDist && $(TOOL)
 # the site GitHub Pages serves, and the path it is served under: /<repository>/
 SITE := build/site
+# the folder of the decks, as the tool has it when no setting names another
+DECKS := docs/slides
 BASE = /$(notdir $(GITHUB_REPO))/
 
-slides-lock:   ## write slides/package-lock.json from slides/package.json, with the npm of the image the decks play in; after a change to package.json
-	@docker run --rm -v $(CURDIR)/slides:/slides -w /slides --entrypoint npm mcr.microsoft.com/playwright:v1.64.1-noble install --package-lock-only --ignore-scripts --no-audit --no-fund
+slides-lock:   ## write $(DECKS)/package-lock.json from $(DECKS)/package.json, with the npm of the image the decks play in; after a change to package.json
+	@docker run --rm -v $(CURDIR)/$(DECKS):/slides -w /slides --entrypoint npm mcr.microsoft.com/playwright:v1.64.1-noble install --package-lock-only --ignore-scripts --no-audit --no-fund
 
 slides-up:   ## a deck in the browser, live reload and presenter notes: DECK=<deck>, default archies-journey; again after a change, to show it
 	@$(tool) slidev up $(or $(DECK),archies-journey)
@@ -102,7 +104,7 @@ slides-check:   ## the decks that are up, a line each with its address, or that 
 slides-down:   ## stop the decks that are up
 	@$(tool) slidev down
 
-slides-export:   ## every deck as a PDF and a PowerPoint with editable text, under build/slides/export
+slides-export:   ## every deck as a PDF and a PowerPoint with editable text, under docs/generated/slides, to commit
 	@$(tool) slidev export
 
 # .nojekyll has Pages serve the files as they are; the page at BASE has the button to the download of the latest
@@ -115,9 +117,9 @@ pages-build:   ## the site GitHub Pages serves, under build/site: every deck as 
 	   echo '<body style="font-family: system-ui, sans-serif; max-width: 44rem; margin: 3rem auto; padding: 0 1rem">'; \
 	   echo '<pre>'; sed 's/&/\&amp;/g; s/</\&lt;/g' $(LOGO); echo '</pre>'; \
 	   echo '<p><a href="https://github.com/$(GITHUB_REPO)/releases/latest" style="display: inline-block; padding: 0.8rem 1.6rem; border-radius: 2rem; background: #2f7d4f; color: white; font-weight: 600; text-decoration: none">I want Archie ✨</a></p><ul>'; \
-	   for d in slides/*.md; do n=$$(basename $$d .md); echo "<li><a href=\"$$n/\">$$(sed -n 's/^title: *//p' $$d | sed -n 1p)</a></li>"; done; \
+	   for d in $(DECKS)/*.md; do n=$$(basename $$d .md); echo "<li><a href=\"$$n/\">$$(sed -n 's/^title: *//p' $$d | sed -n 1p)</a></li>"; done; \
 	   echo '</ul><p><a href="https://github.com/$(GITHUB_REPO)">The source</a></p></body></html>'; } > $(SITE)/index.html
-	@echo "$(SITE)"
+	@echo "$(SITE), built to be served under $(BASE)"
 
 # a commit of build/site on top of the branch, made without a checkout; a site that is the same is left as it is
 pages-publish: pages-build   ## publish build/site as the content of the branch gh-pages on origin, which GitHub Pages serves; no branch is checked out
@@ -128,6 +130,7 @@ pages-publish: pages-build   ## publish build/site as the content of the branch 
 	  && if [ -n "$$parent" ] && [ "$$tree" = "$$(git rev-parse "$$parent^{tree}")" ]; then echo "the branch gh-pages holds the site already"; \
 	     else commit=$$(git commit-tree $$tree $${parent:+-p $$parent} -m "site: published from $$(git rev-parse --short HEAD)") \
 	       && git push -q origin $$commit:refs/heads/gh-pages && echo "the branch gh-pages is at $$commit"; fi
+	@echo "GitHub Pages serves it within a minute: make gh-pages-check says where"
 
 ##@ The decision records of docs/adr in a pull request, with the tool of this checkout
 # the branch a pull request goes to, and the numbers of the records the pull request changes
@@ -176,8 +179,9 @@ gh-pages:   ## have GitHub Pages serve the branch gh-pages, as .github/pages.jso
 	@$(GH) api --silent --method POST repos/$(GITHUB_REPO)/pages --input .github/pages.json 2>/dev/null || $(GH) api --silent --method PUT repos/$(GITHUB_REPO)/pages --input .github/pages.json
 	@$(MAKE) --no-print-directory gh-pages-check
 
-gh-pages-check:   ## where GitHub Pages serves the site, and from which branch; red when Pages is off
+gh-pages-check:   ## where GitHub Pages serves the site, with a line per deck, and from which branch; red when Pages is off
 	@$(GH) api repos/$(GITHUB_REPO)/pages --jq '"pages: \(.html_url)", "  branch: \(.source.branch)", "  folder: \(.source.path)", "  status: \(.status)"'
+	@url=$$($(GH) api repos/$(GITHUB_REPO)/pages --jq .html_url) && for d in $(DECKS)/*.md; do echo "  deck: $$url$$(basename $$d .md)/"; done
 
 gh-check: gh-settings-check gh-main-protection-check gh-pages-check   ## the settings and the protection of main as GitHub holds them, a line each; nothing is changed
 

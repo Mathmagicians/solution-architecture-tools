@@ -5,13 +5,14 @@ confluence:
   default-status: Draft
 
 slidev:
-  decks: slides
+  decks: docs/slides
   # the port slidev up plays the first deck on, by name; the next deck plays on the next port
   port: 3333
   # where slidev build writes the site of a deck, a folder per deck, and the path the site is served under
   site: build/site
   base: /
-  exports: build/slides/export
+  # where slidev export writes a deck as a PDF and a PowerPoint: generated, and committed with the repository
+  exports: docs/generated/slides
 
 adr:
   records: docs/adr

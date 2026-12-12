@@ -20,21 +20,33 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SlidevTest {
 
     private static final String SETTINGS = "archie.yaml";
+
+    /// where an exported deck lands: generated, and committed with the repository
+    private static final String EXPORTS = "docs/generated/slides";
+
+    /// where the decks are when no setting names their folder: with the documentation
+    private static final String DECKS = "docs/slides";
+
+    private static final String DOCKERFILE = DECKS + "/Dockerfile";
     private static final String DOCKERFILE_OF_ITS_OWN =
-            "slidev:\n  dockerfile: slides/Dockerfile\n";
+            "slidev:\n  dockerfile: " + DOCKERFILE + "\n";
 
     /// the deck the tests play, and what Slidev gets for it: its nugget in place
-    private static final String JOURNEY = "slides/journey.md";
+    private static final String JOURNEY = DECKS + "/journey.md";
 
     private static final String WRITTEN = "build/slides/decks/journey.md";
     private static final String WITH_ITS_NUGGET = "# The journey\n\nWe dig upwards.\n";
 
     /// The commands Docker is given, with the folder of the repository as `~`.
     private static final String IMAGE_BUILT =
-            "docker build -q -t archie-slidev -f ~/slides/Dockerfile ~/slides";
+            "docker build -q -t archie-slidev -f ~/" + DOCKERFILE + " ~/" + DECKS;
 
     private static final String MOUNTS =
-            " -v ~/slides:/slides -v /slides/node_modules -v ~/" + WRITTEN + ":/" + JOURNEY + ":ro";
+            " -v ~/"
+                    + DECKS
+                    + ":/slides -v /slides/node_modules -v ~/"
+                    + WRITTEN
+                    + ":/slides/journey.md:ro";
     private static final String PLAYED_ONCE = "docker run --rm" + MOUNTS;
     private static final String UP = "journey\thttp://localhost:3334\n";
 
@@ -49,12 +61,12 @@ class SlidevTest {
     @BeforeEach
     void aRepositoryWithTwoDecksARecordAndItsOwnDockerfile() throws IOException {
         Files.writeString(folder.resolve(SETTINGS), DOCKERFILE_OF_ITS_OWN);
-        Files.createDirectories(folder.resolve("slides"));
-        Files.writeString(folder.resolve("slides/Dockerfile"), "FROM scratch\n");
+        Files.createDirectories(folder.resolve(DECKS));
+        Files.writeString(folder.resolve(DOCKERFILE), "FROM scratch\n");
         Files.writeString(
                 folder.resolve(JOURNEY),
                 "# The journey\n\n<!-- nugget: record.md#the-decision -->\n");
-        Files.writeString(folder.resolve("slides/guide.md"), "# The guide\n");
+        Files.writeString(folder.resolve(DECKS + "/guide.md"), "# The guide\n");
         Files.writeString(
                 folder.resolve("record.md"),
                 "<!-- nugget: the-decision -->\nWe dig upwards.\n<!-- /nugget -->\n");
@@ -194,7 +206,7 @@ class SlidevTest {
     void exportWritesADeckAsAPdfAndAsAPowerPointWithEditableText() {
         run(null, "export", "journey");
 
-        String run = PLAYED_ONCE + " -v ~/build/slides/export:/pdf archie-slidev";
+        String run = PLAYED_ONCE + " -v ~/" + EXPORTS + ":/pdf archie-slidev";
         assertEquals(
                 List.of(
                         IMAGE_BUILT,
@@ -205,15 +217,15 @@ class SlidevTest {
                                 + " export journey.md --format pptx-editable --wait 3000"
                                 + " --timeout 120000 --output /pdf/journey.pptx"),
                 commands);
-        assertEquals(
-                "build/slides/export/journey.pdf\nbuild/slides/export/journey.pptx\n", printed());
+        assertEquals(EXPORTS + "/journey.pdf\n" + EXPORTS + "/journey.pptx\n", printed());
     }
 
     @Test
     void aDeckTheFolderHasNotIsRefusedWithTheOnesItHas() {
         Refused refused = assertThrows(Refused.class, () -> run(null, "up", "nowhere"));
 
-        assertEquals("no deck nowhere in slides; it has: guide, journey", refused.getMessage());
+        assertEquals(
+                "no deck nowhere in " + DECKS + "; it has: guide, journey", refused.getMessage());
     }
 
     @Test
