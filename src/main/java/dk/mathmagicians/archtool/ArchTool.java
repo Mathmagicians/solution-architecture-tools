@@ -53,7 +53,7 @@ public final class ArchTool {
               adr:         Keep the architecture decision records: init, list, add, edit, review, decide
               nugget:      Dig a named part out of a file, for a page and a slide to share
               atlassian:   Mirror the pages of Confluence and the issues of Jira
-              slidev:      Present and export a talk written as Markdown: up, check, down, export, build (not yet)
+              slidev:      Present, export, and publish a talk written as Markdown: up, check, down, export, build
               help:        Help about a command
               version:     The version of the tool
 
@@ -72,37 +72,6 @@ public final class ArchTool {
               What a command gives goes to standard output, what it has to say to standard error.
               It ends with 0, with 1 when it does not do what it was asked, and with 2 for a
               command or a flag it does not know.
-            """;
-
-    private static final String SLIDES =
-            """
-            Present and export a talk written as Markdown, for those approval meetings with IT
-            boards. Not built yet.
-
-            For slides to work you need Docker installed. Archie takes it from there: he pulls the
-            image of Slidev this tool publishes and plays your deck in it. With the setting
-            slidev.dockerfile of arch-tool.yaml he builds and plays your own Dockerfile instead.
-
-            USAGE
-              arch-tool slidev <subcommand> [flags] [--] [<deck>...]
-
-            SUBCOMMANDS
-              up <deck>:     Present the deck in the browser, with live reload and presenter notes
-              check:         The decks that are up, a line each with its address, or that none is
-              down:          Stop the decks that are up
-              export:        Every deck as a PDF and a PowerPoint with editable text
-              build:         Every deck as a static site, a folder each, to publish under a path, as
-                             GitHub Pages serves it
-
-            FLAGS
-              -h, --help   Show help for a command
-
-            EXAMPLES
-              $ arch-tool slidev up the-way-out
-              $ arch-tool slidev check
-              $ arch-tool slidev down
-              $ arch-tool slidev export
-              $ arch-tool slidev build
             """;
 
     private static final String ATLASSIAN =
@@ -133,14 +102,47 @@ public final class ArchTool {
     private final PrintStream err;
     private final boolean onATerminal;
     private final Path folder;
+    private final Slidev.Docker docker;
 
     /// `onATerminal` says a person reads the output: the help opens with the logo. Piped, it holds
     /// text only. `folder` is where the tool is run, the folder of a repository.
     ArchTool(PrintStream out, PrintStream err, boolean onATerminal, Path folder) {
+        this(out, err, onATerminal, folder, ArchTool::docker);
+    }
+
+    /// As above, with the Docker the commands of `slidev` call.
+    ArchTool(
+            PrintStream out,
+            PrintStream err,
+            boolean onATerminal,
+            Path folder,
+            Slidev.Docker docker) {
         this.out = out;
         this.err = err;
         this.onATerminal = onATerminal;
         this.folder = folder;
+        this.docker = docker;
+    }
+
+    /// Docker of the machine: what a command prints is kept, what it has to say goes to the
+    /// terminal. Without Docker the refusal says where it comes from.
+    private static Slidev.Docker.Answer docker(List<String> command) {
+        try {
+            Process process =
+                    new ProcessBuilder(command)
+                            .redirectError(ProcessBuilder.Redirect.INHERIT)
+                            .start();
+            String printed =
+                    new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            return new Slidev.Docker.Answer(process.waitFor(), printed);
+        } catch (IOException e) {
+            throw new Refused(
+                    "Docker is not on this machine, and arch-tool slidev plays a deck in it:"
+                            + " https://docs.docker.com/get-started/get-docker/");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new Refused("interrupted");
+        }
     }
 
     public static void main(String[] args) {
@@ -158,10 +160,19 @@ public final class ArchTool {
         boolean flags = true;
         List<String> approvers = new ArrayList<>();
         boolean approver = false;
+        String base = null;
+        boolean basePath = false;
         for (String arg : args) {
             if (approver) {
                 approvers.add(arg);
                 approver = false;
+            } else if (basePath) {
+                base = arg;
+                basePath = false;
+            } else if (flags && arg.equals("--base")) {
+                basePath = true;
+            } else if (flags && arg.startsWith("--base=")) {
+                base = arg.substring("--base=".length());
             } else if (flags && arg.equals("--approver")) {
                 approver = true;
             } else if (flags && arg.startsWith("--approver=")) {
@@ -214,21 +225,16 @@ public final class ArchTool {
             }
             case "slidev" -> {
                 if (help || words.size() < 2) {
-                    out.print(SLIDES);
+                    out.print(Slidev.HELP);
                     return OK;
                 }
-                String subcommand = words.get(1);
-                if (!subcommand.matches("up|check|down|export|build")) {
-                    err.println(
-                            NAME
-                                    + ": usage: arch-tool slidev up <deck> | check | down | export | build");
+                try {
+                    Slidev.run(folder, out, docker, base, words.subList(1, words.size()));
+                    return OK;
+                } catch (Refused refused) {
+                    err.println(NAME + ": " + refused.getMessage());
                     return REFUSED;
                 }
-                err.println(
-                        NAME
-                                + ": "
-                                + Refused.notYet("arch-tool slidev " + subcommand).getMessage());
-                return REFUSED;
             }
             case "adr" -> {
                 if (help) {

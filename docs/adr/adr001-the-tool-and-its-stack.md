@@ -24,6 +24,22 @@ the site they write to in their own lines. They run on a machine that has those 
 scripts expect. The colleagues of other clients ask for them, and a copy per client is a fork per client. What is
 the tool, and what is it built on, so that a client installs it and we change it without fear?
 
+<!-- nugget: from-scripts-to-a-tool -->
+```mermaid
+flowchart LR
+  scripts["scripts<br/>bash, awk, curl, jq"] -->|carved out| tool["arch-tool<br/>one command line"]
+  tool --> records["decision records"]
+  tool --> pages["Confluence and Jira"]
+  tool --> slides["slideware"]
+```
+<!-- /nugget -->
+
+<!-- nugget: the-problem -->
+- An architect writes the same decision three times: in a record, on a page, and on a slide.
+- The three drift apart by the next steering committee.
+- The scripts that kept them in line ran on one machine, and nobody dared to change them.
+<!-- /nugget -->
+
 ## Decision
 
 <!-- nugget: the-decision -->

@@ -4,6 +4,13 @@
 confluence:
   default-status: Draft
 
+slidev:
+  decks: slides
+  # where slidev build writes the site of a deck, a folder per deck, and the path the site is served under
+  site: build/site
+  base: /
+  exports: build/slides/export
+
 adr:
   records: docs/adr
   # the statuses of a record on its way: written, in a pull request, merged

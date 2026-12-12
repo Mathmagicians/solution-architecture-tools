@@ -63,7 +63,7 @@ arch-tool --version
 | The tool | to download it from [the releases](https://github.com/Mathmagicians/solution-architecture-tools/releases); its dependencies are baked in |
 | `arch-tool atlassian` | a site of Atlassian Cloud, and an account with an API token for Confluence and one for Jira |
 | `arch-tool adr edit` | an editor, named by `VISUAL` or `EDITOR` |
-| `arch-tool slidev` | Docker; the tool pulls its image of Slidev, or builds the Dockerfile the setting `slidev.dockerfile` names |
+| `arch-tool slidev` | Docker, and a Dockerfile for Slidev, named by the setting `slidev.dockerfile`; [`slides/Dockerfile`](slides/Dockerfile) is ours |
 | Building it yourself | Java 25, GNU make, and git |
 
 ## Set up

@@ -79,11 +79,6 @@ class ArchToolTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "slidev up",
-                "slidev check",
-                "slidev down",
-                "slidev export",
-                "slidev build",
                 "atlassian confluence status",
                 "atlassian confluence pull",
                 "atlassian confluence push",

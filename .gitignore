@@ -4,6 +4,8 @@
 
 .gradle
 build/
+# the packages of the decks, when npm ran on the machine
+slides/node_modules/
 !gradle/wrapper/gradle-wrapper.jar
 
 ### IntelliJ IDEA ###
