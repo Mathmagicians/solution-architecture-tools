@@ -13,9 +13,9 @@ The user guide, for architects who would rather type than click
 ```
           /\
          /* \
-        /____\
-       d[0]-[0]b     Hello, I am Archie Diagnome.
-         \ vv /      Press space. I will explain.
+        /_<3_\
+      8d[0]-[0]b8    Hello, I am Archie Diagnome.
+      8  \ uu /  8   Press space. I will explain.
 ```
 
 ---
@@ -33,7 +33,7 @@ arch-tool <command> <subcommand> [flags] [--] [<file>...]
 - It reads as `gh` reads. If your fingers know `git`, they know this.
 - Results go to standard output, opinions to standard error. So it pipes: `arch-tool adr list | grep Draft`
 - It ends with `0` when it did the thing, `1` when it refused, `2` when it has no idea what you typed.
-- `--help` works after everything. Archie has never met a flag he did not document.
+- `--help` works after everything. Archie has never met a flag she did not document.
 
 </v-clicks>
 
@@ -162,5 +162,7 @@ arch-tool help
 ```
 
 Records, pages, issues, and slides: Markdown in your repository, and one command line.
+
+<a href="https://github.com/Mathmagicians/solution-architecture-tools/releases/latest" target="_blank" class="inline-block my-6 px-6 py-2 rounded-full bg-green-700 !text-white font-semibold !no-underline !border-none">I want Archie ✨</a>
 
 [Archie's journey](../archies-journey/) · [The source](https://github.com/Mathmagicians/solution-architecture-tools)

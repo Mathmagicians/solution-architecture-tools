@@ -5,10 +5,10 @@
        *      /\      *
              /* \           .
       .     / *  \     *
-           /______\
-          d[0]-[0]b        * . *
-            \ vv /        /
-   [v]      /|><|\-------*        [ ]-->[ ]
+           /__<3__\
+         8d[0]-[0]b8       * . *
+         8  \ uu /  8     /
+   [v]   '  /|><|\-------*        [ ]-->[ ]
    [v]     /_|01|_\                 '-->[ ]
    [v]
 
@@ -49,7 +49,7 @@ arch-tool atlassian jira push
 
 Download `arch-tool` for your machine, macOS, Linux, or Windows, from
 [github.com/Mathmagicians/solution-architecture-tools/releases](https://github.com/Mathmagicians/solution-architecture-tools/releases),
-and unpack it. The download brings its own Java.
+and unpack it. It runs on the Java 25 of your machine.
 
 ```bash
 arch-tool help
@@ -60,7 +60,7 @@ arch-tool --version
 
 | For | You need |
 |---|---|
-| The tool | to download it from [the releases](https://github.com/Mathmagicians/solution-architecture-tools/releases); its dependencies are baked in |
+| The tool | to download it from [the releases](https://github.com/Mathmagicians/solution-architecture-tools/releases); its dependencies are baked in, and it runs on Java 25 |
 | `arch-tool atlassian` | a site of Atlassian Cloud, and an account with an API token for Confluence and one for Jira |
 | `arch-tool adr edit` | an editor, named by `VISUAL` or `EDITOR` |
 | `arch-tool slidev` | Docker, and a Dockerfile for Slidev, named by the setting `slidev.dockerfile`; [`slides/Dockerfile`](slides/Dockerfile) is ours |

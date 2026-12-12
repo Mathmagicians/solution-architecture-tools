@@ -150,12 +150,12 @@ class AdrTest {
 
     @Test
     void editWithApproversWritesThemIntoTheRecordAndOpensNoEditor() throws IOException {
-        run("add", "Archie mirrors his pages");
+        run("add", "Archie mirrors her pages");
         out.reset();
 
         run(List.of("@Archie.Diagnome", "@Greta.Gnome"), "edit", "1");
 
-        Path edited = record("adr001-archie-mirrors-his-pages.md");
+        Path edited = record("adr001-archie-mirrors-her-pages.md");
         assertEquals(edited + "\n", printed());
         assertTrue(
                 Files.readString(edited)
@@ -200,12 +200,12 @@ class AdrTest {
 
     @Test
     void addWritesTheTemplateWithItsNumberItsTitleAndTheDay() throws IOException {
-        run("add", "Archie", "mirrors", "his", "pages");
+        run("add", "Archie", "mirrors", "her", "pages");
 
-        Path added = record("adr001-archie-mirrors-his-pages.md");
+        Path added = record("adr001-archie-mirrors-her-pages.md");
         assertEquals(added + "\n", printed());
         String written = Files.readString(added);
-        assertTrue(written.startsWith("# ADR001: Archie mirrors his pages\n"), written);
+        assertTrue(written.startsWith("# ADR001: Archie mirrors her pages\n"), written);
         assertTrue(written.contains("| Date | 2026-12-12 |"), written);
         assertTrue(written.contains("| Status | Draft |"), written);
     }
@@ -260,25 +260,25 @@ class AdrTest {
 
     @Test
     void listPrintsALinePerRecordByNumberWithStatusDateAndTitle() {
-        run("add", "Archie mirrors his pages");
+        run("add", "Archie mirrors her pages");
         run("add", "The hat is pointed");
         out.reset();
 
         run("list");
 
         assertEquals(
-                "001\tDraft\t2026-12-12\tArchie mirrors his pages\n"
+                "001\tDraft\t2026-12-12\tArchie mirrors her pages\n"
                         + "002\tDraft\t2026-12-12\tThe hat is pointed\n",
                 printed());
     }
 
     @Test
     void editOpensTheRecordOfTheNumberAndRefusesANumberNoRecordHas() {
-        run("add", "Archie mirrors his pages");
+        run("add", "Archie mirrors her pages");
 
         run("edit", "1");
 
-        assertEquals(List.of(record("adr001-archie-mirrors-his-pages.md")), opened);
+        assertEquals(List.of(record("adr001-archie-mirrors-her-pages.md")), opened);
         Refused refused = assertThrows(Refused.class, () -> run("edit", "7"));
         assertEquals("no record has the number 7", refused.getMessage());
     }

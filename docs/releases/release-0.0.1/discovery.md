@@ -38,8 +38,8 @@ The architect of every story is Archie Diagnome, the gnome of the logo: Archie w
 team of `example/` is the Trench team, whose IT project is in a trench, and Archie is busy digging it out,
 themathmagician, 2026-12-12.
 
-**Story:** Archie wants one command line to download, and sees it tell what it does and what it needs from him, so
-that he mirrors his first page without reading its sources.
+**Story:** Archie wants one command line to download, and sees it tell what it does and what it needs from her, so
+that she mirrors her first page without reading its sources.
 
 ### Rule: The tool explains itself
 
@@ -189,7 +189,7 @@ has one of mock people.
   name the cloud id, which the host is asked for without them, `confluence-sync.sh:670`.
 - The scripts have no test.
 
-**Story:** Archie wants to run the tool where he ran the scripts, and sees his pages and his issues mirrored as
+**Story:** Archie wants to run the tool where she ran the scripts, and sees her pages and her issues mirrored as
 before, so that the cut changes what does the sync and nothing of what it does.
 
 ### Rule: The tool gives each page as the script of today does
@@ -270,8 +270,8 @@ command line.
 - The repository takes a tool as a dependency already, `architecture-discovery`: Gradle resolves it from GitHub
   Packages, its version named once, and make runs it, `platform.gradle:150`.
 
-**Story:** Archie wants to mirror his pages and his issues with a tool he takes as a dependency, at a version he
-names, and sees the sync kept in one place, so that his repository holds his content and the settings of his site.
+**Story:** Archie wants to mirror her pages and her issues with a tool she takes as a dependency, at a version she
+names, and sees the sync kept in one place, so that her repository holds her content and the settings of her site.
 
 ### Rule: The repository holds its content and its settings, and no code of the sync
 
@@ -301,8 +301,8 @@ pulled first, and the difference is shown as git shows it, with the same signs.
 - What the sync does today is the list under
   [arch-tool atlassian, what the scripts do today](#arch-tool-atlassian-what-the-scripts-do-today).
 
-**Story:** Archie wants to keep his pages as Markdown in his repository and push them to Confluence with the
-commands he knows from git, and sees the plan in signs before anything is written, so that he never writes over
+**Story:** Archie wants to keep her pages as Markdown in her repository and push them to Confluence with the
+commands she knows from git, and sees the plan in signs before anything is written, so that she never writes over
 what a colleague edited there.
 
 ### Rule: A push is refused when Confluence holds a change that was not pulled
@@ -369,7 +369,7 @@ Decided 2026-12-12.
 - `build` writes every deck as a static site with a page that lists them, `slides/Makefile:47`.
 - Slidev draws a fence of Mermaid by itself, and shows a picture of its folder `public`.
 
-**Story:** Archie wants to write a talk as Markdown beside his pages, and sees it presented or handed over as a
+**Story:** Archie wants to write a talk as Markdown beside her pages, and sees it presented or handed over as a
 PowerPoint with one command, so that management and the developers read the same architecture.
 
 ### Rule: A deck is presented, exported, and built by the tool
@@ -430,7 +430,7 @@ it into a folder `generated`.
     SVG or PNG, and converts no drawing into another language.
   - The tool writes no converter and no renderer of its own: it calls the one the settings name.
 
-**Story:** Archie wants to draw in the format he likes, and sees the drawing in every format a page, a deck, or a
+**Story:** Archie wants to draw in the format she likes, and sees the drawing in every format a page, a deck, or a
 colleague needs, so that no drawing is kept by hand twice.
 
 ### Rule: The folder of the drawings and the formats are settings

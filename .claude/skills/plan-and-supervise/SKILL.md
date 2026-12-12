@@ -175,3 +175,21 @@ one round at a time; the plan and the file follow the sign-off.
   block; "prepare", "go on", "continue" bring the next draft. After the yes: the plan, then the file, then a sweep of
   the documents for the words the round replaced.
 - **Language.** themathmagician's words, precisely, and the voice skill's; terse chat without glyphs.
+
+## What is open, at the end of a report
+
+A report that leaves something open ends with three lists, in this order, and nothing open is said only in the
+prose above them. The same lists answer "what is next", "what is the status", and "what is open".
+
+1. **Your tasks, @themathmagician**: what only themathmagician can do, a command to run, a commit, a merge, an
+   approval, a site to set up. Numbered `M1`, `M2`, and on, so that themathmagician acks one by its number.
+2. **Open questions**: what is themathmagician's to decide, numbered `1.`, `2.`, and on.
+3. **Mine, next**: what Claude does next, in the order it does it.
+
+- Each item is one line that stands on its own: the task or the question in bold, then the context a reader
+  needs who has read nothing else, the command, the file, the consequence of leaving it.
+- A number stays with its item for the session: an item that is done or answered leaves the list, and the others
+  keep their numbers. A new item takes the next number, never a freed one.
+- "M3 done" or "4: yes" from themathmagician is the ack. Claude checks what an ack claims where it can, a file
+  that is there, a run that is green, and says what it found.
+- An item is listed until it is acked, answered, or withdrawn with a reason.

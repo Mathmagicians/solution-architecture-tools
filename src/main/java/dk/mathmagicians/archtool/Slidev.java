@@ -21,7 +21,7 @@ final class Slidev {
             with IT boards. A deck is a .md file of the folder slides, or of the folder the setting
             slidev.decks of arch-tool.yaml names.
 
-            For slides to work you need Docker installed. Archie takes it from there: he builds the
+            For slides to work you need Docker installed. Archie takes it from there: she builds the
             Dockerfile the setting slidev.dockerfile names, and plays your deck in it with Slidev.
             A line of the deck that names a nugget, <!-- nugget: <file>#<nugget> -->, is replaced
             by that nugget before Slidev sees the deck; your deck stays as it is.

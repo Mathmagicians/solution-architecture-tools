@@ -15,7 +15,7 @@ decided. themathmagician, 2026-12-12.
 - A variable of the environment wins over `.arch-tool`, so a pipeline needs no file of tokens.
 - A command ends red when it does not do what it was asked, so a job fails with it.
 
-**Story:** Archie Diagnome wants to change a decision record in a pull request, and sees his colleagues read it in
+**Story:** Archie Diagnome wants to change a decision record in a pull request, and sees her colleagues read it in
 Confluence as in review before it is merged and as decided after, so that the page never says more than the
 repository has agreed.
 

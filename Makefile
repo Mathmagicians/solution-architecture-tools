@@ -18,7 +18,7 @@ GITHUB_REPO = $(eval GITHUB_REPO := $(shell git remote -v 2>/dev/null | awk '/^o
 
 .DEFAULT_GOAL := help
 .PHONY: help check build test format clean version next-version install run uninstall git-tag gh-init gh-settings gh-main-protection gh-check gh-settings-check gh-main-protection-check gh-pages gh-pages-check
-.PHONY: slides-lock slides-up slides-check slides-down slides-export pages-build pages-publish
+.PHONY: gh-release slides-lock slides-up slides-check slides-down slides-export pages-build pages-publish
 
 # sections are the ##@ lines, targets the ## comments
 help:      ## this list, with the logo
@@ -115,7 +115,7 @@ pages-publish: pages-build   ## publish build/site as the content of the branch 
 # The repository on GitHub is created once, by hand, and no target does it:
 #   git init -b main
 #   gh repo create Mathmagicians/solution-architecture-tools --public --source=. --remote=origin
-gh-init: gh-settings gh-main-protection   ## the settings of the repository on GitHub and the protection of main, after the first push; run again, it applies them again
+gh-init: gh-settings gh-main-protection gh-pages   ## the settings of the repository on GitHub, the protection of main, and GitHub Pages on the branch gh-pages, after the first push; run again, it applies them again
 
 gh-settings:   ## apply .github/repository.json to the repository on GitHub: how a pull request merges, what the repository offers; then print them as GitHub holds them
 	@$(GH) api --silent --method PATCH repos/$(GITHUB_REPO) --input .github/repository.json
@@ -125,7 +125,12 @@ gh-main-protection:   ## apply .github/branch-protection.json to main; main is o
 	@$(GH) api --silent --method PUT repos/$(GITHUB_REPO)/branches/main/protection --input .github/branch-protection.json
 	@$(MAKE) --no-print-directory gh-main-protection-check
 
-gh-pages:   ## have GitHub Pages serve the branch gh-pages, as .github/pages.json says; the branch is on GitHub, after the first make pages-publish; then print where the site is
+# Pages serves a branch that is there: where origin has no gh-pages, an empty commit starts it, made without a
+# checkout, and make pages-publish puts the site on top
+gh-pages:   ## have GitHub Pages serve the branch gh-pages, as .github/pages.json says, and start the branch, empty, where origin has none; then print where the site is
+	@git ls-remote --exit-code -q origin gh-pages > /dev/null 2>&1 || { tree=$$(git hash-object -w -t tree /dev/null) \
+	  && commit=$$(git commit-tree $$tree -m "site: the branch GitHub Pages serves") \
+	  && git push -q origin $$commit:refs/heads/gh-pages && echo "the branch gh-pages is on origin, empty"; }
 	@$(GH) api --silent --method POST repos/$(GITHUB_REPO)/pages --input .github/pages.json 2>/dev/null || $(GH) api --silent --method PUT repos/$(GITHUB_REPO)/pages --input .github/pages.json
 	@$(MAKE) --no-print-directory gh-pages-check
 
@@ -142,6 +147,13 @@ gh-main-protection-check:   ## the protection of main as GitHub holds it, a line
 
 git-tag:   ## tag v<RELEASE> on HEAD and push it; a tag that is there is left as it is; RELEASE defaults to the version of a tagged HEAD, else the next
 	@git rev-parse -q --verify refs/tags/v$(RELEASE) > /dev/null || { git tag -a v$(RELEASE) -m "release $(RELEASE)" && git push origin v$(RELEASE); }
+
+# the download is Gradle's distribution of the tagged commit: the jars and the launcher, for a machine with Java
+gh-release:   ## the release v<RELEASE> on GitHub Releases, with the download of the tool, arch-tool-<RELEASE>.zip and .tar; the tag is there, make git-tag; a release that is there gets its download again
+	@$(GRADLE) -q distZip distTar
+	@$(GH) release view v$(RELEASE) > /dev/null 2>&1 || $(GH) release create v$(RELEASE) --verify-tag --title "$(NAME) $(RELEASE)" --generate-notes
+	@$(GH) release upload v$(RELEASE) build/distributions/$(NAME)-$(RELEASE).zip build/distributions/$(NAME)-$(RELEASE).tar --clobber
+	@$(GH) release view v$(RELEASE) --json url,assets --jq '"released: \(.url)", (.assets[] | "  \(.name)")'
 
 # what stays on the machine, beside this file
 -include .make.private

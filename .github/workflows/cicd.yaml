@@ -68,5 +68,9 @@ jobs:
         run: echo "version=${INPUT_VERSION:-$(make -s next-version)}" >> "$GITHUB_OUTPUT"
       - name: the git tag of the release, on the commit that was checked
         run: make git-tag RELEASE=${{ steps.release.outputs.version }}
+      - name: the release on GitHub Releases, with the download of the tool
+        run: make gh-release RELEASE=${{ steps.release.outputs.version }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: the release into the job summary
-        run: printf '### Released\n\n| Git tag |\n|---|\n| `v%s` |\n' "${{ steps.release.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+        run: printf '### Released\n\n| Git tag | Download |\n|---|---|\n| `v%s` | https://github.com/%s/releases/tag/v%s |\n' "${{ steps.release.outputs.version }}" "$GITHUB_REPOSITORY" "${{ steps.release.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
