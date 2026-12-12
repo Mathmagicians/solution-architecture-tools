@@ -1,0 +1,72 @@
+name: cicd
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: the version to release, e.g. 0.2.0. Empty is Gradle's next.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the version comes from git tags
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: never
+      - name: compile, formatting check, unit tests, jar
+        run: make check
+      - name: the command line, as make install puts it on a machine
+        run: make install PREFIX="$RUNNER_TEMP/arch-tool"
+      - name: the command line answers, its help and its version
+        run: |
+          "$RUNNER_TEMP/arch-tool/bin/arch-tool" help
+          "$RUNNER_TEMP/arch-tool/bin/arch-tool" --version
+      - name: the version into the job summary
+        run: printf '### Built\n\n| Tool | Version |\n|---|---|\n| `arch-tool` | `%s` |\n' "$("$RUNNER_TEMP/arch-tool/bin/arch-tool" --version)" >> "$GITHUB_STEP_SUMMARY"
+
+  tag:
+    needs: ci
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: never
+      - name: the release version, the workflow_dispatch input, the version of a HEAD that carries a release tag, or Gradle's next
+        id: release
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: echo "version=${INPUT_VERSION:-$(make -s next-version)}" >> "$GITHUB_OUTPUT"
+      - name: the git tag of the release, on the commit that was checked
+        run: make git-tag RELEASE=${{ steps.release.outputs.version }}
+      - name: the release into the job summary
+        run: printf '### Released\n\n| Git tag |\n|---|\n| `v%s` |\n' "${{ steps.release.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"

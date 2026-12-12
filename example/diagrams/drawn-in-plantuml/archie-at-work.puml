@@ -1,0 +1,17 @@
+@startuml
+' Archie Diagnome at work, drawn in PlantUML
+left to right direction
+
+actor "Archie Diagnome" as archie
+file "Markdown in your repository" as markdown
+component "arch-tool" as tool
+cloud "Pages of Confluence" as pages
+cloud "Issues of Jira" as issues
+folder "Drawings in every format" as drawings
+
+archie --> markdown : writes
+markdown --> tool : is read by
+tool --> pages : mirrors
+tool --> issues : mirrors
+tool --> drawings : generates
+@enduml

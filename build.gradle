@@ -1,0 +1,92 @@
+// arch-tool, a command line: the version from git tags, the Java toolchain, the formatting, the tests, and the
+// launcher make install puts on the path.
+plugins {
+    id 'java'
+    id 'application'
+    id 'com.diffplug.spotless' version '8.10.4'
+}
+
+// version from git tags: at v1.2.3 it is 1.2.3, after it 1.2.4-SNAPSHOT, with no tag or no commit 0.1.0-SNAPSHOT,
+// so the first release is 0.1.0
+def describe = providers.exec {
+    commandLine 'git', 'describe', '--tags', '--match', 'v*', '--long', '--always'
+    ignoreExitValue = true
+}.standardOutput.asText.get().trim()
+def tagged = describe =~ /^v(\d+)\.(\d+)\.(\d+)-(\d+)-g[0-9a-f]+$/
+def (major, minor, patch, commits) = tagged.matches() ? (1..4).collect { tagged[0][it] as int } : [0, 1, -1, 1]
+// the version to release: the tag's on a tagged commit, so a release run again releases the same version
+def nextVersion = commits == 0 ? "${major}.${minor}.${patch}" : "${major}.${minor}.${patch + 1}"
+version = commits == 0 ? nextVersion : "${nextVersion}-SNAPSHOT"
+group = 'dk.mathmagicians.tools'
+
+tasks.register('version') {
+    description = 'Prints the version.'
+    group = 'help'
+    def current = project.version
+    doLast { println current }
+}
+
+tasks.register('nextVersion') {
+    description = 'Prints the version to release: the SNAPSHOT without its suffix, or the version of a tagged commit.'
+    group = 'help'
+    def next = nextVersion
+    doLast { println next }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // SnakeYAML reads arch-tool.yaml
+    implementation 'org.yaml:snakeyaml:2.5'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+// javac reports every lint warning, and a warning fails the compile. serial is left out: no class of ours is
+// serialized, and every exception would carry a serialVersionUID for nothing
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.addAll(['-Xlint:all,-serial', '-Werror'])
+}
+
+// google-java-format in the AOSP style, at the version Spotless ships with. spotlessCheck joins check.
+spotless {
+    java {
+        target 'src/*/java/**/*.java'
+        googleJavaFormat().aosp()
+    }
+}
+
+// on a developer's machine a build formats the sources that are off before it compiles; CI only checks
+if (!System.getenv('CI')) {
+    tasks.withType(JavaCompile).configureEach { dependsOn 'spotlessApply' }
+}
+
+// JUnit Jupiter, at the version Gradle brings for it
+testing {
+    suites {
+        test {
+            useJUnitJupiter()
+        }
+    }
+}
+
+// the tool says its version: the build writes it into build.properties
+def built = version
+tasks.named('processResources') {
+    inputs.property 'version', built
+    filesMatching('**/build.properties') {
+        expand(version: built)
+    }
+}
+
+// the launcher is named after the tool, build/install/arch-tool/bin/arch-tool
+application {
+    applicationName = 'arch-tool'
+    mainClass = 'dk.mathmagicians.archtool.ArchTool'
+}

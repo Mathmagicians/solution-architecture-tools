@@ -1,0 +1,20 @@
+# the account and its tokens, and what a machine sets for make
+.arch-tool
+*.private
+
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+
+### VS Code ###
+.vscode/
+
+.DS_Store
+.claude/settings.local.json

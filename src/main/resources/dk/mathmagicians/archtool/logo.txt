@@ -1,0 +1,21 @@
+
+          .    *          .
+       *      /\      *
+             /* \           .
+      .     / *  \     *
+           /______\
+          d[0]-[0]b        * . *
+            \ vv /        /
+   [v]      /|><|\-------*        [ ]-->[ ]
+   [v]     /_|01|_\                 '-->[ ]
+   [v]
+
+  Hello, I am Archie Diagnome, a command line for a solution architect.
+
+  I support you to graciously navigate your stakeholders:
+    - the developers and their Jira tickets
+    - the architecture decision records, that document your wisdom over time
+    - documentation kept fresh in Confluence
+    - slideware for those approval meetings with IT boards
+  all with a unix style command line and a git based flow.
+

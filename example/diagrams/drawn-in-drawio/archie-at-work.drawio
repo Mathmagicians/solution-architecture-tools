@@ -1,0 +1,46 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="archie-at-work" name="Archie Diagnome at work">
+    <mxGraphModel dx="1100" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="archie" value="Archie Diagnome" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="320" width="40" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="markdown" value="Markdown in your repository" style="shape=note;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="200" y="320" width="150" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="tool" value="&lt;b&gt;arch-tool&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="470" y="330" width="140" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="pages" value="Pages of Confluence" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="160" width="180" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="issues" value="Issues of Jira" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="310" width="180" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="drawings" value="Drawings in every format" style="shape=folder;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="750" y="470" width="160" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="writes" value="writes" style="endArrow=classic;html=1;" edge="1" parent="1" source="archie" target="markdown">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="read" style="endArrow=classic;html=1;" edge="1" parent="1" source="markdown" target="tool">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="read-label" value="is read by" style="edgeLabel;html=1;align=center;verticalAlign=middle;" vertex="1" connectable="0" parent="read">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="mirrors-pages" value="mirrors" style="endArrow=classic;html=1;" edge="1" parent="1" source="tool" target="pages">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="mirrors-issues" value="mirrors" style="endArrow=classic;html=1;" edge="1" parent="1" source="tool" target="issues">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="generates" value="generates" style="endArrow=classic;html=1;" edge="1" parent="1" source="tool" target="drawings">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

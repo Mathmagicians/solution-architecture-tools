@@ -1,0 +1,18 @@
+# .arch-tool: the account and its API tokens, a name and a value per line. Copy it to .arch-tool beside
+# arch-tool.yaml, or to ~/.arch-tool, fill in the values, and chmod 600 it. It is never committed.
+
+# How your name is spelled when you approve a decision record, as @Archie.Diagnome is. Leave it out for your
+# user of GitHub
+ADR_APPROVER=
+
+# The account, an e-mail address
+CONFLUENCE_USER=
+# An API token with scopes of the account, for Confluence. Its scopes: read:page:confluence, write:page:confluence,
+# read:hierarchical-content:confluence, read:confluence-content.summary, write:confluence-content,
+# read:attachment:confluence, write:attachment:confluence, read:content-details:confluence, read:user:confluence
+CONFLUENCE_API_TOKEN=
+
+# The account for Jira, when it is another than CONFLUENCE_USER
+JIRA_USER=
+# An API token with scopes of the account, for Jira. Its scopes: read:jira-work, write:jira-work
+JIRA_API_TOKEN=

@@ -1,0 +1,12 @@
+# The defaults of the tool: the value of every setting arch-tool.yaml may leave out. A setting of arch-tool.yaml
+# wins over its line here.
+
+confluence:
+  default-status: Draft
+
+adr:
+  records: docs/adr
+  # the statuses of a record on its way: written, in a pull request, merged
+  draft: Draft
+  in-review: In review
+  decided: Decided
