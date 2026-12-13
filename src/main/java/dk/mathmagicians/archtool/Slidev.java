@@ -77,7 +77,7 @@ final class Slidev {
     /// The settings, as `archie.yaml` names them.
     private static final String DECKS = "slidev.decks";
 
-    private static final String DOCKERFILE = "slidev.dockerfile";
+    static final String DOCKERFILE = "slidev.dockerfile";
     private static final String SITE = "slidev.site";
     private static final String BASE = "slidev.base";
     private static final String EXPORTS = "slidev.exports";

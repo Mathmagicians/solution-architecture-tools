@@ -46,6 +46,18 @@ adr:
   # The port archie slidev up plays the first deck on, by name; the next deck plays on the next port
   # port: 3333
 
+# The drawings, for archie diagrams, which draws a diagram written as text with Kroki in Docker
+# diagrams:
+  # The folder the diagrams are found in, from this file: a .puml file is PlantUML, a .mmd file Mermaid
+  # sources: docs
+  # The folder the drawings are written to, to commit: an .svg per diagram, by the path and name of its source
+  # drawings: docs/generated/diagrams
+  # The port Kroki answers on, on this machine only
+  # port: 8000
+  # The images of Kroki, each with its version: the one that draws PlantUML, and the one beside it for Mermaid
+  # image: yuzutech/kroki:0.36.0
+  # mermaid-image: yuzutech/kroki-mermaid:0.36.0
+
 jira:
   # The key of the Jira project the issues belong to: the letters before the number of an issue
   project:

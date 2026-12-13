@@ -41,29 +41,8 @@ themathmagician, 2026-12-12.
 **Story:** Archie wants one command line to download, and sees it tell what it does and what it needs from her, so
 that she mirrors her first page without reading its sources.
 
-### Rule: The tool explains itself
-
-- `archie`, `archie help`, and `archie --help`: the areas, `atlassian` and `diagrams`, a line each
-- `archie help atlassian confluence push`: what a push does, its options, and an example
-- a command the tool does not know: the help of the nearest area, and the command ends red
-
-### Rule: The tool is written in Java, and its pipeline builds a command line a user executes
-
-Decided 2026-12-12.
-
-- A push to `main` of `solution-architecture-tools`: the pipeline builds, tests, and on a release tag puts the
-  command line on the release on GitHub, a download per operating system, macOS, Linux, Windows
-- A user downloads the one for their machine from the releases on GitHub, unpacks it, and runs `archie help`
-- A user checks the repository out and builds it: `make install`, then `archie help`, the same command line
-- `archie --version`: the version of the release, or of the commit it was built from
-
-### Rule: archie init writes the file of settings
-
-- `archie init`, in a repository without `archie.yaml`: the file is written at the root, every setting
-  with a comment that says what it is and where its value is found, the values left to fill in; the command says
-  what it wrote and what comes next, the tokens in `.archie`
-- `archie init`, where `archie.yaml` is there: the command says so, writes nothing, and ends red
-- `archie init` writes no token, and asks for none
+The command line, `help`, `init`, the settings, the account and its tokens, the example, and the download are in
+[release 0.1.1](../archived/release-0.1.1/release-0.1.1.md). What stays here is what that release does not hold.
 
 ### Rule: Nothing of a company is in the tool
 
@@ -97,29 +76,17 @@ Drafted 2026-12-12, from themathmagician's words: a settings linter, that comes 
   and ends red
 - the lint reads no token and calls no site
 
-### Rule: The account and its tokens are in .archie, a file that is never committed
+### Rule: A command that needs a token and has none says which
 
-- `.archie` holds the account and its API tokens, a name and a value per line, and nothing else. Today they are
-  in `.env.private` of `docs/atlassian`, which make sources
-- The tool looks for `.archie` in the project, beside `archie.yaml`, and in the home folder of the user,
-  `~/.archie`, in Gradle's order, decided 2026-12-12: a token the home folder's file names is taken from there,
-  any other from the project's
-- A variable of the environment wins over both files, so a pipeline needs no file
-- `.archie` of the project that git tracks, or that git does not ignore: the command says so, reads no token,
-  and ends red
-- `.archie` that others on the machine can read: the command says so, with the `chmod` that mends it, and ends
-  red, as `ssh` does for a key
+`.archie`, where it is looked for, and who may read it are in release 0.1.1. A command that calls a site is
+the first to need a token.
+
 - No token: the command names `.archie`, the names it looks for, and the scopes the command needs, and ends red
 - The tool prints no token: not in its help, not in an error, not with a flag for more output
-- `example/` holds `.archie.sample`, the names without values
 
-### Rule: The tool comes with an example a reader can run
+### Rule: The tool is a package, its version named once
 
-- The folder `example/` of the tool: a small tree of pages and issues of an invented team, its file of settings
-  with a placeholder host, and a `people.tsv` of mock people, invented names with invented account ids
-- `archie atlassian confluence render example/<page>.md`: the page as Confluence storage format, nothing
-  sent, with a mention of a mock person
-- The tool's tests play on the example
+- A release puts the tool on GitHub Packages under its version, so a build takes it as a dependency
 
 ### Rule: The README says how to set the tool up and how a page is written
 
@@ -137,14 +104,7 @@ Drafted 2026-12-12, from themathmagician's words: a settings linter, that comes 
 
 **Questions**
 
-1. What a user downloads: a folder with the tool and a Java runtime cut for it with `jlink`, as the `Dockerfile`
-   of `data-contracts-poc` cuts one, so the machine needs no Java, as drawn; or one jar with a launcher, which
-   needs a Java on the machine; or a native binary of GraalVM, a new external?
-2. `archie init` leaves the values to fill in, as drawn, or asks for each?
-3. The licence of `solution-architecture-tools`?
-4. The build: Java 25 and the Gradle wrapper behind make, as `data-contracts-poc` builds, as drawn, or another
-   version, another build tool?
-5. A plan in a public repository names `data-contracts-poc` and its files as the tool's first user, as drawn, or
+1. A plan in a public repository names `data-contracts-poc` and its files as the tool's first user, as drawn, or
    names no repository?
 
 Answered 2026-12-12: the id of the Jira server and the key of the draw.io macro are settings, in `archie.yaml`.
@@ -193,6 +153,9 @@ has one of mock people.
 before, so that the cut changes what does the sync and nothing of what it does.
 
 ### Rule: The tool gives each page as the script of today does
+
+The two renderers are in [release 0.1.1](../archived/release-0.1.1/release-0.1.1.md), proven on the example.
+The proof on the pages and the issues of `data-contracts-poc`, beside its scripts, is open.
 
 - `archie atlassian confluence render <file>`, for every page of `docs/atlassian/confluence`: the storage
   format the tool gives is the one the script gives today, to the byte
@@ -386,64 +349,29 @@ Decided 2026-12-12.
 
 ## archie slides
 
-**Goal:** a talk is a deck of Markdown in the repository, and the tool presents it and exports it. Drafted
-2026-12-12, from the Slidev setup of `data-contracts-poc`.
+**Goal:** a talk is a deck of Markdown in the repository, and the tool presents it and exports it.
 
-- Today a deck is `slides/<deck>.md`, played by Slidev in a container: the image of `slides/Dockerfile`, the
-  service `slides` of `compose.slides.yaml`, and three targets of `slides/Makefile`, `present`, `export`, and
-  `build`. Docker is all the machine needs.
-- `present` plays a deck with live reload and presenter notes, each deck on a port of its own, `slides/Makefile:28`.
-- `export` writes a deck as a PDF and as a PowerPoint whose text is editable, `slides/Makefile:37`.
-- `build` writes every deck as a static site with a page that lists them, `slides/Makefile:47`.
-- Slidev draws a fence of Mermaid by itself, and shows a picture of its folder `public`.
+`archie slidev`, with `up`, `check`, `down`, `export`, and `build`, is in
+[release 0.1.1](../archived/release-0.1.1/release-0.1.1.md), with the decks in `docs/slides` and what is
+exported in `docs/generated/slides`. What stays here is the image.
 
-**Story:** Archie wants to write a talk as Markdown beside her pages, and sees it presented or handed over as a
-PowerPoint with one command, so that management and the developers read the same architecture.
+### Rule: What is generated to keep is committed under docs/generated
 
-### Rule: A deck is presented, exported, and built by the tool
+themathmagician, 2026-12-12, as in `data-contracts-poc`: a folder per kind, `docs/generated/slides`,
+`docs/generated/adr`. What is generated on the way stays under `build`.
 
-- `archie slidev up <deck>`: the deck in the browser, with live reload and presenter notes
-- the port: the setting `slidev.port`, else 3333, for the first deck by name, and the next port for the next
-  deck; a value that is no port is refused with the name of the setting, themathmagician, 2026-12-12
-- `archie slidev check`: a line per deck that is up, with its address, or one line that none is; never red
-- `archie slidev down`: the decks that are up are stopped
-- What runs in Docker has `up`, `check`, and `down`, always, themathmagician, 2026-12-12
-- `archie slidev export`: every deck as `<deck>.pdf` and `<deck>.pptx` in the folder the setting
-  `slidev.exports` names, else `docs/generated/slides`
-- The decks are documentation: a deck is a `.md` file of `docs/slides`, or of the folder the setting
-  `slidev.decks` names, themathmagician, 2026-12-12. Ours are there, with their Dockerfile
-- What is generated to keep lands under `docs/generated`, a folder per kind, and is committed, as in
-  `data-contracts-poc`, themathmagician, 2026-12-12. What is generated on the way, the deck with its nuggets in
-  place and the site, stays under `build`
-- The command is `slidev` and its subcommands `up`, `check`, `down`, `export`, and `build`, themathmagician,
-  2026-12-12
-- without Docker on the machine: the command says so, and ends red
+### Rule: The tool brings an image of Slidev
 
-### Rule: A deck is built as a site that plays under a path
+themathmagician, 2026-12-12: the tool pulls its own image, published with a release; the setting
+`slidev.dockerfile` names a Dockerfile of the user's instead, and the tool builds and plays that one.
 
-Asked for 2026-12-12 by `data-contract-hub`, which publishes its documentation and its deck on GitHub Pages, at
-`https://<owner>.github.io/<repository>/<deck>/`. Decided, themathmagician, 2026-12-12: the static site is a
-command, another part of the architect's job.
-
-- `archie slidev build --base /<repository>/`: every deck as a static site in `<site>/<deck>/`, its assets and
-  its links under `<base><deck>/`
-- `archie slidev build <deck> --base /<repository>/`: that deck only; the folder of another deck stays as it is
-- no `--base` named: the setting `slidev.base`, else `/`, the root of a host
-- the folder `<site>`: the setting `slidev.site`, else `build/slides`; what else is in it stays, so a workflow
-  hands the folder to Pages beside other content of the same site
+- `archie slidev up <deck>`, no `slidev.dockerfile` named: the image of the tool's release is pulled and plays
+  the deck
+- Today the command is refused without the setting, and says to name a Dockerfile
 
 **Questions**
 
-1. Where the image of Slidev comes from. Answered 2026-12-12, themathmagician: the tool pulls its own image,
-   published with a release; the setting `slidev.dockerfile` names a Dockerfile of the user's instead, and the
-   tool builds and plays that one. The help of `archie slidev` says that Docker is needed.
-2. The settings: the folder of the decks and the folder of the exports, in `archie.yaml`, as drawn?
-3. Slidev and its theme are externals of the image, each proposed with its security review before it enters.
-5. The static site of the decks. Answered, themathmagician, 2026-12-12: `archie slidev build`. The site
-   only: no PDF and no PowerPoint is put beside it, a reader takes a deck from the repository, themathmagician,
-   2026-12-12. Open: the release it lands in?
-4. The architecture decision records: they are pages today, mirrored with the others, as drawn; or the tool
-   helps with them by a command of their own, a new record from a template, its number the next?
+1. Slidev and its theme are externals of the image, each proposed with its security review before it enters.
 
 ## archie nugget, on a page of Confluence
 

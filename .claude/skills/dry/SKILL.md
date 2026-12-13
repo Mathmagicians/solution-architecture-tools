@@ -47,6 +47,12 @@ The copy names its source in a comment, and the `testing` skill says where its d
   first and the last group, so a placeholder added in the middle changes nothing.
 - A rule in the README before a rule in a comment, a comment before a rule in the chat.
 
+## The documents follow the code, unasked
+
+A change that makes a document say what is no longer so changes the document in the same change: the README's
+commands and tables, a command's help, the Makefile's `##` comments, the plan, a skill. It is never an open
+question and never a task for themathmagician; the report names the lines that changed.
+
 ## DRY shapes the architecture
 
 A rule of a page lives in one class, and a command calls it. Duplication across two commands is a missing class

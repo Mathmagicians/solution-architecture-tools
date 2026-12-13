@@ -38,6 +38,8 @@ jobs:
           "$RUNNER_TEMP/archie/bin/archie" --version
       - name: the download, unpacked and run on the Java it brings
         run: make download-check
+      - name: the jar archiew downloads, run with java -jar
+        run: make jar
       - name: the version into the job summary
         run: printf '### Built\n\n| Tool | Version |\n|---|---|\n| `archie` | `%s` |\n' "$("$RUNNER_TEMP/archie/bin/archie" --version)" >> "$GITHUB_STEP_SUMMARY"
 
@@ -76,22 +78,20 @@ jobs:
         run: make gh-release RELEASE=${{ steps.release.outputs.version }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: the jar archiew downloads, on the release
+        run: make gh-release-jar RELEASE=${{ steps.release.outputs.version }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: the release into the job summary
         run: printf '### Released\n\n| Git tag | Download |\n|---|---|\n| `v%s` | https://github.com/%s/releases/tag/v%s |\n' "${{ steps.release.outputs.version }}" "$GITHUB_REPOSITORY" "${{ steps.release.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
 
-  # the download brings a Java cut for one machine, so it is built, checked, and put on the release on each
+  # the download brings a Java cut for one machine, Linux, where the pipeline runs: every other machine takes the
+  # jar, with its own Java 25
   download:
     needs: tag
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, macos-15-intel, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     permissions:
       contents: write
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@v7
         with:

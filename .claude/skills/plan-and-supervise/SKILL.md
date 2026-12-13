@@ -178,9 +178,10 @@ one round at a time; the plan and the file follow the sign-off.
 
 ## What is open, at the end of a report
 
-Every reply, while something is open, ends with three lists, in this order, and nothing open is said only in the
-prose above them. The two that are themathmagician's are the last part of the output, always, and always in
-full: every item written out, never "as listed before".
+A reply is tweet size, about 280 characters, unless themathmagician asks for more. While something is open it
+ends with the two lists that are themathmagician's, last: the open questions and the tasks, three of each at
+most, the most urgent and blocking first, each list headed with its count, `(1-3 of 12)`. The others are held
+back, not dropped. "Mine, next" is one line, when it is said at all.
 
 1. **Mine, next**: what Claude does next, in the order it does it.
 2. **Open questions**: what is themathmagician's to decide, numbered `1.`, `2.`, and on.

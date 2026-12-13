@@ -23,7 +23,7 @@ public final class Settings {
             "%s is not in this folder: archie init writes it, with every setting a command needs";
     private static final String NO_YAML = "%s is no YAML: %s";
     private static final String NO_VALUE = "%s: %s has no value";
-    private static final String DEFAULTS = "defaults.yaml";
+    static final String DEFAULTS = "defaults.yaml";
 
     private final Path folder;
     private final Map<?, ?> values;

@@ -18,8 +18,8 @@ GITHUB_REPO = $(eval GITHUB_REPO := $(shell git remote -v 2>/dev/null | awk '/^o
 
 .DEFAULT_GOAL := help
 .PHONY: help check build test format clean version next-version install run uninstall git-tag gh-init gh-settings gh-main-protection gh-check gh-settings-check gh-main-protection-check gh-pages gh-pages-check
-.PHONY: download download-check gh-release-download
-.PHONY: adr-check adr-decide adr-approve gh-release slides-lock slides-up slides-check slides-down slides-export pages-build pages-publish
+.PHONY: download download-check gh-release-download jar gh-release-jar
+.PHONY: adr-check adr-decide adr-approve gh-release slides-lock slides-up slides-check slides-down slides-export gh-pages-build gh-pages-publish
 
 # sections are the ##@ lines, targets the ## comments
 help:      ## this list, with the logo
@@ -82,6 +82,15 @@ download-check: download   ## unpack the download and run it without the Java of
 	@env -u JAVA_HOME -u JAVA_TOOL_OPTIONS PATH=/usr/bin:/bin build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/bin/$(NAME) adr list > /dev/null
 	@echo "the download runs on its own Java: $$(build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/runtime/bin/java --list-modules | tr '\n' ' ')"
 
+JAR = build/distributions/$(NAME)-$(VERSION).jar
+# the same jar under a name without a version: the link to the latest release finds a file by a name that stays
+LATEST_JAR := build/distributions/$(NAME).jar
+
+jar:   ## the tool as one jar that java -jar runs on a Java 25, build/distributions/archie-<version>.jar: what ./archiew downloads; then its version, said by the jar
+	@$(GRADLE) -q runnableJar
+	@java -jar $(JAR) --version
+	@echo "$(JAR), $$(du -h $(JAR) | cut -f1)"
+
 ##@ The decks of docs/slides/, played by the tool of this checkout: Docker is all the machine needs
 # the command line of this checkout, built before a target runs it
 TOOL := build/install/$(NAME)/bin/$(NAME)
@@ -107,22 +116,31 @@ slides-down:   ## stop the decks that are up
 slides-export:   ## every deck as a PDF and a PowerPoint with editable text, under docs/generated/slides, to commit
 	@$(tool) slidev export
 
-# .nojekyll has Pages serve the files as they are; the page at BASE has the button to the download of the latest
-# release, and lists the decks by their titles
-pages-build:   ## the site GitHub Pages serves, under build/site: every deck as a static site of its own, served under /<repository>/, and a page that lists them
+# the latest release, where it carries its jar: the version the page hands out, so its line never names a
+# download that is not there
+RELEASED = $(GH) release view --json tagName,assets --jq '(.tagName | ltrimstr("v")) as $$v | select(any(.assets[]; .name == "$(NAME)-" + $$v + ".jar")) | $$v'
+# the line that gets archie into a repository, written for a page, with the version of the shell variable v
+GET = curl -fsSLO https://github.com/$(GITHUB_REPO)/releases/download/v$$v/$(NAME)-$$v.jar &amp;&amp; java -jar $(NAME)-$$v.jar wrapper &amp;&amp; rm $(NAME)-$$v.jar
+
+# .nojekyll has Pages serve the files as they are; the page at BASE has the button that copies the line that gets
+# archie, and lists the decks by their titles
+gh-pages-build:   ## the site GitHub Pages serves, under build/site: every deck as a static site of its own, served under /<repository>/, and a page that lists them
 	@rm -rf $(SITE) && mkdir -p $(SITE) && touch $(SITE)/.nojekyll
 	@$(tool) slidev build --base $(BASE)
-	@{ echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'; \
+	@v=$$($(RELEASED)); [ -n "$$v" ] || { echo "the latest release carries no $(NAME)-<version>.jar: the page would hand out a line that fails. Release first: a merge to main"; exit 1; }; \
+	 { echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'; \
 	   echo '<meta name="color-scheme" content="light dark"><title>archie</title>'; \
 	   echo '<body style="font-family: system-ui, sans-serif; max-width: 44rem; margin: 3rem auto; padding: 0 1rem">'; \
 	   echo '<pre>'; sed 's/&/\&amp;/g; s/</\&lt;/g' $(LOGO); echo '</pre>'; \
-	   echo '<p><a href="https://github.com/$(GITHUB_REPO)/releases/latest" style="display: inline-block; padding: 0.8rem 1.6rem; border-radius: 2rem; background: #2f7d4f; color: white; font-weight: 600; text-decoration: none">I want Archie ✨</a></p><ul>'; \
+	   echo '<p><button onclick="navigator.clipboard.writeText(document.getElementById(&quot;get&quot;).textContent); this.textContent = &quot;Copied: paste it in your repository ✨&quot;" style="padding: 0.8rem 1.6rem; border: none; border-radius: 2rem; background: #2f7d4f; color: white; font: inherit; font-weight: 600; cursor: pointer">I want Archie ✨</button></p>'; \
+	   echo '<pre id="get" style="white-space: pre-wrap; word-break: break-all; padding: 1rem; border: 1px solid #8884; border-radius: 0.5rem">'"$(GET)"'</pre>'; \
+	   echo '<p>Run it in your repository, with Java 25: it writes <code>archiew</code>, and <code>./archiew help</code> is Archie.</p><ul>'; \
 	   for d in $(DECKS)/*.md; do n=$$(basename $$d .md); echo "<li><a href=\"$$n/\">$$(sed -n 's/^title: *//p' $$d | sed -n 1p)</a></li>"; done; \
 	   echo '</ul><p><a href="https://github.com/$(GITHUB_REPO)">The source</a></p></body></html>'; } > $(SITE)/index.html
 	@echo "$(SITE), built to be served under $(BASE)"
 
 # a commit of build/site on top of the branch, made without a checkout; a site that is the same is left as it is
-pages-publish: pages-build   ## publish build/site as the content of the branch gh-pages on origin, which GitHub Pages serves; no branch is checked out
+gh-pages-publish: gh-pages-build   ## publish build/site as the content of the branch gh-pages on origin, which GitHub Pages serves; no branch is checked out
 	@git fetch -q origin gh-pages 2>/dev/null || true
 	@cd $(SITE) && export GIT_DIR=$(CURDIR)/.git GIT_WORK_TREE=. GIT_INDEX_FILE=$$(mktemp -u) \
 	  && git add -A -f . && tree=$$(git write-tree) && rm -f $$GIT_INDEX_FILE \
@@ -130,7 +148,8 @@ pages-publish: pages-build   ## publish build/site as the content of the branch 
 	  && if [ -n "$$parent" ] && [ "$$tree" = "$$(git rev-parse "$$parent^{tree}")" ]; then echo "the branch gh-pages holds the site already"; \
 	     else commit=$$(git commit-tree $$tree $${parent:+-p $$parent} -m "site: published from $$(git rev-parse --short HEAD)") \
 	       && git push -q origin $$commit:refs/heads/gh-pages && echo "the branch gh-pages is at $$commit"; fi
-	@echo "GitHub Pages serves it within a minute: make gh-pages-check says where"
+	@echo "GitHub Pages serves it within a minute, at:"
+	@$(MAKE) --no-print-directory gh-pages-check
 
 ##@ The decision records of docs/adr in a pull request, with the tool of this checkout
 # the branch a pull request goes to, and the numbers of the records the pull request changes
@@ -171,7 +190,7 @@ gh-main-protection:   ## apply .github/branch-protection.json to main; main is o
 	@$(MAKE) --no-print-directory gh-main-protection-check
 
 # Pages serves a branch that is there: where origin has no gh-pages, an empty commit starts it, made without a
-# checkout, and make pages-publish puts the site on top
+# checkout, and make gh-pages-publish puts the site on top
 gh-pages:   ## have GitHub Pages serve the branch gh-pages, as .github/pages.json says, and start the branch, empty, where origin has none; then print where the site is
 	@git ls-remote --exit-code -q origin gh-pages > /dev/null 2>&1 || { tree=$$(git hash-object -w -t tree /dev/null) \
 	  && commit=$$(git commit-tree $$tree -m "site: the branch GitHub Pages serves") \
@@ -199,7 +218,11 @@ gh-release:   ## the release v<RELEASE> on GitHub Releases, where a download is 
 	@$(GH) release view v$(RELEASE) --json url --jq '"released: \(.url)"'
 
 # jlink cuts a Java for the machine it runs on, so the pipeline runs this once per operating system
-gh-release-download: download-check   ## put the download of this machine on the release v<RELEASE>, after its check; a download that is there is put again
+gh-release-jar: jar   ## put the jar on the release v<RELEASE>, after it said its version; a jar that is there is put again
+	@$(GH) release upload v$(RELEASE) $(JAR) --clobber
+	@cp $(JAR) $(LATEST_JAR) && $(GH) release upload v$(RELEASE) $(LATEST_JAR) --clobber
+
+gh-release-download: download-check  ## put the download of this machine on the release v<RELEASE>, after its check; a download that is there is put again
 	@$(GH) release upload v$(RELEASE) $(DOWNLOAD) --clobber
 	@$(GH) release view v$(RELEASE) --json url,assets --jq '"released: \(.url)", (.assets[] | "  \(.name)")'
 

@@ -26,35 +26,10 @@ repository has agreed.
 - the pipeline of a pull request: the decision records of the pull request show In review
 - the pipeline of a push to `main`: the decision records show Decided
 
-### Rule: The pipeline moves a record with the tool
-
-themathmagician, 2026-12-12: once a record is in a pull request it is in review, once merged it is decided, and
-the pipeline calls the tool for both.
-
-- the pipeline of a pull request runs `archie adr review`: a record that is Draft says In review
-- the pipeline of a merge to `main` runs `archie adr decide`: a record that is Draft or In review says
-  Decided, with who approved it
-- a record that is Decided: `review` leaves it as it is
-- the approver, no `--approver` named: the line `ADR_APPROVER` of the person's own `.archie`, how they want
-  their name spelled, as `@themathmagician`; without the line, the user of GitHub, `@<user>`
-- the approver is a person's own, and is in no file that is committed
-- `archie init`, at a terminal: asks how the name is spelled in an approval, and writes the answer into
-  `.archie`, for its owner only; a `.archie` that is there stays as it is; without a terminal it asks
-  nothing
-- a setting `archie.yaml` leaves out: the value of the tool's own defaults; a setting it names wins
-
 ### Rule: The author commits the status, and an approval is a commit by the one who approves
 
-themathmagician, 2026-12-12. The status of a record is in its file in git, and people take it from the
-repository; a command changes the file, and a person or the pipeline commits it.
-
-- the author, before the pull request: `archie adr review`, and the commit; the record says In review
-- a pull request with a record that says Draft: the check of the pull request ends red, and names the record and
-  the command
-- a pull request is approved: the pipeline runs `archie adr decide --approver @<the one who approved>` on the
-  records the pull request changes, and commits to its branch with that person as the author of the commit
-- the merge: `main` has the record as Decided, with who approved it
-- a pull request from a fork: the pipeline has no right to write to its branch, and the approval commits nothing
+In [release 0.1.1](../archived/release-0.1.1/release-0.1.1.md): `archie adr review` and `decide`, who approved,
+and the three make targets a pipeline calls. Open: an approval by a second person has not been played.
 
 Parked for a later release, themathmagician, 2026-12-12: one person works on the repository, so `main` asks for
 no approving review, and the approving team is no named team of GitHub. With a team: `main` requires one

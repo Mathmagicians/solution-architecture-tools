@@ -70,14 +70,7 @@ class ArchToolTest {
     }
 
     @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "atlassian confluence status",
-                "atlassian confluence pull",
-                "atlassian confluence push",
-                "atlassian jira status",
-                "atlassian jira push"
-            })
+    @ValueSource(strings = {"atlassian jira diff", "atlassian jira pull"})
     void aCommandThatIsNotBuiltYetSaysSoAndEndsRed(String line) {
         int code = tool.run(line.split(" "));
 

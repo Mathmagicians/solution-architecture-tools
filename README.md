@@ -24,6 +24,8 @@ repository, and you status, pull, and push them.
 ```
 archie help
 archie init
+archie lint
+archie wrapper
 archie adr init
 archie adr list
 archie adr add <title>
@@ -36,64 +38,70 @@ archie slidev check
 archie slidev down
 archie slidev export
 archie slidev build
+archie diagrams generate
+archie diagrams up
+archie diagrams check
+archie diagrams down
 archie atlassian confluence status
+archie atlassian confluence diff
 archie atlassian confluence pull
 archie atlassian confluence render <file>
 archie atlassian confluence push
 archie atlassian jira status
 archie atlassian jira render <file>
 archie atlassian jira push
+archie atlassian jira show <key>
+archie atlassian jira list [<JQL>]
+archie atlassian jira types
+archie atlassian jira move <key> <status>
+archie atlassian jira retype <key> <type> [<parent key>]
+archie atlassian jira append <key> <text>
+archie atlassian jira replace <key> <text> <new text>
 ```
 
 ## How to get archie
 
-The download is a zip per machine, on
-[the releases](https://github.com/Mathmagicians/solution-architecture-tools/releases):
-`archie-<version>-<machine>.zip`. It needs no Java on your machine: the download brings the three modules of
-Java the tool runs on, `java.base`, `java.logging`, and `java.net.http`, and nothing else of it.
+The tool is one jar, `archie-<version>.jar`, on
+[the releases](https://github.com/Mathmagicians/solution-architecture-tools/releases). It runs on the Java 25 of
+your machine, the same file on macOS, Linux, and Windows.
 
-| Your machine | `<machine>` |
-|---|---|
-| macOS, Apple silicon | `macos-aarch64` |
-| macOS, Intel | `macos-x64` |
-| Linux | `linux-x64` |
-| Windows | `windows-x64` |
+In a repository, the tool comes with the checkout, and nobody installs it:
 
-1. Download the zip and unpack it, on macOS and Linux:
+1. Once, in the repository, one line takes the jar of the latest release and has it write the wrapper:
 
    ```bash
-   VERSION=<version>         # the release you take, without the v
-   MACHINE=macos-aarch64     # your machine, of the table
-   curl -fsSLO https://github.com/Mathmagicians/solution-architecture-tools/releases/download/v$VERSION/archie-$VERSION-$MACHINE.zip
-   mkdir -p ~/.local/opt ~/.local/bin
-   unzip archie-$VERSION-$MACHINE.zip -d ~/.local/opt
+   curl -fsSLO https://github.com/Mathmagicians/solution-architecture-tools/releases/latest/download/archie.jar && java -jar archie.jar wrapper && rm archie.jar
    ```
 
-2. Put the command on your path:
+2. Commit the two files it wrote, `archiew` and `archiew.properties`. The properties name the version and the
+   SHA-256 of the jar that wrote them; compare it with the one the release shows beside the jar.
+
+3. Everyone runs the tool through the wrapper, on Windows in the shell git brings:
 
    ```bash
-   ln -sf ~/.local/opt/archie-$VERSION-$MACHINE/bin/archie ~/.local/bin/archie
+   ./archiew --version
+   ./archiew help
    ```
 
-3. Ask her who she is:
+- `./archiew` downloads the jar of that version once, into `~/.cache/archiew`, and checks it against the
+  SHA-256 on every run. Without the SHA-256 it runs nothing.
+- A new version of the tool is a change of those two lines.
 
-   ```bash
-   archie --version
-   archie help
-   ```
+On a machine of your own, the jar runs as it is: download it, and `java -jar archie-<version>.jar help`.
 
-On Windows, download the zip from the releases, unpack it, and add its folder `bin` to your `Path`; the command
-is `archie.bat`.
+On Linux without Java, the release has a zip that brings its own, `archie-<version>-linux-x64.zip`: unpack it,
+and put its `bin/archie` on your path.
 
 ### Additional tools
 
-The download is all `archie help`, `archie init`, `archie nugget`, and `archie adr add`, `list`, `review`, and
-`decide` need. A workflow that reaches outside the tool needs what it reaches for:
+The jar and a Java 25 are all `archie help`, `archie init`, `archie nugget`, and `archie adr add`, `list`,
+`review`, and `decide` need. A workflow that reaches outside the tool needs what it reaches for:
 
 | For | You need | Without it |
 |---|---|---|
 | `archie atlassian` | a site of Atlassian Cloud, and an account with an API token for Confluence and one for Jira | `render` works; `status`, `pull`, and `push` do not |
 | `archie slidev` | [Docker](https://docs.docker.com/get-docker/), and a Dockerfile for Slidev, named by the setting `slidev.dockerfile`; [`docs/slides/Dockerfile`](docs/slides/Dockerfile) is ours | the command says Docker is missing |
+| `archie diagrams` | [Docker](https://docs.docker.com/get-docker/); it pulls the two images of [Kroki](https://kroki.io) the settings name | the command says what Docker answered |
 | `archie adr edit` | an editor, named by `VISUAL` or `EDITOR` | the command says no editor is named |
 | `archie adr decide`, your name as the approver | [`gh`](https://cli.github.com), the command line of GitHub, logged in | name yourself: `--approver`, or the line `ADR_APPROVER` of `.archie` |
 | The check that `.archie` is not committed | git | a file of tokens git tracks is not refused |
@@ -136,6 +144,7 @@ options and an example.
 | [Jira](#jira) | the developers and their tickets | `archie atlassian jira` |
 | [Decision records](#decision-records) | your decisions, decided together | `archie adr` |
 | [Slideware](#slideware) | the approval meetings | `archie nugget`, `archie slidev` |
+| [Drawings](#drawings) | one design, drawn for every format | `archie diagrams` |
 
 ### Confluence
 
@@ -151,28 +160,30 @@ them.
 
 | Step | Command | Gives |
 |---|---|---|
-| 1. Look | `archie atlassian confluence status` | the plan, a line per page, nothing written |
+| 1. Look | `archie atlassian confluence status` | what a push changes, a line per page, nothing written |
 | 2. Pull | `archie atlassian confluence pull` | each page edited in Confluence, in its file as Markdown: the change is the diff of the file in git |
 | 3. Edit | the `.md` files | `archie atlassian confluence render <file>` shows a page as Confluence gets it, nothing sent |
-| 4. Look again | `archie atlassian confluence status` | the plan now |
-| 5. Push | `archie atlassian confluence push` | the plan carried out |
+| 4. Compare | `archie atlassian confluence diff` | what a push changes in each page, as git shows a difference |
+| 5. Push | `archie atlassian confluence push` | the pages as the files |
 
-A line of the plan starts with a sign:
+A line of `status` starts with a letter, as a line of `git status` does, and a page that is the same has no line:
 
-| Sign | The page |
+| Letter | The page |
 |---|---|
-| `=` | is the same |
-| `+` | is created |
-| `~` | is updated |
-| `>` | is moved |
-| `*` | gets another status |
-| `!` | was edited in Confluence, and stays as it is until it is pulled |
-| `<` | was pulled into its file |
-| `?` | is in Confluence and no file names it; it stays |
-| `^` | gets an image attached |
+| `A` | is created |
+| `M` | is updated |
+| `R` | is moved |
+| `T` | gets another status |
+| `U` | was edited in Confluence since the last push |
+| `+` | gets an image attached |
+| `<` | was pulled into its file, a line of `pull` |
 
-- A push creates, updates, and moves pages, and removes none.
-- `status`, `pull`, and `push` take a `<file>`, and handle that page only.
+- A push creates, updates, and moves pages, and removes none. A page of Confluence that no file names is not
+  ours: it is left as it is, and no line says it.
+- A push is all or nothing: with a page marked `U`, nothing is pushed. `pull` brings the edit into its file, and
+  `push --force` writes over it.
+- `status`, `diff`, `pull`, and `push` take a `<file>`, after `--` where its name starts with a dash, and handle
+  that page only.
 
 ### Jira
 
@@ -180,9 +191,21 @@ An issue is a `.md` file too, and it goes the way of a page; an issue is not pul
 
 | Step | Command | Gives |
 |---|---|---|
-| 1. Look | `archie atlassian jira status` | the plan, a line per issue, nothing written |
+| 1. Look | `archie atlassian jira status` | what a push changes, a line per issue, `A` created and `M` updated, nothing written |
 | 2. Edit | the `.md` files | `archie atlassian jira render <file>` shows an issue as Jira gets it, nothing sent |
-| 3. Push | `archie atlassian jira push` | the plan carried out |
+| 3. Push | `archie atlassian jira push` | the issues as the files |
+
+An issue of Jira that no file holds is read and changed by its key:
+
+| Command | Gives |
+|---|---|
+| `archie atlassian jira show <key>` | the issue: its type, status, parent, summary, and description |
+| `archie atlassian jira list [<JQL>]` | the issues of the project, or of the JQL, a line per issue |
+| `archie atlassian jira types` | the issue types of the project |
+| `archie atlassian jira move <key> <status>` | the issue in that status |
+| `archie atlassian jira retype <key> <type> [<parent key>]` | the issue with that issue type, under that parent |
+| `archie atlassian jira append <key> <text>` | the text as a paragraph at the end of its description |
+| `archie atlassian jira replace <key> <text> <new text>` | the new text where the text stands in its description |
 
 ### Decision records
 
@@ -254,6 +277,24 @@ page, a named part of it, and never a copy: the text and the drawing have one ho
 - `archie slidev export` writes each deck as a PDF and a PowerPoint under `docs/generated/slides`, to commit,
   and `archie slidev build` as a site; both put the nuggets in place the same way.
 
+### Drawings
+
+A diagram is written as text, a `.puml` file of PlantUML or a `.mmd` file of Mermaid, and the text is what you
+edit. The drawing is generated from it, an SVG, and committed, so a page, a deck, and a PDF take the same
+picture.
+
+```bash
+archie diagrams generate     # every diagram under docs, as docs/generated/diagrams/<path>/<name>.svg
+archie diagrams check        # whether Kroki answers
+archie diagrams down         # stop it
+```
+
+- Kroki draws, in Docker on this machine: `generate` starts it when it is down, and no diagram leaves the
+  machine.
+- A page shows a drawing as any image, `![the flow](../generated/diagrams/flow.svg)`, and a push attaches it.
+- The settings `diagrams.sources`, `diagrams.drawings`, `diagrams.port`, `diagrams.image`, and
+  `diagrams.mermaid-image` name other folders, another port, and other versions of Kroki.
+
 ## Build it yourself
 
 ```bash
@@ -278,6 +319,8 @@ archie help
 - Spotless 8.10.4 with google-java-format, AOSP style - the formatting of the Java sources
 - JUnit Jupiter - the unit tests, at the version Gradle brings for it
 - SnakeYAML 2.5 - reads `archie.yaml`
+- Jackson 3.2.0 - reads and writes the JSON a site of Atlassian speaks
+- Kroki 0.36.0, `yuzutech/kroki` and `yuzutech/kroki-mermaid`, in Docker - draws PlantUML and Mermaid as SVG
 - GNU make - the entry point for humans and the pipeline
 - GitHub Actions, GitHub Releases, GitHub Packages - the pipeline, the downloads, and the tool as a dependency
 
@@ -289,6 +332,8 @@ archie help
 
 The plan is in [`docs/releases`](docs/releases), a folder per release.
 
+- [x] [0.1.1](docs/releases/archived/release-0.1.1/release-0.1.1.md), the command line and its download: the
+  decision records, the nuggets, the decks, and a page and an issue rendered as Atlassian gets them
 - [ ] [0.1.0](docs/releases/release-0.1.0/release-0.1.0.md), the pages of Confluence and the issues of Jira,
   mirrored from Markdown
 - [ ] [0.2.0](docs/releases/release-0.2.0/release-0.2.0.md), the tool in the pipeline of a GitOps repository: the

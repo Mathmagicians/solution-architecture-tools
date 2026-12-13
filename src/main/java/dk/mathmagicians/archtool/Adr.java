@@ -73,7 +73,7 @@ final class Adr {
     /// The settings, as `archie.yaml` names them.
     private static final String RECORDS = "adr.records";
 
-    private static final String OWN_TEMPLATE = "adr.template";
+    static final String OWN_TEMPLATE = "adr.template";
     private static final String DRAFT = "adr.draft";
     private static final String IN_REVIEW = "adr.in-review";
     private static final String DECIDED = "adr.decided";

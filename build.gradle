@@ -40,6 +40,8 @@ repositories {
 dependencies {
     // SnakeYAML reads archie.yaml
     implementation 'org.yaml:snakeyaml:2.5'
+    // Jackson reads and writes the JSON a site of Atlassian speaks
+    implementation 'tools.jackson.core:jackson-databind:3.2.0'
 }
 
 java {
@@ -105,6 +107,24 @@ tasks.named('startScripts') {
                 'if exist "%APP_HOME%\\runtime\\bin\\java.exe" set JAVA_HOME=%APP_HOME%\\runtime\r\n\r\n' +
                 '@rem Find java.exe')
     }
+}
+
+// The jar archiew downloads: the tool and what it stands on in one file, run with java -jar on the Java 25 of a
+// machine, the same file on every operating system.
+tasks.register('runnableJar', Jar) {
+    description = 'The tool and its dependencies as one jar that java -jar runs.'
+    group = 'distribution'
+    archiveBaseName = 'archie'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    manifest {
+        attributes 'Main-Class': 'dk.mathmagicians.archtool.ArchTool', 'Multi-Release': 'true'
+    }
+    from sourceSets.main.output
+    from { configurations.runtimeClasspath.collect { zipTree(it) } }
+    // a jar of several is no module, and carries no signature of one of them
+    exclude 'module-info.class', 'META-INF/versions/*/module-info.class', 'META-INF/*.SF', 'META-INF/*.DSA',
+            'META-INF/*.RSA'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
 // The download: the tool with a Java of its own, cut by jlink to the modules the tool runs on, so a machine needs

@@ -38,8 +38,10 @@ jobs:
         with:
           add-job-summary: never
       - name: the decks onto the branch gh-pages
-        run: make pages-publish
+        run: make gh-pages-publish
         env:
+          # the page names the latest release that carries its jar
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GIT_AUTHOR_NAME: github-actions[bot]
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]

@@ -73,10 +73,13 @@ public final class ArchTool {
 
             COMMANDS
               init:        Write archie.yaml, the settings of your site, into this folder
+              lint:        Lint archie.yaml: a line per finding, and nothing when the settings hold
+              wrapper:     Write archiew into this folder: ./archiew runs archie without an install
               adr:         Keep the architecture decision records: init, list, add, edit, review, decide
               nugget:      Dig a named part out of a file, for a page and a slide to share
               atlassian:   Mirror the pages of Confluence and the issues of Jira
               slidev:      Present, export, and publish a talk written as Markdown: up, check, down, export, build
+              diagrams:    Draw the diagrams written as text, PlantUML and Mermaid, as SVG: generate, up, check, down
               help:        Help about a command
               version:     The version of the tool
 
@@ -106,12 +109,21 @@ public final class ArchTool {
 
             SUBCOMMANDS
               confluence render:   A page as Confluence gets it, nothing sent
-              confluence status:   The plan, a line per page, nothing written (not yet)
-              confluence pull:     Each page edited in Confluence, into its file (not yet)
-              confluence push:     The plan carried out (not yet)
+              confluence status:   What a push changes, a line per page, nothing written
+              confluence diff:     What a push changes in a page, as git shows a difference
+              confluence pull:     Each page edited in Confluence, into its file
+              confluence push:     The pages as the files; --force writes over an edit in Confluence
               jira render:         The description of an issue as Jira gets it, nothing sent
-              jira status:         The plan, a line per issue, nothing written (not yet)
-              jira push:           The plan carried out (not yet)
+              jira status:         What a push changes, a line per issue, nothing written
+              jira push:           The issues as the files
+              jira diff, pull:     An issue edited in Jira, compared and into its file (not yet)
+              jira show:           An issue of Jira: type, status, parent, summary, description
+              jira list:           The issues of the project, or of a JQL, a line per issue
+              jira types:          The issue types of the project
+              jira move:           An issue of Jira to another status
+              jira retype:         An issue of Jira to another issue type, and parent
+              jira append:         A paragraph at the end of the description of an issue of Jira
+              jira replace:        A text of the description of an issue of Jira, replaced
 
             FLAGS
               -h, --help   Show help for a command
@@ -262,11 +274,32 @@ public final class ArchTool {
                         onATerminal && console != null ? console.readLine("%s", Init.ASK) : null;
                 return Init.run(folder, out, err, named);
             }
+            case "lint" -> {
+                if (help) {
+                    out.print(Lint.HELP);
+                    return OK;
+                }
+                return Lint.run(folder, err);
+            }
+            case "wrapper" -> {
+                if (help) {
+                    out.print(Wrapper.HELP);
+                } else {
+                    Wrapper.run(folder, out);
+                }
+            }
             case "slidev" -> {
                 if (help || rest.isEmpty()) {
                     out.print(Slidev.HELP);
                 } else {
                     Slidev.run(folder, out, docker, base, rest);
+                }
+            }
+            case "diagrams" -> {
+                if (help || rest.isEmpty()) {
+                    out.print(Diagrams.HELP);
+                } else {
+                    Diagrams.run(folder, out, docker, rest);
                 }
             }
             case "adr" -> {

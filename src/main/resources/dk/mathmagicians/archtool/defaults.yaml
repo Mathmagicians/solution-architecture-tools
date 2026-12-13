@@ -14,6 +14,16 @@ slidev:
   # where slidev export writes a deck as a PDF and a PowerPoint: generated, and committed with the repository
   exports: docs/generated/slides
 
+diagrams:
+  sources: docs
+  # where diagrams generate writes a diagram as an SVG: generated, and committed with the repository
+  drawings: docs/generated/diagrams
+  # the port Kroki answers on, on this machine only
+  port: 8000
+  # Kroki, which draws PlantUML, and the container beside it that draws Mermaid
+  image: yuzutech/kroki:0.36.0
+  mermaid-image: yuzutech/kroki-mermaid:0.36.0
+
 adr:
   records: docs/adr
   # the statuses of a record on its way: written, in a pull request, merged
