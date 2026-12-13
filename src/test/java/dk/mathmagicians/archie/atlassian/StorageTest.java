@@ -1,0 +1,180 @@
+package dk.mathmagicians.archie.atlassian;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dk.mathmagicians.archie.Refused;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+class StorageTest {
+
+    private static final String PEOPLE = "people.tsv";
+    private static final String JIRA_SERVER = "jira-1";
+
+    @TempDir Path pages;
+
+    @BeforeEach
+    void thePagesOfArchie() throws IOException {
+        Files.writeString(pages.resolve(PEOPLE), "@Archie.Diagnome\t42:abc-def\n");
+        Files.writeString(pages.resolve("burrow.md"), "# Gnomes | The Burrow Platform\n");
+        Files.writeString(pages.resolve("hat.png"), "png");
+    }
+
+    private String rendered(String markdown) throws IOException {
+        Path file = pages.resolve("page.md");
+        Files.writeString(file, "# Gnomes | Page\n\n" + markdown);
+        return new Storage(pages, pages.resolve(PEOPLE), JIRA_SERVER, null).render(file);
+    }
+
+    static Stream<Arguments> aPageAndItsStorageFormat() {
+        return Stream.of(
+                Arguments.of(
+                        "the title line is no part of the page",
+                        "Hello & welcome\n",
+                        "<p>Hello &amp; welcome</p>\n"),
+                Arguments.of(
+                        "a heading, a paragraph, and a list are written",
+                        "## Why\n\nOne line\nand **bold** and `a < b`\n\n- first\n  - nested\n",
+                        """
+                        <h2>Why</h2>
+                        <p>One line and <strong>bold</strong> and <code>a &lt; b</code></p>
+                        <ul>
+                        <li>first
+                        <ul>
+                        <li>nested
+                        </li></ul>
+                        </li></ul>
+                        """),
+                Arguments.of(
+                        "a table has a header row, and a pipe a cell escapes",
+                        "| Sign | The page |\n|---|---|\n| a\\|b | is the same |\n",
+                        """
+                        <table><tbody>
+                        <tr><th>Sign</th><th>The page</th></tr>
+                        <tr><td>a|b</td><td>is the same</td></tr>
+                        </tbody></table>
+                        """),
+                Arguments.of(
+                        "a table with an empty header row has a header column",
+                        "| | |\n|---|---|\n| Status | Draft |\n",
+                        """
+                        <table><tbody>
+                        <tr><th>Status</th><td>Draft</td></tr>
+                        </tbody></table>
+                        """),
+                Arguments.of(
+                        "a quote is an info panel",
+                        "> Read this\n> first\n",
+                        "<ac:structured-macro ac:name=\"info\"><ac:rich-text-body><p>Read this"
+                                + " first</p></ac:rich-text-body></ac:structured-macro>\n"),
+                Arguments.of(
+                        "a person the people name is mentioned, and another stays text",
+                        "@Archie.Diagnome and @Nobody.Here\n",
+                        "<p><ac:link><ri:user ri:account-id=\"42:abc-def\"/></ac:link> and"
+                                + " @Nobody.Here</p>\n"),
+                Arguments.of(
+                        "a page named in the text is a link to it, and in a heading stays text",
+                        "## The Burrow Platform\n\nSee The Burrow Platform.\n",
+                        "<h2>The Burrow Platform</h2>\n<p>See <ac:link><ri:page"
+                                + " ri:content-title=\"Gnomes | The Burrow Platform\"/>"
+                                + "<ac:plain-text-link-body><![CDATA[The Burrow Platform]]>"
+                                + "</ac:plain-text-link-body></ac:link>.</p>\n"),
+                Arguments.of(
+                        "a link to Jira is a smart link, and another keeps its label",
+                        "[GN-1](https://gnomes.atlassian.net/browse/GN-1)"
+                                + " [there](https://example.org)\n",
+                        "<p><a href=\"https://gnomes.atlassian.net/browse/GN-1\""
+                                + " data-card-appearance=\"inline\">"
+                                + "https://gnomes.atlassian.net/browse/GN-1</a>"
+                                + " <a href=\"https://example.org\">there</a></p>\n"),
+                Arguments.of(
+                        "a status is a label with its colour",
+                        "{status:Decided:Green}\n",
+                        "<p><ac:structured-macro ac:name=\"status\"><ac:parameter"
+                                + " ac:name=\"title\">Decided</ac:parameter><ac:parameter"
+                                + " ac:name=\"colour\">Green</ac:parameter></ac:structured-macro>"
+                                + "</p>\n"),
+                Arguments.of(
+                        "a fence is a code macro with its language",
+                        "```bash\nmake check\n```\n",
+                        "<ac:structured-macro ac:name=\"code\"><ac:parameter"
+                                + " ac:name=\"language\">bash</ac:parameter><ac:plain-text-body>"
+                                + "<![CDATA[make check\n]]></ac:plain-text-body>"
+                                + "</ac:structured-macro>\n"),
+                Arguments.of(
+                        "an image is shown from its attachment",
+                        "![A hat](hat.png)\n",
+                        "<p><ac:image ac:alt=\"A hat\"><ri:attachment ri:filename=\"hat.png\"/>"
+                                + "</ac:image></p>\n"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("aPageAndItsStorageFormat")
+    void aPageIsRenderedAsStorageFormat(String rule, String markdown, String storage)
+            throws IOException {
+        assertEquals(storage, rendered(markdown));
+    }
+
+    static Stream<Arguments> aPageAndAMacroItHolds() {
+        String issues = "```jira\nproject = GN\n```\n";
+        return Stream.of(
+                Arguments.of(
+                        "the heading Pages lists the children",
+                        "## Pages\n",
+                        "<ac:structured-macro ac:name=\"children\">"),
+                Arguments.of(
+                        "a jira fence asks the server of the settings",
+                        issues,
+                        "<ac:parameter ac:name=\"serverId\">" + JIRA_SERVER + "</ac:parameter>"),
+                Arguments.of(
+                        "a jira fence shows the issues of its query",
+                        issues,
+                        "<ac:parameter ac:name=\"jqlQuery\">project = GN</ac:parameter>"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("aPageAndAMacroItHolds")
+    void aPageHoldsTheMacroOfWhatItAsksFor(String rule, String markdown, String macro)
+            throws IOException {
+        String page = rendered(markdown);
+
+        assertTrue(page.contains(macro), page);
+    }
+
+    @Test
+    void anImageThatIsNoFileIsRefused() {
+        Refused refused = assertThrows(Refused.class, () -> rendered("![A hat](no-hat.png)\n"));
+        assertTrue(
+                refused.getMessage().endsWith("the image no-hat.png is no file"),
+                refused.getMessage());
+    }
+
+    @Test
+    void aDrawingIsALineWithItsChecksumAndItsSize() throws IOException {
+        String drawn =
+                "<mxGeometry x=\"10\" y=\"20\" width=\"100\" height=\"50\" as=\"geometry\"/>\n";
+        Files.writeString(pages.resolve("burrow.drawio"), drawn);
+        assertEquals(
+                "@@DRAWIO@@\tburrow.drawio\t"
+                        + Checksum.of(drawn.getBytes(StandardCharsets.UTF_8))
+                        + "\t102\t52\n",
+                rendered("```mermaid burrow.drawio\nflowchart LR\n```\n"));
+    }
+
+    @Test
+    void theChecksumIsTheOneOfCksum() {
+        // cksum of the three bytes "abc": 1219131554
+        assertEquals(1219131554L, Checksum.of("abc".getBytes(StandardCharsets.UTF_8)));
+    }
+}

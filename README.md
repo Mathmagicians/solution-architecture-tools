@@ -22,10 +22,10 @@ and a git based flow. Your records, your pages, and your issues are Markdown in 
 repository, and you status, pull, and push them.
 
 ```
-archie help
 archie init
 archie lint
 archie wrapper
+----
 archie adr init
 archie adr list
 archie adr add <title>
@@ -33,7 +33,7 @@ archie adr edit <number>
 archie adr review
 archie adr decide
 archie nugget <file>[#<nugget>]
-archie slidev up <deck>
+archie slidev up [<deck>]
 archie slidev check
 archie slidev down
 archie slidev export
@@ -57,7 +57,18 @@ archie atlassian jira move <key> <status>
 archie atlassian jira retype <key> <type> [<parent key>]
 archie atlassian jira append <key> <text>
 archie atlassian jira replace <key> <text> <new text>
+----
+archie up
+archie check
+archie down
+----
+archie help
 ```
+
+`archie up` starts what archie runs in Docker: the deck that was changed last, in the browser, and Kroki, which
+draws the diagrams. One deck plays at a time, on the port of the setting `slidev.port`: `archie slidev up <deck>`
+stops the deck that plays and plays that one in its place. `archie check` says what is up, and `archie down`
+stops it.
 
 ## How to get archie
 
@@ -279,12 +290,14 @@ page, a named part of it, and never a copy: the text and the drawing have one ho
 
 ### Drawings
 
-A diagram is written as text, a `.puml` file of PlantUML or a `.mmd` file of Mermaid, and the text is what you
-edit. The drawing is generated from it, an SVG, and committed, so a page, a deck, and a PDF take the same
-picture.
+A diagram is written as text in `docs/diagrams`, a `.puml` file of PlantUML or a `.mmd` file of Mermaid, and
+the text is what you edit. The drawing is generated from it, an SVG under `docs/generated/diagrams`, and
+committed, so a page, a deck, and a PDF take the same picture. Ours are
+[`archies-journey.mmd`](docs/diagrams/archies-journey.mmd) and
+[`archie-asks-around.puml`](docs/diagrams/archie-asks-around.puml).
 
 ```bash
-archie diagrams generate     # every diagram under docs, as docs/generated/diagrams/<path>/<name>.svg
+archie diagrams generate     # docs/diagrams/<name>.mmd as docs/generated/diagrams/<name>.svg
 archie diagrams check        # whether Kroki answers
 archie diagrams down         # stop it
 ```
@@ -292,6 +305,7 @@ archie diagrams down         # stop it
 - Kroki draws, in Docker on this machine: `generate` starts it when it is down, and no diagram leaves the
   machine.
 - A page shows a drawing as any image, `![the flow](../generated/diagrams/flow.svg)`, and a push attaches it.
+- A slide shows it as `<img src="/diagrams/flow.svg">`: `archie slidev` gives a deck the folder of the drawings.
 - The settings `diagrams.sources`, `diagrams.drawings`, `diagrams.port`, `diagrams.image`, and
   `diagrams.mermaid-image` name other folders, another port, and other versions of Kroki.
 

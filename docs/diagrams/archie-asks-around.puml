@@ -1,0 +1,16 @@
+@startuml
+title Archie asks around, before she digs
+
+actor "Archie Diagnome" as archie
+participant "The developers" as developers
+participant "The IT board" as board
+database "The repository" as repository
+
+archie -> developers : Why is the project in a trench?
+developers --> archie : Nobody remembers the decision
+archie -> repository : archie adr add "We dig upwards"
+archie -> board : archie slidev up the-way-out
+board --> archie : Approved, with a mushroom
+archie -> repository : archie adr decide
+note over archie, repository : One home for a text and a drawing
+@enduml

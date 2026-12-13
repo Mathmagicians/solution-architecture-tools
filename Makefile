@@ -116,6 +116,35 @@ slides-down:   ## stop the decks that are up
 slides-export:   ## every deck as a PDF and a PowerPoint with editable text, under docs/generated/slides, to commit
 	@$(tool) slidev export
 
+##@ The diagrams of docs/, drawn
+
+diagrams:   ## every diagram written as text under docs, a .puml or a .mmd file, as an SVG under docs/generated/diagrams, to commit; Kroki draws, in Docker
+	@$(tool) diagrams generate
+
+diagrams-up:   ## Kroki, answering on this machine only, on the port of the setting diagrams.port
+	@$(tool) diagrams up
+
+diagrams-check:   ## whether Kroki answers
+	@$(tool) diagrams check
+
+diagrams-down:   ## stop Kroki
+	@$(tool) diagrams down
+
+.PHONY: diagrams diagrams-up diagrams-check diagrams-down
+
+##@ Everything of archie that runs in Docker
+
+archie-up:   ## the deck that was changed last in the browser, and Kroki: a line each with its address
+	@$(tool) up
+
+archie-check:   ## the decks that are up, and whether Kroki answers
+	@$(tool) check
+
+archie-down:   ## stop the decks and Kroki
+	@$(tool) down
+
+.PHONY: archie-up archie-check archie-down
+
 # the latest release, where it carries its jar: the version the page hands out, so its line never names a
 # download that is not there
 RELEASED = $(GH) release view --json tagName,assets --jq '(.tagName | ltrimstr("v")) as $$v | select(any(.assets[]; .name == "$(NAME)-" + $$v + ".jar")) | $$v'

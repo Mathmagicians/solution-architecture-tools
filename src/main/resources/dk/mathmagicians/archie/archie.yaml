@@ -1,0 +1,65 @@
+# archie.yaml: the settings of your site, for archie. Fill in the values and commit the file.
+# It holds no account and no token: those are in .archie, which is never committed.
+# A setting you leave out has the value the tool brings; a setting you name wins over it.
+
+# The address of your Atlassian site, as the browser shows it: https://<your-site>.atlassian.net
+host:
+
+confluence:
+  # The id of the page your pages hang under: the number after /pages/ in the address of that page in Confluence
+  root-page:
+  # The folder of the pages, from this file: a .md file is a page, a folder a page with children
+  pages:
+  # The file of the people a page mentions, a line per person: @First.Last, a tab, the account id of Atlassian
+  people:
+  # The status a page gets when its file names none
+  default-status: Draft
+  # The id Confluence has for the Jira of your site: the parameter serverId of a Jira macro, in the storage
+  # format of a page that shows an issue
+  jira-server:
+  # The key Confluence has for the macro of draw.io on your site: the attribute extension-key, in the storage
+  # format of a page that shows a drawing of draw.io
+  drawio-macro:
+  # Where a file a code fence names is found when it is not beside the page: a folder of folders, from this file.
+  # Leave it out when your pages mirror no file
+  # mirrored-files:
+
+adr:
+  # The folder of the architecture decision records, from this file: archie adr add writes a record there.
+  # Leave it out for docs/adr. Under the folder of the pages, the records are mirrored to Confluence with them
+  # records: docs/adr
+  # Your own template for a record, a file from this file; <number>, <title>, and <date> in it are filled in.
+  # Leave it out for adr-template.md.sample of the folder, which archie adr init writes, or else the tool's
+  # template:
+  # The statuses of a record on its way: written, in a pull request (archie adr review), merged
+  # (archie adr decide). Leave them out for these words
+  # draft: Draft
+  # in-review: In review
+  # decided: Decided
+
+# The talks, for archie slidev, which plays a deck with Slidev in Docker: the tool's own image, pulled
+# slidev:
+  # The folder of the decks, from this file: a .md file is a deck
+  # decks:
+  # Your own Dockerfile for Slidev, a file from this file, built and played in place of the tool's image
+  # dockerfile:
+  # The one port archie slidev up plays a deck on: one deck plays at a time
+  # port: 3333
+
+# The drawings, for archie diagrams, which draws a diagram written as text with Kroki in Docker
+# diagrams:
+  # The folder the diagrams are found in, from this file: a .puml file is PlantUML, a .mmd file Mermaid
+  # sources: docs/diagrams
+  # The folder the drawings are written to, to commit: an .svg per diagram, by the path and name of its source
+  # drawings: docs/generated/diagrams
+  # The port Kroki answers on, on this machine only: name another where this one is taken
+  # port: 4747
+  # The images of Kroki, each with its version: the one that draws PlantUML, and the one beside it for Mermaid
+  # image: yuzutech/kroki:0.36.0
+  # mermaid-image: yuzutech/kroki-mermaid:0.36.0
+
+jira:
+  # The key of the Jira project the issues belong to: the letters before the number of an issue
+  project:
+  # The folder of the issues, from this file: a .md file is an issue, a folder an issue with children
+  issues:
