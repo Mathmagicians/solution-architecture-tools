@@ -1,8 +1,8 @@
-# ADR004: Toolchain security and dependency management
+# ADR003: Toolchain security and dependency management
 
 | `[0]-[0]` | kept by `archie adr` |
 |---|---|
-| Status | Draft |
+| Status | In review |
 | Created | 2026-12-14, @themathmagician |
 | Approved by | Pending |
 

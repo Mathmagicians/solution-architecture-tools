@@ -462,8 +462,8 @@ archie help
 ## Tech Stack
 
 - Java 25 - the tool, and the runtime its download brings, cut by `jlink` to the modules the tool runs on
-- Gradle 9.7.1 (Groovy DSL) - wrapper committed, and every jar held to its SHA-256 in
-  `gradle/verification-metadata.xml`
+- Gradle 9.7.1 (Groovy DSL) - wrapper committed and held to the SHA-256 of its distribution, and every jar held
+  to its SHA-256 in `gradle/verification-metadata.xml`
 - Spotless 8.10.4 with google-java-format, AOSP style - the formatting of the Java sources
 - JUnit Jupiter - the unit tests, at the version Gradle brings for it
 - SnakeYAML 2.5 - reads `archie.yaml`
@@ -471,7 +471,7 @@ archie help
 - Kroki 0.36.0, `yuzutech/kroki` and `yuzutech/kroki-mermaid`, in Docker - draws PlantUML and Mermaid as SVG
 - hadolint 2.16.1, `hadolint/hadolint`, in Docker - holds the Dockerfile of the decks to its rules
 - An image is named by its tag and the digest of that tag, a jar by its version and its SHA-256:
-  [ADR004](docs/adr/adr004-toolchain-security-and-dependency-management.md)
+  [ADR003](docs/adr/adr003-toolchain-security-and-dependency-management.md)
 - GNU make - the entry point for humans and the pipeline
 - GitHub Actions, GitHub Releases, GitHub Packages - the pipeline, the downloads, and the tool as a dependency
 

@@ -17,7 +17,7 @@ GH := GH_PAGER= gh
 GITHUB_REPO = $(eval GITHUB_REPO := $(shell git remote -v 2>/dev/null | awk '/^origin.*\(fetch\)/ { print $$2 }' | sed -E 's|.*github.com[:/]||; s|\.git$$||'))$(GITHUB_REPO)
 
 .DEFAULT_GOAL := help
-.PHONY: help check build test gradle-verification format clean version next-version install uninstall git-tag gh-init gh-settings gh-main-protection gh-check gh-settings-check gh-main-protection-check gh-pages gh-pages-check
+.PHONY: help check build test gradle-verification gradle-wrapper format clean version next-version install uninstall git-tag gh-init gh-settings gh-main-protection gh-check gh-settings-check gh-main-protection-check gh-pages gh-pages-check
 .PHONY: download download-check gh-release-download jar gh-release-jar git-tag-local
 .PHONY: adr-check adr-decide adr-approve gh-release slides-lock docker-lint gh-pages-build gh-pages-publish
 
@@ -42,6 +42,15 @@ test:      ## unit tests
 gradle-verification:   ## write gradle/verification-metadata.xml, the SHA-256 of every jar the build resolves and of its metadata; after a change of a dependency, a plugin, or Gradle
 	@$(GRADLE) -q --write-verification-metadata sha256 build installDist runnableJar standaloneDistZip
 	@echo "gradle/verification-metadata.xml, $$(grep -c '<sha256 ' gradle/verification-metadata.xml) checksums"
+
+# Gradle, by its version and the SHA-256 Gradle publishes for that binary-only ZIP, and a bump changes both:
+# https://gradle.org/release-checksums/. Gradle's task writes them into the wrapper, which holds a download to it
+GRADLE_VERSION := 9.7.1
+GRADLE_SHA256 := acd53f1edaf02f1a8ff99879f8a34b302661a057d9b063ae9e35b552f804d20a
+
+gradle-wrapper:   ## write the Gradle wrapper for GRADLE_VERSION, held to GRADLE_SHA256; after a bump of the two
+	@$(GRADLE) -q wrapper --gradle-version $(GRADLE_VERSION) --gradle-distribution-sha256-sum $(GRADLE_SHA256)
+	@grep -E '^distribution(Url|Sha256Sum)=' gradle/wrapper/gradle-wrapper.properties
 
 format:    ## format the Java sources in place, without a build
 	@$(GRADLE) spotlessApply
