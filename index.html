@@ -24,7 +24,9 @@
   all with a unix style command line and a git based flow.
 
 </pre>
-<p><a href="https://github.com/Mathmagicians/solution-architecture-tools/releases/latest" style="display: inline-block; padding: 0.8rem 1.6rem; border-radius: 2rem; background: #2f7d4f; color: white; font-weight: 600; text-decoration: none">I want Archie ✨</a></p><ul>
+<p><button onclick="navigator.clipboard.writeText(document.getElementById(&quot;get&quot;).textContent); this.textContent = &quot;Copied: paste it in your repository ✨&quot;" style="padding: 0.8rem 1.6rem; border: none; border-radius: 2rem; background: #2f7d4f; color: white; font: inherit; font-weight: 600; cursor: pointer">I want Archie ✨</button></p>
+<pre id="get" style="white-space: pre-wrap; word-break: break-all; padding: 1rem; border: 1px solid #8884; border-radius: 0.5rem">curl -fsSLO https://github.com/Mathmagicians/solution-architecture-tools/releases/latest/download/archie.jar &amp;&amp; java -jar archie.jar wrapper &amp;&amp; rm archie.jar</pre>
+<p>Run it in your repository, with Java 25: it writes <code>archiew</code>, and <code>./archiew help</code> is Archie.</p><ul>
 <li><a href="archies-journey/">Archie's journey</a></li>
 <li><a href="user-guide/">archie, the user guide</a></li>
 </ul><p><a href="https://github.com/Mathmagicians/solution-architecture-tools">The source</a></p></body></html>
