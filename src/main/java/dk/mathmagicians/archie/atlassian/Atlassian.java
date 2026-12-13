@@ -7,13 +7,13 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/// What the commands of `archie atlassian` share: each renders its files, names the subcommands it
-/// does not do yet, and refuses the rest with its usage.
+/// What `archie confluence` and `archie jira` share: each renders its files, names the subcommands
+/// it does not do yet, and refuses the rest with its usage.
 final class Atlassian {
 
     private static final String RENDER = "render";
-    private static final String USAGE = "archie atlassian %s " + RENDER + " [--] <file>...";
-    private static final String SUBCOMMAND = "archie atlassian %s %s";
+    private static final String USAGE = "archie %s " + RENDER + " [--] <file>...";
+    private static final String SUBCOMMAND = "archie %s %s";
 
     private Atlassian() {}
 

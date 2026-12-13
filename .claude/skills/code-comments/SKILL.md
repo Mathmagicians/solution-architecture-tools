@@ -1,41 +1,41 @@
 ---
 name: code-comments
-description: What a comment in the code says and what it never carries. Use when writing or reviewing a comment in Java, Gradle, make, a workflow, a settings file, or a feature file's description, and when a review finds process, people, or fluff in one.
+description: Use when writing, editing, or reviewing code comments. Enforces concise, factual comments that explain non-obvious WHY — never restating the code, narrating project history/old bugs, or stating the obvious.
 ---
 
-# Code comments
+# Code Comments
 
-A comment states what the code does, or the fact the code cannot say: the reason for a value, the contract a
-caller relies on, the behaviour of the thing on the other side of a call. It reads as the team's, once, in the
-present tense, see `/voice`.
+Write a comment only when it adds information the code cannot convey itself.
 
-## What a comment never carries
+## Write a comment when
 
-- **Process.** No release, phase, gate, issue number, date, sign-off, decision, or plan. No "for now", "until",
-  "yet", "later", "currently", "temporary", "workaround", no `TODO`. The plan in `docs/releases/` and the ADRs in
-  `docs/adr.md` hold the process; a comment names what is, not how it got there or what comes next.
-- **People.** No me, you, we, the human, Claude, an agent, the pair, a name. Who wrote or owns a line lives in
-  `.claude/` and `CLAUDE.md`, nowhere else.
-- **Fluff.** No "simple", "just", "easy", "nice", "clean", "robust", "proper", "obvious", "note that",
-  "of course", "important", no exclamation marks, no smileys. An adjective stays when it carries information:
-  `idempotent`, `unchecked`, `bounded`, `package-private`.
-- **A restated rule.** The README holds the rules and `archie.yaml` holds the values; a comment names the
-  rule or the value it applies, it does not repeat it.
+- The WHY is non-obvious: a hidden constraint, a subtle invariant, a
+  deliberate trade-off, behaviour that would surprise a careful reader.
+- An external contract demands it: an upstream API quirk, a protocol rule,
+  a spec the code must honour.
 
-## What a comment carries, per file
+## Never write a comment that
 
-- Java: a `///` doc comment on a type says what it is and what it owns; on a member, what it does and answers,
-  the exception it throws. A `//` inside a method says why a line is the way it is, where the code cannot.
-- Gradle: a `//` above a task or a dependency says what it is for; a hard-coded version carries the reason and
-  the date, the one dated comment, the README's rule.
-- make: a `##` comment on every target, the text of `make help`; a `##@` line per section; a `#` above a
-  variable says what it holds and where its value comes from.
-- workflows: a `#` above a job or a step says what it does and what it needs.
-- settings: a `#` above every setting of `archie.yaml` says what it is and where its value is found.
-- A feature file's description says what the capability is, in domain language.
+- Restates the code (`// increment counter` over `counter++`).
+- Narrates history: old bugs, regressions, "this used to…", "previously…",
+  "fixed the case where…". History belongs in the commit message / PR.
+- References the current task, ticket, author, or diff ("added for X flow",
+  "see #123", "per Y's request").
+- Labels code hack/workaround/temporary without a concrete, checkable
+  removal condition.
+- Explains what is obvious to anyone fluent in the language/framework.
+- Carries a date, a sign-off or a decision ("the user decided", "awaiting
+  the user's decision", "measured on 2026-09-18"), in source and in the
+  headers a generator writes. Decisions and dates belong in `docs/releases`.
 
-## The check
+## Style
 
-A review of a comment greps for the words above. A comment that explains what the code plainly does is removed.
-A comment that carries process moves to the plan; one that carries a person is removed. The `review-standard` skill runs
-this check on every comment a change adds or touches.
+- One line where one line suffices — no multi-paragraph blocks.
+- Present tense, factual: state what is true now, not what changed.
+- Describe the code as it stands; a reader with zero history must follow it.
+
+## Self-test before keeping a comment
+
+Ask: *would this still read correctly to someone who never saw the old
+code, the bug, or the PR?* If not — rewrite it as a present-tense fact,
+or delete it.

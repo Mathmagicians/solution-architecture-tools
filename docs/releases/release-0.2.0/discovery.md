@@ -37,7 +37,7 @@ approving review, and a `CODEOWNERS` file names who approves `docs/adr`.
 
 ### Rule: The tool runs in a pipeline without a file of tokens
 
-- a job with the account and its tokens as variables of the environment, `archie atlassian confluence push`:
+- a job with the account and its tokens as variables of the environment, `archie confluence push`:
   the pages are mirrored, and the job's log holds no token
 - a page a colleague edited in Confluence: the job ends red and names the page
 

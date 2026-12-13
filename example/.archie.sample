@@ -5,6 +5,12 @@
 # user of GitHub
 ADR_APPROVER=
 
+# A section of archie.yaml, on or off on this machine alone, whatever the repository says: true or false, a line
+# per section, CONFLUENCE_ENABLED, JIRA_ENABLED, SLIDEV_ENABLED, DIAGRAMS_ENABLED, BRIEF_ENABLED. In ~/.archie it
+# holds for every repository of the machine. archie init <section> --off --local writes the line here, and
+# --global there
+# JIRA_ENABLED=false
+
 # The account, an e-mail address
 CONFLUENCE_USER=
 # An API token with scopes of the account, for Confluence. Its scopes: read:page:confluence, write:page:confluence,

@@ -4,8 +4,11 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -17,6 +20,13 @@ import java.util.function.UnaryOperator;
 public final class Account {
 
     static final String FILE = ".archie";
+
+    private static final String ENVIRONMENT = "the environment";
+
+    static final String OF_THE_HOME_FOLDER = "~/" + FILE;
+
+    /// the file is its owner's, to read and to write
+    static final String OWNERS = "rw-------";
 
     private final Path folder;
     private final Path home;
@@ -74,19 +84,95 @@ public final class Account {
         }
     }
 
+    private record Found(String value, String place) {}
+
     /// The value of a name, or the other value where no place gives it one.
     public String valueOr(String name, String other) {
+        Found found = found(name);
+        return found != null ? found.value() : other;
+    }
+
+    /// null where no place gives the name a value.
+    public String placeOf(String name) {
+        Found found = found(name);
+        return found != null ? found.place() : null;
+    }
+
+    private Found found(String name) {
         String variable = environment.apply(name);
         if (variable != null && !variable.isBlank()) {
-            return variable.strip();
+            return new Found(variable.strip(), ENVIRONMENT);
         }
-        for (Path file : List.of(folder.resolve(FILE), home.resolve(FILE))) {
-            String value = in(file, name);
-            if (value != null) {
-                return value;
+        String ofTheFolder = in(folder.resolve(FILE), name);
+        if (ofTheFolder != null) {
+            return new Found(ofTheFolder, FILE);
+        }
+        String ofTheHomeFolder = in(home.resolve(FILE), name);
+        return ofTheHomeFolder != null ? new Found(ofTheHomeFolder, OF_THE_HOME_FOLDER) : null;
+    }
+
+    private Path file(boolean ofTheHomeFolder) {
+        return (ofTheHomeFolder ? home : folder).resolve(FILE);
+    }
+
+    /// Answers whether the file changed. A file that is not there is written for its owner only.
+    boolean put(boolean ofTheHomeFolder, String name, String value) {
+        Path file = file(ofTheHomeFolder);
+        String line = name + "=" + value;
+        try {
+            if (!Files.isRegularFile(file)) {
+                Files.createDirectories(file.toAbsolutePath().getParent());
+                Files.writeString(file, line + "\n", StandardOpenOption.CREATE_NEW);
+                if (Files.getFileAttributeView(file, PosixFileAttributeView.class) != null) {
+                    Files.setPosixFilePermissions(file, PosixFilePermissions.fromString(OWNERS));
+                }
+                return true;
             }
+            if (value.equals(in(file, name))) {
+                return false;
+            }
+            List<String> lines = new ArrayList<>(Files.readAllLines(file));
+            int at = 0;
+            while (at < lines.size() && !names(lines.get(at), name)) {
+                at++;
+            }
+            if (at < lines.size()) {
+                lines.set(at, line);
+            } else {
+                lines.add(line);
+            }
+            Files.writeString(file, String.join("\n", lines) + "\n");
+            return true;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
-        return other;
+    }
+
+    /// Answers whether the line was there. A file left without a line is deleted.
+    boolean forget(boolean ofTheHomeFolder, String name) {
+        Path file = file(ofTheHomeFolder);
+        if (in(file, name) == null) {
+            return false;
+        }
+        try {
+            List<String> kept =
+                    Files.readAllLines(file).stream().filter(line -> !names(line, name)).toList();
+            if (kept.stream().allMatch(String::isBlank)) {
+                Files.delete(file);
+            } else {
+                Files.writeString(file, String.join("\n", kept) + "\n");
+            }
+            return true;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static boolean names(String line, String name) {
+        int equals = line.indexOf('=');
+        return !line.startsWith("#")
+                && equals > 0
+                && line.substring(0, equals).strip().equals(name);
     }
 
     private String in(Path file, String name) {
@@ -99,11 +185,8 @@ public final class Account {
         }
         try {
             for (String line : Files.readAllLines(file)) {
-                int equals = line.indexOf('=');
-                if (!line.startsWith("#")
-                        && equals > 0
-                        && line.substring(0, equals).strip().equals(name)) {
-                    String value = line.substring(equals + 1).strip();
+                if (names(line, name)) {
+                    String value = line.substring(line.indexOf('=') + 1).strip();
                     return value.isEmpty() ? null : value;
                 }
             }

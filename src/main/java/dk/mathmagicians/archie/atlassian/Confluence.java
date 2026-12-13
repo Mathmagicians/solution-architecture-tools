@@ -8,11 +8,32 @@ import java.io.PrintStream;
 import java.nio.file.Path;
 import java.util.List;
 
-/// The commands of `archie atlassian confluence`.
+/// The commands of `archie confluence`.
 public final class Confluence {
 
     public static final String COMMAND = "confluence";
-    public static final String USAGE = Atlassian.usage(COMMAND);
+
+    public static final String HELP =
+            """
+            Mirror the pages of Confluence.
+
+            USAGE
+              archie confluence <subcommand> [flags] [--] [<file>...]
+
+            SUBCOMMANDS
+              render:   A page as Confluence gets it, nothing sent
+              status:   What a push changes, a line per page, nothing written
+              diff:     What a push changes in a page, as git shows a difference
+              pull:     Each page edited in Confluence, into its file
+              push:     The pages as the files; --force writes over an edit in Confluence
+
+            FLAGS
+              -h, --help   Show help for a command
+
+            EXAMPLES
+              $ archie confluence render -- adr/0001-we-mirror.md
+              $ archie confluence status
+            """;
 
     private static final String STATUS = "status";
     private static final String PUSH = "push";
@@ -22,15 +43,17 @@ public final class Confluence {
     private static final List<String> SYNC = List.of(STATUS, DIFF, PULL, PUSH);
     private static final List<String> NOT_YET = List.of();
     private static final String SYNC_USAGE =
-            "archie atlassian confluence status|diff|pull [--] [<file>]\n"
-                    + "       archie atlassian confluence push [--force] [--] [<file>]";
+            "archie confluence status|diff|pull [--] [<file>]\n"
+                    + "       archie confluence push [--force] [--] [<file>]";
     private static final String EDITED =
             "nothing is pushed: edited in Confluence since the last push\n  %s\n"
                     + "pull brings an edit into its file, and push --force writes over it";
     private static final String DRAWIO_MACRO = "confluence.drawio-macro";
 
-    private static final String HOST = "host";
+    public static final String HOST = "host";
+
     private static final String ROOT_PAGE = "confluence.root-page";
+    private static final String ANSWERS = "Confluence answers at %s: the pages hang under %s";
     private static final String DEFAULT_STATUS = "confluence.default-status";
 
     /// the account and its token, and the cloud id of the site, as `.archie` or the environment
@@ -55,8 +78,9 @@ public final class Confluence {
     private Confluence() {}
 
     /// Runs the command the arguments name, in the folder of `archie.yaml`.
-    public static void run(Path folder, PrintStream out, String... args) {
+    public static void run(Path folder, Account account, PrintStream out, String... args) {
         if (args.length >= 1 && SYNC.contains(args[0])) {
+            Settings.of(folder, account).needs(COMMAND);
             boolean force = false;
             Path only = null;
             boolean files = false;
@@ -71,7 +95,7 @@ public final class Confluence {
                     throw Refused.usage(SYNC_USAGE);
                 }
             }
-            Site site = site(folder);
+            Site site = site(folder, account);
             if (args[0].equals(STATUS)) {
                 plan(folder, site, out, null, false).print(only);
                 return;
@@ -117,6 +141,19 @@ public final class Confluence {
         Atlassian.run(COMMAND, NOT_YET, folder, out, args, () -> storage(folder)::render);
     }
 
+    public static void check(Path folder, Account account, PrintStream out) {
+        Settings settings = Settings.of(folder);
+        // read before the account, so a site that is not named asks for no token
+        String host = settings.value(HOST);
+        String rootPage = settings.value(ROOT_PAGE);
+        check(site(folder, account), host, rootPage, out);
+    }
+
+    static void check(Site site, String host, String rootPage, PrintStream out) {
+        String title = Site.text(site.get(Plan.PAGE.formatted(rootPage)).path("title"));
+        out.println(ANSWERS.formatted(host, title));
+    }
+
     private static Plan plan(Path folder, Site site, PrintStream out, Push push, boolean force) {
         Settings settings = Settings.of(folder);
         return new Plan(
@@ -131,8 +168,7 @@ public final class Confluence {
     }
 
     /// The site of the settings, asked with the account of `.archie` or of the environment.
-    private static Site site(Path folder) {
-        Account account = Account.of(folder);
+    private static Site site(Path folder, Account account) {
         String user = account.valueOr(USER, null);
         String token = account.valueOr(TOKEN, null);
         if (user == null || token == null) {

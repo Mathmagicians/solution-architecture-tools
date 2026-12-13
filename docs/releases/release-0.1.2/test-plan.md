@@ -1,8 +1,8 @@
-# Test plan, release 0.1.0
+# Test plan, release 0.1.2
 
-How each rule of [the catalog](release-0.1.0.md) is proven. A rule is proven once, at the lowest level that can
+How each rule of [the catalog](release-0.1.2.md) is proven. A rule is proven once, at the lowest level that can
 prove it, and its test is red before its code is written. The rules and their examples are in
-[the maps](discovery.md) and, for what is built, in [the archive](../archived/release-0.1.0/release-0.1.0.md);
+[the maps](discovery.md) and, for what is built, in [the archive](../archived/release-0.1.2/release-0.1.2.md);
 a row here names a rule by its title. No row here is played yet.
 
 ## The levels
@@ -48,10 +48,11 @@ The command line, `init`, the settings, the account, and the example are proven 
 | Nothing of a company is in the tool | no host but the placeholder, no account id but a mock one, in any file git tracks | lint | a check over the tracked files: a host of Atlassian that is not the example's, and an account id `people.tsv` of the example does not hold, fail the build |
 | | no name of a person, a client, or a system | by hand | the review of the carve out, themathmagician's |
 | The settings are linted, and a command comes back red when one fails | a command that reads the settings, with a finding: the findings, nothing else, and red | unit | a test per command that reads the settings |
+| A section that needs something outside the tool is off until it is turned on | `archie brief` gives a brief, and `archie check` a line per section that is on | by hand | played once, with `claude`, Docker, and a site |
 | The README says how to set the tool up and how a page is written | each snippet of the README is a page of the example | lint | a check: each fenced snippet of a convention is found in the file of `example/` it names |
 | | each command the README names is a command of the tool | lint | a check over the README's fences against the commands the tool registers |
 
-## archie atlassian, what the scripts do today
+## archie confluence and jira, what the scripts do today
 
 | Rule | Example | Level | Proven by |
 |---|---|---|---|
@@ -76,6 +77,8 @@ The command line, `init`, the settings, the account, and the example are proven 
 | | storage format to Markdown, each convention | unit | a page of the example, rendered and read back, is the file it started as |
 | A diff shows what a push changes | the Markdown of Confluence beside the file, as git shows a difference | component | a scenario, on what is printed |
 | A push of Jira creates and updates the issues | an issue no file names is created under the issue of its folder, and its file gets `jira-key`; an issue whose file changed is updated | component | a scenario each, on the requests the stand-in received and on the file |
+| What the Confluence script does beside the sync is a command each | `show`, `markdown`, `attachments`, and `moved`: what each prints, and nothing written | component | a scenario per command, on what is printed; the stand-in counts no write |
+| | each command gives what the script's option gives, on a page of the site | parity | the parity target, on the two outputs |
 | Each of them | Atlassian answers 401, 403, 404, 429, or not at all: the command says what was refused, prints no token, and ends red | component | a scenario per answer |
 | | the first sync on the site after the cut | by hand | themathmagician: `status`, then `push`, in `docs/atlassian`, and the pages read in Confluence |
 
@@ -116,7 +119,7 @@ The command line, `init`, the settings, the account, and the example are proven 
    holds nothing of a company.
 7. A feature that writes to the test site leaves its pages and issues there, under a root page and a project
    of the run, and the next run starts from what is there, as drawn; or each run removes what it wrote?
-2. The stand-in for Atlassian is question 2 of the map `archie atlassian, what the scripts do today`.
+2. The stand-in for Atlassian is question 2 of the map `archie confluence and jira, what the scripts do today`.
 3. The golden files are written by the script from the example of invented pages, as drawn. A convention the
    example misses stays unproven until the parity target finds it: is every page of `docs/atlassian/confluence`
    rendered once more into a folder that is never committed, to list the conventions the example must carry?

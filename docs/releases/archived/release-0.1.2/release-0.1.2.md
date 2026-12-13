@@ -1,0 +1,111 @@
+# Release 0.1.2, what is built
+
+| **Version** | **Date** | **Updated** | **Branch** |
+|---|---|---|---|
+| 0.1.2 | 2026-12-13 | 2026-12-13 | `archie-brings-gitstyle-to-atlassian`, not merged |
+
+What of release 0.1.2 is built, a line each. No command of `archie confluence` or `archie jira` is played against a site yet, and
+the classes of the sync have no test: the proof, and the features that are not built, are in the plan of 0.1.2,
+with [the releases that follow](../../).
+
+A feature is told by where it lives: the class, its test, and the files beside them.
+
+| Feature | The code | Its proof |
+|---|---|---|
+| `archie confluence status`: what a push changes, a line per page with git's letters, `A`, `M`, `R`, `T`, `U`, `+`; a page that is the same has no line, and a page no file names is left alone | `atlassian/Confluence`, `Plan`, `Pages` | no test, not played |
+| `confluence diff`: a page of Confluence as Markdown beside its file, as git shows a difference | `atlassian/Pull`, `FromStorage` | no test, not played |
+| `confluence pull`: each page edited in Confluence in its file as Markdown, `<`, and a person it mentions in the file of the people | `atlassian/Pull`, `FromStorage` | no test, not played |
+| `confluence push`: creates, updates, moves, sets the status, attaches the pictures, and removes nothing; all or nothing, refused while a page is `U`, and `--force` writes over it | `atlassian/Push`, `Plan` | no test, not played |
+| `status`, `diff`, `pull`, and `push` of one page, `[--] <file>` | `atlassian/Confluence` | no test, not played |
+| `archie jira status` and `push`: `A` and `M`, an issue created under the issue of its folder | `atlassian/Jira`, `Issues` | no test, not played |
+| An issue by its key: `show`, `list`, `types`, `move`, `retype`, `append`, `replace` | `atlassian/Issues` | no test, not played |
+| The site over HTTP: the account, the cloud id, JSON read by Jackson, and a refusal that says where the scopes of a token are listed | `atlassian/Site` | no test, not played |
+| `archie lint`: every finding of `archie.yaml` in one run, a line each | `Lint` | `LintTest` |
+| `archie diagrams`: `generate`, `up`, `check`, `down`; a `.puml` and a `.mmd` of `docs/diagrams` as an SVG under `docs/generated/diagrams`, drawn by Kroki in Docker | `Diagrams`, `docs/diagrams` | played on the two diagrams of the repository; no test |
+| A slide shows a drawing, `/diagrams/<name>.svg` | `Slidev`, `docs/slides/archies-journey.md` | played, and the slide read as a picture |
+| One deck plays at a time, on the port of `slidev.port`; `up` without a deck plays the one changed last; an edit of a deck's file leaves the deck that plays whole | `Slidev` | `SlidevTest`, and played |
+| `archie up`, `check`, `down`: the deck and Kroki at once, for the sections that are on | `Archie` | `ArchieTest`; played before the sections |
+| A section that needs something outside the tool is off until `enabled: true` turns it on: `confluence`, `jira`, `slidev`, `diagrams`, `brief`. A command of a section that is off is red, and names `archie init <section>`; `render` works | `Settings`, `defaults.yaml`, the template `archie.yaml` | `SettingsTest`, `ArchieTest`, `LintTest` |
+| A line of the person, `<SECTION>_ENABLED`, in the environment, `.archie`, or `~/.archie`, turns a section on or off on that machine and wins over `archie.yaml`; a refusal, `archie init`, and `archie check` name the line and its place | `Settings`, `Account`, `example/.archie.sample` | `SettingsTest`, `AccountTest`, `ArchieTest`, `InitTest`; not played |
+| `archie init [<section>...] [--all] [--off]` and `--reset`: the settings, a section on or off by its one line, the skill of the briefs and the template of the records where they are missing, a line for a program or a `host` that is not found; a second run changes nothing. At a terminal it asks for the name of an approval only while no place gives it, and `--reset` takes the name out of `.archie` | `Init`, `Account` | `InitTest`; the question at a terminal not played |
+| `archie init <section>... [--off] --local` and `--global` write the line of the person, `<SECTION>_ENABLED`, into `.archie` of the folder and into `~/.archie`, and `archie.yaml` stays; `--all` takes every section, and `--reset` takes the lines out again. One of the two, with a section, `--all`, or `--reset`; `adr` is refused | `Init`, `Account` | `InitTest`, `AccountTest`; not played |
+| `archie man` prints the manual, the README of the build, which the jar brings | `Archie`, `build.gradle` | `ArchieTest`; not played on a jar |
+| A record says who and when: the rows `Created` and `Updated`, each with the day and the author, beside `Status` and `Approved by`; a record written before keeps its row `Date`, and `archie adr list` reads either | `Adr`, `adr-template.md` | `AdrTest` |
+| A record has a changelog under its header, `## Changelog`, a line per decision and per update, the oldest first; a line that is written stays as it is. `archie adr decide` adds `- <day>, <approver>: decided` | `Adr` | `AdrTest` |
+| `archie adr update <number> [<summary>...]`: a record that is Decided goes back to In review, `Approved by` to Pending, and the changelog gets `- <day>, <author>: updated since <commit>[, <summary>]. archie adr diff <commit> -- <number>`; the commit is the newest of git's history in which the record says Decided. A record that is not decided yet gets the row `Updated` | `Adr`, `Archie` | `AdrTest` on a git of the test; git not played |
+| `archie adr update <number> --ai-summary`: the summary is what `claude` answers to the diff, asked as a brief is, with a prompt of its own: `adr.ai-prompt`, else the skill of the folder, which `archie init adr` writes, else the jar. It needs the section `brief` on | `Adr`, `Init`, `.claude/skills/archie-adr-summary/SKILL.md`, which `build.gradle` puts in the jar | `AdrTest` on a program of the test; `claude` not played |
+| `archie adr diff [<commit> [<commit>]] [--] [<number>...]`: a record on disk against its last decision, against a commit, or between two, as `git diff <commit> -- <path>` with the number where the path stands; without a number, every record that has a decision | `Adr`, `Archie` | `AdrTest` on a git of the test; git not played |
+| What `archie adr` keeps in a record carries its label, the glasses of the logo: `[0]-[0]` in the head of the table, and under the changelog | `Adr`, `adr-template.md` | `AdrTest` |
+| `archie check`: of each section that is on, whether what it needs answers; one that does not is a line, and the others are still checked | `Archie`, `atlassian/Confluence`, `atlassian/Jira`, `Brief` | `ArchieTest`, `CheckTest` on a site of the test; no site and no `claude` played |
+| An image is named by its tag and the digest of that tag, `<tag>@sha256:<digest>`: the base of the decks' Dockerfile, the two images of Kroki the tool pulls, and an image a make target runs. `make docker-lint` holds the Dockerfile to hadolint, red on a warning, and the pipeline runs it. [ADR004](../../../adr/adr004-toolchain-security-and-dependency-management.md) | `docs/slides/Dockerfile`, `defaults.yaml`, `Makefile`, `cicd.yaml` | `SettingsTest`, `make docker-lint` |
+| `archie check` opens with the line of `adr`, which is always on: `adr: on, git answers: <the version git says>`. Where none of their sections is on, `check`, `up`, and `down` name the sections that are off, and the `archie init` that turns one on | `Archie`, `Adr` | `ArchieTest`, `AdrTest` |
+| `archie brief [-s <size>] [-d <detail>] <what is briefed>`: asks `claude -p --append-system-prompt <prompt>`, the prompt from `brief.ai-prompt`, else the skill of the folder, else the jar | `Brief`, `.claude/skills/archie-brief/SKILL.md`, which `build.gradle` puts in the jar | `BriefTest` on a program of the test; `claude` not played |
+| `archie wrapper` and `./archiew`: the tool in a repository without an install, the jar of the version it names, its SHA-256 checked on every run | `Wrapper`, `archiew` beside the classes | played on a jar of the machine; no download from a release |
+| `archiew.bat`, the twin of `archiew` for `cmd` and PowerShell, on `curl` and `certutil`; `archie wrapper` writes it as a third file | `Wrapper`, `archiew.bat` beside the classes | `WrapperTest`: it is written, its lines end as cmd reads them, and it shares the script's texts; not run on a Windows |
+| The jar on a release, `archie-<version>.jar` and `archie.jar` | `build.gradle`, `make jar`, `gh-release-jar`, `.github/workflows/cicd.yaml` | `make jar`; no release carries one yet |
+| The page on GitHub Pages hands out the line that gets archie, with the version of the release it is built on; a commit that is no release is refused | `make gh-pages-build` | the refusal, played; not published |
+| A release is one build: tagged on the runner, built and checked at its version, and that build is the jar, the download, and the tool that publishes the site | the job `release` of `.github/workflows/cicd.yaml`, `make git-tag-local` | not run: the first merge plays it |
+
+## Decided while it was built
+
+2026-12-12 and 2026-12-13, each the answer to a question of a map.
+
+- The sync speaks git's letters from its first release, and a page no file names has no line.
+- One page edited in Confluence refuses the whole push, and a push removes nothing.
+- The state in Atlassian keeps the names the scripts gave it, `comms-sync-hash`, `comms-sync-version`, and
+  `sync-hash`, so a page the script wrote is the same to the tool.
+- The account and its tokens keep their names: `CONFLUENCE_USER`, `CONFLUENCE_API_TOKEN`, `JIRA_USER`,
+  `JIRA_API_TOKEN`.
+- The key of the Jira project is the setting `jira.project`; the id of the Jira server and the key of the draw.io
+  macro are settings too.
+- The statuses of a page and their colours, and the version message of a page, are in the tool.
+- What the scripts do for an issue beside the sync is a command each; the pull and the diff of Jira are not built.
+- JSON is read by Jackson, and the tool has no reader of its own.
+- `data-contracts-poc` takes the tool by `archiew`, the jar of a release.
+- The company's `people.tsv` stays in `data-contracts-poc`, named by `archie.yaml`; the tool has one of mock
+  people.
+- A drawing is PlantUML or Mermaid, drawn as an SVG by Kroki. The tool generates no draw.io file and converts no
+  drawing into another language.
+- What is generated to keep is committed under `docs/generated`, a folder per kind; what is generated on the way
+  stays under `build`.
+- The download with a Java of its own is built for Linux; every other machine takes the jar.
+- A section that needs something outside the tool is off as the tool comes, and `adr`, which needs nothing, has
+  no line that turns it off. `--off` without a section is refused, and `--reset` is `--all --off` with the name
+  of an approval forgotten: the line out of `.archie` of the folder, never out of `~/.archie`.
+- `archie init adr` writes the template of the records, in place of `archie adr init`.
+- `archie init` starts no program, calls no site, and reads no token; whether what a section needs answers is
+  `archie check`. Of `.archie` it reads the name of an approval and the lines `<SECTION>_ENABLED`.
+- Of a person's own file only the line `enabled` of a section overrides `archie.yaml`, on and off; every other
+  setting is the repository's. A usage refusal ends 1, and 2 stays for a command or a flag the tool does not
+  know.
+- The tool writes the line of a person too: `--local` and `--global`, named as `git config` names the
+  repository and the home folder. A reset with one of them takes the lines `<SECTION>_ENABLED` out of that
+  file and leaves the name of an approval.
+- The manual has one home, the README: `archie man` prints the one the jar was built with, and `archie help
+  <command>` stays the short form.
+- A record is a file, and its author changes it in the tool they write in. `archie adr edit <number>
+  --approver <name>` writes who approved it.
+- A decision that changes is decided again: `archie adr update` sends it back to In review and clears who
+  approved, and the approval of the pull request stamps it. The changelog keeps who decided before.
+- The commit a change is measured against is the one on `main` where the record last said Decided, found in
+  git's history: this repository merges by squash, so a commit of a branch never reaches `main`. `update`
+  writes that commit into its line, the first moment it is needed.
+- `archie adr diff` reads as `git diff` does, the commits first and the records after `--`.
+- What changed is said by the command that shows it, and by a summary where the author gives one, in their
+  words or from `claude`.
+- The wrapper has a twin for Windows, `archiew.bat`, as `gradlew` has `gradlew.bat`: `cmd` and PowerShell
+  need no shell of git.
+- The pages and the issues are two commands, `archie confluence` and `archie jira`, as their sections of
+  `archie.yaml` are named. `archie atlassian`, which 0.1.1 released, is no command.
+- The prompt of a brief has one home, the skill of this repository, and the setting that names another is
+  `brief.ai-prompt`. A brief is `s` and `2` where nothing says otherwise, and ends with its size and its detail.
+- `archie brief` appends the prompt to what `claude` brings, so a brief is written in the folder, with what the
+  folder gives a session. The tool reads and passes no token and no login.
+
+## Not played
+
+- a command of `archie confluence` or `archie jira` against a site: the first is `status`, from `data-contracts-poc`, beside its
+  scripts
+- a page of Confluence read back into Markdown, held against the file it started as
+- a download of the jar from a release, and the line the page hands out
+- `archie brief` with `claude`, and `archie check` with a site, with Docker, and with `claude`

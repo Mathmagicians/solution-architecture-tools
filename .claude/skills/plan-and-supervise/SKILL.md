@@ -1,6 +1,6 @@
 ---
 name: plan-and-supervise
-description: Use when writing or updating a release plan in docs/releases, when asked to "assess and plan the work left", when a feature enters a release's catalog or moves between the phases Discovery, Formulation, Automation, and Verification, when a decision is settled with themathmagician round by round, or when supervising subagents that implement a release's tasks. Holds the spec-driven method, where plans live, how the plan stays current, how decisions and sign-offs run in chat, and how a subagent is briefed and checked.
+description: Use when writing or updating a release plan in docs/releases, when asked to "assess and plan the work left", when a feature enters a release's catalog or moves between the phases Discovery, Formulation, Automation, and Verification, when a decision is settled with themathmagician round by round, when an architecture brief of a feature is asked for or refined, or when supervising subagents that implement a release's tasks. Holds the spec-driven method, where plans live, how the plan stays current, how decisions and sign-offs run in chat, and how a subagent is briefed and checked. The archie-brief skill holds what a brief says.
 ---
 
 # Plan and Supervise
@@ -75,7 +75,7 @@ groups the features it releases, as many as themathmagician decides. Each phase 
 
 ## Naming and placement
 
-- A feature, a rule, a task, and a brief are named by what they are: "archie atlassian, the push and pull workflow",
+- A feature, a rule, a task, and a brief are named by what they are: "archie confluence and jira, the push and pull workflow",
   "The tokens, read from `.archie`". The release version is the one number in a name.
 - Work goes where themathmagician puts it, in their words: a feature, its release, and its version come from them. A
   split, a new release, or a new feature is theirs to name; a question in a map is the place to raise one.
@@ -106,6 +106,11 @@ What a plan file reads like, and how it stays true to the code, is the `document
 
 The test layers and their rules are the README's, Testing: unit tests, BDD with Cucumber, load. A task names the
 scenario or test that proves it, and a new class comes with its `<Class>Test`.
+
+## Architecture brief, presented for sign-off before anything with a design choice is built
+
+What a brief holds, in which order, and for which areas is the `archie-brief` skill's, at a size and a detail. The yes on a
+brief is the go; the rule in the map follows it, then the red test, then the code.
 
 ## Subagent brief, posted for approval before any agent starts
 
@@ -162,14 +167,15 @@ one round at a time; the plan and the file follow the sign-off.
 
 - **One item per round.** One decision per message; a decision the answer raises goes into the next round.
 - **Re-present the full change every round**, as themathmagician will read it in the file: a change to a file as the
-  block it becomes, a decision as `a) … b) …` with one line of pro and con each, the drafted choice marked "as
-  drawn". A mid-round correction is applied to the block and the whole block shown again.
+  block it becomes, a decision as `a) … b) …`, each weighed by the measures of the archie-brief skill, the drafted
+  choice marked "as drawn". A mid-round correction is applied to the block and the whole block shown again.
 - **"I don't understand" asks for facts**: where the item comes from, why it matters, a concrete example, and a
   suggested solution. A comparison request gets the comparison, without steering. A decision themathmagician may
   have taken in another session or document is checked there first.
 - **"Gibberish" falls back to the code.** The next answer quotes the class, the property, or the make target with
   `file:line`, names things by their names in the code, and drops paraphrase and metaphor. A briefing for a decision
-  states the problem, the options, the effort, and the blast radius, in that order and compactly.
+  states the problem, the options weighed by the measures of the archie-brief skill, and what it blocks, in that
+  order and compactly. What a change costs and when it is done are no part of it.
 - **Sign-off semantics.** A briefing ends with the status in three labelled lists: **Running** (agents at work),
   **Next** (signed, waiting its turn), **Needs your decision** (briefed, unsigned). "y" signs the last presented
   block; "prepare", "go on", "continue" bring the next draft. After the yes: the plan, then the file, then a sweep of
@@ -190,8 +196,13 @@ back, not dropped. "Mine, next" is one line, when it is said at all.
 
 - Each item is one line that stands on its own: the task or the question in bold, then the context a reader
   needs who has read nothing else, the command, the file, the consequence of leaving it.
+- An item never points at the text around it: no "the run above", "as before", "the same with", and no number
+  of another item in place of what that item says. A command is written out whole, ready to run.
 - A number stays with its item for the session: an item that is done or answered leaves the list, and the others
   keep their numbers. A new item takes the next number, never a freed one.
 - "M3 done" or "4: yes" from themathmagician is the ack. Claude checks what an ack claims where it can, a file
   that is there, a run that is green, and says what it found.
 - An item is listed until it is acked, answered, or withdrawn with a reason.
+- The tasks stand in the order they are done: the first is what is needed next, and a task never stands before
+  one it depends on. What belongs in a commit, a file to generate, a run that the merge follows, stands before
+  the commit and the merge, so no task is done twice.

@@ -5,7 +5,6 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -14,7 +13,6 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -26,38 +24,83 @@ final class Adr {
 
     static final String HELP =
             """
-            Keep the architecture decision records, a file per decision, in docs/adr, or in the
-            folder the setting adr.records of archie.yaml names.
+            Architecture decision records (ADRs): one Markdown file per decision, in docs/adr.
+            Archie numbers them, tracks their status, and keeps their changelog. The deciding is
+            yours.
+
+            A record has a status, written in the file itself:
+
+              Draft  ->  In review  ->  Decided  ->  In review  ->  Decided
+              add        review         decide       update         decide
 
             USAGE
-              archie adr <subcommand> [flags] [--] [<title>...]
+              archie adr list                                   show all records
+              archie adr add <title>...                         create a record
+              archie adr review [<number>...]                   Draft -> In review
+              archie adr decide [<number>...]                   -> Decided, approved by you
+              archie adr update <number> [<summary>...]         a decided record changed
+              archie adr diff [<commit> [<commit>]] [--] [<number>...]   show what changed
 
-            SUBCOMMANDS
-              init:             Write the template into the folder, adr-template.md.sample, to change as your own
-              list:             The records, a line each, tab separated: number, status, date, title
-              add <title>...:   A new record from the template, with the number after the last one
-              edit <number>:    Open a record in your editor, VISUAL or EDITOR; with --approver, write who
-                                approved it into the record, no editor opened
-              review [<number>...]:   A record that is Draft becomes In review: what the pipeline of a
-                                pull request runs
-              decide [<number>...]:   A record that is Draft or In review becomes Decided, approved by
-                                you: what the pipeline of a merge to main runs
+            COMMANDS
+              list     One line per record: number, status, date, title, tab separated.
 
-            Without a number, review and decide take every record. Each prints the file of a record
-            it changed.
+              add      Creates a record from the template, with the status Draft. You give the
+                       title, Archie picks the next free number and signs it with your name:
+                         archie adr add API blueprint   ->   docs/adr/adr003-api-blueprint.md
+
+              review   Changes the status from Draft to In review. Run it and commit before you
+                       open a pull request: the pipeline fails on a record that is still Draft.
+
+              decide   Changes the status to Decided, writes your name into "Approved by", and
+                       adds a line to the changelog. In a pull request the pipeline does this
+                       when someone approves.
+
+              update   Run it after you changed a decided record in your editor. The record
+                       goes back to In review, "Approved by" to Pending, and the changelog gets
+                       a line: the day, your name, your summary, and the command that shows
+                       the change. The next approval decides it again.
+
+              diff     Shows what changed in a record since it was last decided. It reads as
+                       git diff does: commits first, records after --.
+                         archie adr diff 2                        since its last decision
+                         archie adr diff cb45b6a -- 2             since that commit
+                         archie adr diff cb45b6a 9d0e1f2 -- 2     between two commits
+
+              edit <number> --approver <name>
+                       Writes who approved a record into "Approved by", by hand.
+
+              Without a number, review, decide, and diff take every record. review, decide,
+              and update print the files they changed.
 
             FLAGS
-                  --approver <name>   Who approved the record, once per approver. Without it, the
-                                      line ADR_APPROVER=<name> of your .archie, else your user
-                                      of GitHub, as @<user>
-              -h, --help              Show help for a command
+                  --ai-summary        With update: claude writes the summary from the diff.
+                                      It needs the briefs on: archie init brief
+                  --approver <name>   The name written into "Approved by"; repeat it for more
+                                      than one. Default: ADR_APPROVER in your .archie, else
+                                      your GitHub user, as @<user>
+              -h, --help              Show this help
+
+            FILES
+              docs/adr/                         The records. adr.records in archie.yaml names
+                                                another folder.
+              docs/adr/adr-template.md.sample   Your template. archie init adr writes it.
+              .claude/skills/archie-adr-summary/SKILL.md
+                                                Your prompt for --ai-summary. archie init adr
+                                                writes it; adr.ai-prompt names another file.
+
+            The table at the top of a record and its changelog are kept by Archie, and carry her
+            glasses: [0]-[0]. The rest of the record is yours.
 
             EXAMPLES
-              $ archie adr init
               $ archie adr add We mirror our pages from Markdown
               $ archie adr list | grep Draft
-              $ archie adr edit 1
-              $ archie adr edit 1 --approver @Archie.Diagnome --approver @Greta.Gnome
+              $ archie adr review 1
+              $ archie adr decide 1 --approver @Archie.Diagnome --approver @Greta.Gnome
+              $ archie adr diff 1 | less
+              $ archie adr update 1 a release candidate passes four stages, where it passed three
+              $ archie adr update 1 --ai-summary
+
+            Lost? Start with archie adr list: it only reads.
             """;
 
     /// The template of a folder: a sample, so that it is no page of the folder.
@@ -66,9 +109,20 @@ final class Adr {
     /// The name, in a person's `.archie`, of how their name is spelled in an approval.
     static final String APPROVER = "ADR_APPROVER";
 
+    /// where Claude Code looks for a skill of a repository
+    static final String SKILL = ".claude/skills/archie-adr-summary/SKILL.md";
+
+    /// the build packs the skill of this repository under this name
+    private static final String SEED = "archie-adr-summary.md";
+
+    static String seed() {
+        return Brief.seed(SEED);
+    }
+
     private static final String USAGE =
-            "archie adr init | list | add <title>... | edit <number> [--approver <name>]... |"
-                    + " review [<number>...] | decide [<number>...]";
+            "archie adr list | add <title>... | update <number> [<summary>... | --ai-summary] |"
+                    + " diff [<commit> [<commit>]] [--] [<number>...] | review [<number>...] |"
+                    + " decide [<number>...] | edit <number> --approver <name>...";
 
     /// The settings, as `archie.yaml` names them.
     private static final String RECORDS = "adr.records";
@@ -87,11 +141,33 @@ final class Adr {
     /// The rows of the table a record opens with, a name and a value.
     private static final String STATUS = "Status";
 
+    /// a record written before `Created` has its day in this row
     private static final String DATE = "Date";
+
+    private static final String CREATED = "Created";
+    private static final String UPDATED = "Updated";
     private static final String APPROVED_BY = "Approved by";
+    private static final String PENDING = "Pending";
     private static final String ROW = "| %s | %s |";
     private static final String ROW_NAMED = "^\\| *(%s) *\\| *(.*?) *\\|$";
-    private static final Pattern FIELD = row(STATUS + "|" + DATE);
+    private static final Pattern FIELD = row(STATUS + "|" + CREATED + "|" + DATE);
+
+    private static final String CHANGELOG = "## Changelog";
+    private static final String ENTRY = "- ";
+    private static final String DECIDED_BY = ENTRY + "%s, %s: decided";
+    private static final String UPDATED_SINCE =
+            ENTRY + "%s, %s: updated since %s%s. archie adr diff %s -- %d";
+
+    /// the glasses of the logo: what the tool keeps in a record says so
+    private static final String LABEL = "<sub>`[0]-[0]` kept by `archie adr`</sub>";
+
+    static final String GIT = "git";
+    private static final String ON = "adr: on, git answers: %s";
+    private static final String AI_PROMPT = "adr.ai-prompt";
+    private static final String NO_DECISION = "git holds no commit in which the record %s says %s";
+    private static final String AS_DECIDED =
+            "the record %1$s is as it was decided at %2$s: change its file, then archie adr"
+                    + " update %1$s";
     private static final Pattern APPROVAL = row(APPROVED_BY);
 
     private static final String TITLE = "# ";
@@ -118,17 +194,26 @@ final class Adr {
 
     private Adr() {}
 
-    /// Runs the subcommand the words name. A record that is added is dated `today`; `editor` opens
-    /// a file for the person at the terminal.
+    /// What was asked of `archie adr`: its words, the subcommand first, and `filesFrom`, the place
+    /// in them of the first word after `--`, or -1 where no `--` was given.
+    record Asked(List<String> words, int filesFrom, List<String> approvers, boolean aiSummary) {
+        Asked(List<String> words, List<String> approvers) {
+            this(words, -1, approvers, false);
+        }
+    }
+
+    /// Runs the subcommand the words name. A record that is added is dated `today`; `machine` runs
+    /// git, and the program that writes a summary.
     static void run(
             Path folder,
             PrintStream out,
             LocalDate today,
-            Consumer<Path> editor,
             Account account,
             Supplier<String> githubUser,
-            List<String> approvers,
-            List<String> words) {
+            Slidev.Docker machine,
+            Asked asked) {
+        List<String> words = asked.words();
+        List<String> approvers = asked.approvers();
         String subcommand = words.isEmpty() ? "" : words.get(0);
         List<String> rest = words.subList(Math.min(1, words.size()), words.size());
         if (subcommand.equals("review")) {
@@ -136,6 +221,7 @@ final class Adr {
             move(
                     folder,
                     out,
+                    today,
                     rest,
                     List.of(settings.value(DRAFT)),
                     settings.value(IN_REVIEW),
@@ -145,24 +231,33 @@ final class Adr {
             move(
                     folder,
                     out,
+                    today,
                     rest,
                     List.of(settings.value(DRAFT), settings.value(IN_REVIEW)),
                     settings.value(DECIDED),
                     approvers.isEmpty() ? List.of(approver(account, githubUser)) : approvers);
-        } else if (subcommand.equals("init") && rest.isEmpty()) {
-            out.println(init(records(folder)));
         } else if (subcommand.equals("list") && rest.isEmpty()) {
             list(records(folder), out);
         } else if (subcommand.equals("add") && !rest.isEmpty()) {
-            out.println(add(folder, today, String.join(" ", rest)));
-        } else if (subcommand.equals("edit") && rest.size() == 1) {
+            out.println(add(folder, today, author(account, githubUser), String.join(" ", rest)));
+        } else if (subcommand.equals("update")
+                && !rest.isEmpty()
+                && (rest.size() == 1 || !asked.aiSummary())) {
             Path record = numbered(records(folder), rest.get(0));
-            if (approvers.isEmpty()) {
-                editor.accept(record);
-            } else {
-                approve(record, approvers);
-                out.println(record);
+            String summary = String.join(" ", rest.subList(1, rest.size()));
+            update(folder, today, account, githubUser, machine, record, summary, asked.aiSummary());
+            out.println(record);
+        } else if (subcommand.equals("diff")) {
+            int numbersFrom = Math.max(1, asked.filesFrom());
+            List<String> commits = words.subList(1, numbersFrom);
+            if (commits.size() > 2) {
+                throw Refused.usage(USAGE);
             }
+            diff(folder, out, machine, commits, words.subList(numbersFrom, words.size()));
+        } else if (subcommand.equals("edit") && rest.size() == 1 && !approvers.isEmpty()) {
+            Path record = numbered(records(folder), rest.get(0));
+            approve(record, approvers);
+            out.println(record);
         } else {
             throw Refused.usage(USAGE);
         }
@@ -182,6 +277,198 @@ final class Adr {
         return "@" + user;
     }
 
+    /// The records have no line that turns them off; git is what holds their history.
+    static void check(Slidev.Docker machine, PrintStream out) {
+        out.println(ON.formatted(git(machine, "--version").lines().findFirst().orElse("")));
+    }
+
+    /// The name of the one who writes, or null where no place gives one.
+    private static String author(Account account, Supplier<String> githubUser) {
+        try {
+            return approver(account, githubUser);
+        } catch (Refused noName) {
+            return null;
+        }
+    }
+
+    /// A record that is decided goes back to review, and its changelog says since which commit; a
+    /// record on its way to a first decision gets the row `Updated`.
+    private static void update(
+            Path folder,
+            LocalDate today,
+            Account account,
+            Supplier<String> githubUser,
+            Slidev.Docker machine,
+            Path record,
+            String words,
+            boolean aiSummary) {
+        Settings settings = Settings.ofOrDefaults(folder, account);
+        String author = approver(account, githubUser);
+        String stamp = today + ", " + author;
+        if (!settings.value(DECIDED).equals(valueOf(lines(record), STATUS))) {
+            write(record, with(lines(record), UPDATED, stamp, CREATED, DATE, STATUS));
+            return;
+        }
+        int number = number(record);
+        String commit = decidedAt(folder, machine, record, settings.value(DECIDED));
+        if (commit == null) {
+            throw new Refused(NO_DECISION, number, settings.value(DECIDED));
+        }
+        String diff = git(machine, "diff", commit, "--", path(folder, record));
+        if (diff.isBlank()) {
+            throw new Refused(AS_DECIDED, number, commit);
+        }
+        String summary =
+                aiSummary
+                        ? Brief.answer(folder, account, machine, AI_PROMPT, SKILL, SEED, diff)
+                        : words;
+        summary = summary.strip().replaceAll("\\.$", "");
+        List<String> lines = lines(record);
+        lines = with(lines, STATUS, settings.value(IN_REVIEW));
+        lines = with(lines, APPROVED_BY, PENDING);
+        lines = with(lines, UPDATED, stamp, CREATED, DATE, STATUS);
+        String entry =
+                UPDATED_SINCE.formatted(
+                        today,
+                        author,
+                        commit,
+                        summary.isEmpty() ? "" : ", " + summary,
+                        commit,
+                        number);
+        write(record, logged(lines, entry));
+    }
+
+    /// As `git diff <commit> -- <path>` reads, with the number of a record where the path stands.
+    /// Without a commit, a record is compared with its last decision; without a number, every
+    /// record that has one.
+    private static void diff(
+            Path folder,
+            PrintStream out,
+            Slidev.Docker machine,
+            List<String> commits,
+            List<String> numbers) {
+        Path records = records(folder);
+        String decided = Settings.ofOrDefaults(folder).value(DECIDED);
+        List<Path> files =
+                numbers.isEmpty()
+                        ? files(records)
+                        : numbers.stream().map(number -> numbered(records, number)).toList();
+        for (Path record : files) {
+            List<String> against = commits;
+            if (against.isEmpty()) {
+                String commit = decidedAt(folder, machine, record, decided);
+                if (commit == null && numbers.isEmpty()) {
+                    continue;
+                }
+                if (commit == null) {
+                    throw new Refused(NO_DECISION, number(record), decided);
+                }
+                against = List.of(commit);
+            }
+            List<String> asked = new ArrayList<>(List.of("diff"));
+            asked.addAll(against);
+            asked.addAll(List.of("--", path(folder, record)));
+            out.print(git(machine, asked.toArray(String[]::new)));
+        }
+    }
+
+    /// The newest commit of git's history in which the record says it is decided, or null. `-S`
+    /// also answers a commit that takes the status away, so each answer is read.
+    private static String decidedAt(
+            Path folder, Slidev.Docker machine, Path record, String decided) {
+        String status = row(STATUS, decided);
+        String path = path(folder, record);
+        String commits = git(machine, "log", "--format=%h", "-S" + status, "--", path);
+        for (String commit : commits.lines().map(String::strip).toList()) {
+            Slidev.Docker.Answer then = machine.run(List.of(GIT, "show", commit + ":./" + path));
+            if (then.code() == 0 && then.printed().lines().anyMatch(status::equals)) {
+                return commit;
+            }
+        }
+        return null;
+    }
+
+    private static String git(Slidev.Docker machine, String... words) {
+        List<String> command = new ArrayList<>(List.of(GIT));
+        command.addAll(List.of(words));
+        Slidev.Docker.Answer answer = machine.run(command);
+        if (answer.code() != 0) {
+            throw Refused.endedWith(String.join(" ", command), answer.code());
+        }
+        return answer.printed();
+    }
+
+    /// The record as git names it: from the folder the tool runs in, with slashes.
+    private static String path(Path folder, Path record) {
+        return folder.relativize(record).toString().replace('\\', '/');
+    }
+
+    private static String valueOf(List<String> lines, String name) {
+        Pattern named = row(Pattern.quote(name));
+        return lines.stream()
+                .map(named::matcher)
+                .filter(Matcher::matches)
+                .map(row -> row.group(2))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /// The lines with the row of that name saying the value. A row that is not there yet is set
+    /// under the first of the rows named `after` that is.
+    private static List<String> with(
+            List<String> lines, String name, String value, String... after) {
+        Pattern named = row(Pattern.quote(name));
+        for (int i = 0; i < lines.size(); i++) {
+            if (named.matcher(lines.get(i)).matches()) {
+                lines.set(i, row(name, value));
+                return lines;
+            }
+        }
+        for (String above : after) {
+            Pattern row = row(Pattern.quote(above));
+            for (int i = 0; i < lines.size(); i++) {
+                if (row.matcher(lines.get(i)).matches()) {
+                    lines.add(i + 1, row(name, value));
+                    return lines;
+                }
+            }
+        }
+        return lines;
+    }
+
+    /// The lines with the entry as the last of the changelog. A record without a changelog gets one
+    /// under the table it opens with, labelled as kept by the tool.
+    private static List<String> logged(List<String> lines, String entry) {
+        int heading = lines.indexOf(CHANGELOG);
+        if (heading < 0) {
+            int table = 0;
+            while (table < lines.size() && !lines.get(table).startsWith("|")) {
+                table++;
+            }
+            while (table < lines.size() && lines.get(table).startsWith("|")) {
+                table++;
+            }
+            lines.addAll(table, List.of("", CHANGELOG, "", entry, "", LABEL));
+            return lines;
+        }
+        int last = heading;
+        for (int i = heading + 1; i < lines.size() && !lines.get(i).startsWith("## "); i++) {
+            if (lines.get(i).startsWith(ENTRY)) {
+                last = i;
+            }
+        }
+        if (last == heading) {
+            lines.addAll(heading + 1, List.of("", entry));
+        } else {
+            lines.add(last + 1, entry);
+        }
+        return lines;
+    }
+
+    private static void log(Path record, String entry) {
+        write(record, logged(lines(record), entry));
+    }
+
     /// Writes who approved the record into its row `Approved by`, in place of what the row says.
     private static void approve(Path record, List<String> approvers) {
         List<String> lines = lines(record);
@@ -196,8 +483,8 @@ final class Adr {
     }
 
     /// Adds the approvers the row `Approved by` does not name yet, after the ones it names, and
-    /// says whether it added one.
-    private static boolean alsoApprovedBy(Path record, List<String> approvers) {
+    /// answers the ones it added.
+    private static List<String> alsoApprovedBy(Path record, List<String> approvers) {
         List<String> lines = lines(record);
         for (int i = 0; i < lines.size(); i++) {
             Matcher row = APPROVAL.matcher(lines.get(i));
@@ -205,16 +492,15 @@ final class Adr {
                 List<String> named = new ArrayList<>(List.of(row.group(2).split(" *, *")));
                 List<String> added =
                         approvers.stream().filter(approver -> !named.contains(approver)).toList();
-                if (added.isEmpty()) {
-                    return false;
+                if (!added.isEmpty()) {
+                    named.addAll(added);
+                    lines.set(i, approvedBy(named));
+                    write(record, lines);
                 }
-                named.addAll(added);
-                lines.set(i, approvedBy(named));
-                write(record, lines);
-                return true;
+                return added;
             }
         }
-        return false;
+        return List.of();
     }
 
     private static Path records(Path folder) {
@@ -227,10 +513,11 @@ final class Adr {
 
     /// Moves the records from one of the statuses to another, the numbered ones or else every
     /// record, and prints the file of each record it moved. With approvers, a record it moves gets
-    /// them too.
+    /// them too, and its changelog the line of the decision.
     private static void move(
             Path folder,
             PrintStream out,
+            LocalDate today,
             List<String> numbers,
             List<String> from,
             String to,
@@ -250,12 +537,15 @@ final class Adr {
                         write(file, lines);
                         if (!approvers.isEmpty()) {
                             approve(file, approvers);
+                            log(file, DECIDED_BY.formatted(today, String.join(", ", approvers)));
                         }
                         out.println(file);
-                    } else if (field.group(2).equals(to)
-                            && !numbers.isEmpty()
-                            && alsoApprovedBy(file, approvers)) {
-                        out.println(file);
+                    } else if (field.group(2).equals(to) && !numbers.isEmpty()) {
+                        List<String> added = alsoApprovedBy(file, approvers);
+                        if (!added.isEmpty()) {
+                            log(file, DECIDED_BY.formatted(today, String.join(", ", added)));
+                            out.println(file);
+                        }
                     }
                     break;
                 }
@@ -271,21 +561,8 @@ final class Adr {
         }
     }
 
-    private static Path init(Path records) {
-        Path template = records.resolve(TEMPLATE);
-        try {
-            Files.createDirectories(records);
-            Files.writeString(
-                    template,
-                    template(),
-                    StandardCharsets.UTF_8,
-                    java.nio.file.StandardOpenOption.CREATE_NEW);
-        } catch (FileAlreadyExistsException e) {
-            throw new Refused(Refused.IS_THERE, template);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        return template;
+    static Path sample(Path folder) {
+        return records(folder).resolve(TEMPLATE);
     }
 
     private static void list(Path records, PrintStream out) {
@@ -301,15 +578,17 @@ final class Adr {
                     title = TITLE_NUMBER.matcher(line.substring(TITLE.length())).replaceFirst("");
                 } else if (field.matches() && field.group(1).equals(STATUS) && status.isEmpty()) {
                     status = field.group(2);
-                } else if (field.matches() && field.group(1).equals(DATE) && date.isEmpty()) {
-                    date = field.group(2);
+                } else if (field.matches() && !field.group(1).equals(STATUS) && date.isEmpty()) {
+                    // the day stands before the author
+                    date = field.group(2).split(",")[0].strip();
                 }
             }
             out.println(String.join("\t", numbered.group(1), status, date, title));
         }
     }
 
-    private static Path add(Path folder, LocalDate today, String title) {
+    /// A null `author` leaves the day alone in the row `Created`.
+    private static Path add(Path folder, LocalDate today, String author, String title) {
         Settings settings = Settings.ofOrDefaults(folder);
         Path records = records(folder, settings);
         List<Path> files = files(records);
@@ -327,7 +606,10 @@ final class Adr {
                     templateOf(settings, records)
                             .replace("<number>", number)
                             .replace("<title>", title)
-                            .replace("<date>", today.toString()),
+                            .replace("<date>", today.toString())
+                            .replace(
+                                    author == null ? ", <author>" : "<author>",
+                                    author == null ? "" : author),
                     StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);

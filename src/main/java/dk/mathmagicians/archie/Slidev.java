@@ -78,6 +78,8 @@ final class Slidev {
             "archie slidev up [<deck>] | check | down | export [<deck>...] | build"
                     + " [--base <path>] [<deck>...]";
 
+    static final String SECTION = "slidev";
+
     /// The settings, as `archie.yaml` names them.
     private static final String DECKS = "slidev.decks";
 

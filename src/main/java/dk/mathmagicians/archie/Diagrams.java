@@ -44,6 +44,8 @@ final class Diagrams {
 
     private static final String USAGE = "archie diagrams generate | up | check | down";
 
+    static final String SECTION = "diagrams";
+
     /// The settings, as `archie.yaml` names them.
     private static final String SOURCES = "diagrams.sources";
 

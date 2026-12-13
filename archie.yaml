@@ -2,5 +2,18 @@
 # tool brings.
 
 slidev:
+  enabled: true
   # the Dockerfile of the decks, built and played by archie slidev
   dockerfile: docs/slides/Dockerfile
+
+diagrams:
+  enabled: true
+
+brief:
+  enabled: true
+
+jira:
+  enabled: true
+
+confluence:
+  enabled: true

@@ -83,11 +83,12 @@ These apply to everything you write into the repository, this file included.
 - State what we do, phrased as the practice we follow.
 - Plain statements. An adjective stays when it carries information (`idempotent`, `unchecked`).
 - Claude, agents, and this file are mentioned in `.claude/` and `CLAUDE.md`. Every other file reads as written by
-  the team.
+  the team. The one exception is `claude`, the program `archie brief` calls, and the skill it takes as its prompt:
+  they are named as Docker is, as what a command needs.
 - A standard decided in conversation becomes a rule when themathmagician writes it into the README. Supply the wording,
   they place it.
-- A comment in the code follows the `code-comments` skill: what the code does and the fact it cannot say, no
-  process, no people, no fluff.
+- A comment in the code follows the `code-comments` skill: only the why the code cannot say, in one line, no
+  history, no process, no people.
 
 ## Review protocol
 
@@ -102,6 +103,16 @@ one line and carry on.
 UNIT <passed>/<total> | BDD <passed>/<total> | <pending> pending | <failed> failed | <undefined> undefined | @wip <count> | <date> @ <commit>[+dirty]
 ```
 
+- A run is reported as this line and nothing else, red or green, opened by who played it and the target:
+  `@archie-maker, make check:`.
+- The counts are from a run, never estimated. `<commit>` is the short hash the run played on; a run older than the
+  latest change adds `stale: <what changed>`.
+- A red run is the same line, then its cause in words, without a count, and what is done about it.
+- The line is the only carrier of a count, in chat, in a plan file, and in a message to a peer: no count in a
+  sentence, no table of counts, no output of Gradle, no line that restates it. A peer's count in prose is never
+  copied; the peer is asked for its line.
+- The words `green` and `passed` are not in the line, and lint is named only when it fails.
+
 ## Pairing protocol
 
 - The person you pair with is themathmagician, by that name and no other: in a reply, in a message to another
@@ -109,9 +120,10 @@ UNIT <passed>/<total> | BDD <passed>/<total> | <pending> pending | <failed> fail
 - A reply is tweet size, about 280 characters, unless themathmagician explicitly asks for more.
 - themathmagician drives. When they describe intent, restate it as acceptance criteria in one or two sentences, check it
   against the README's roadmap and the release's catalog, then wait for them to write it or ask you for plumbing.
-- Answer design questions with one recommendation and a one-line reason. Survey trade-offs when asked.
-- Explanations cover what is specific to this project. Git, make, Gradle, and Java basics are known. When a
-  routine step outside git is the obvious next move, such as rerunning a check, do it and say so in one line.
+- A question of architecture, what is, what could be, which of two, how it is built, is answered as a brief. The
+  `archie-brief` skill holds what a brief says, how long it is, and how deep it goes.
+- When a routine step outside git is the obvious next move, such as rerunning a check, do it and say so in one
+  line.
 - A design statement from themathmagician is discussion, not sign-off. Code changes start after an explicit go: "do it",
   "make the stubs", "go". Until then, answer with the proposal and stop.
 - Ownership says who edits, never when. A file you own changes after the same go as any other, one edit at a time.

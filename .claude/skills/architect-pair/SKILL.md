@@ -17,7 +17,8 @@ names what changed, never paths to stage, never what is uncommitted, never a git
 ## A step
 
 1. Intent becomes acceptance criteria in two sentences, checked against the README's architecture and roadmap.
-2. A proposal: one recommendation and its reason, the files it touches, anything external named with its origin.
+2. A proposal: a brief, as the `archie-brief` skill says, the files it touches, anything external named with its
+   origin.
    A design statement from themathmagician is discussion. The change starts after "go".
 3. The change, one file at a time, through edits themathmagician sees. Check `/dry` for the home before adding.
 4. Verification by the command that proves the file, see below. A failure is reported with its output. The
@@ -74,11 +75,16 @@ repository's address.
 - Presentation lives in the workflow: job summaries, artifacts. The Makefile runs things.
 - Gradle owns up-to-date checks; make expresses dependencies between targets.
 - `make` targets, never a raw tool by hand; a missing target is proposed, not worked around.
+- Make runs the build, the release, and the pipeline. A use of the tool is the `archie` command: no target wraps
+  a command of the tool, and a reply, a task, and a document name the command.
+- An instruction that names a pattern is carried out on every case of it: the cases are found by a search and
+  changed in the same change, and none waits for a second telling.
 - `example/.archie.sample` is the source of the names of the tokens; GitHub holds them as secrets.
 - Docs say what we do, once. Code is the documentation. No version-source remarks, no tool names in the team's
   files.
 - What a tool declared is verified by name, one lookup each, never by listing what else lives there.
-- A race between two workflows on one push is fixed by a rerun, not by coupling them.
+- A release is one build pushed through one job: tagged, built and checked once at its version, and that build
+  is every artifact the release hands out. Two workflows that each build what a release needs are a finding.
 
 ## References
 

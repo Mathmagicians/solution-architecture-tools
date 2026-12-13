@@ -85,12 +85,26 @@ tasks.named('processResources') {
     filesMatching('**/build.properties') {
         expand(version: built)
     }
+    // the skill is the prompt of archie brief, and this file is its one home
+    from('.claude/skills/archie-brief/SKILL.md') {
+        into 'dk/mathmagicians/archie'
+        rename { 'archie-brief.md' }
+    }
+    // the skill is the prompt of archie adr update --ai-summary, and this file is its one home
+    from('.claude/skills/archie-adr-summary/SKILL.md') {
+        into 'dk/mathmagicians/archie'
+        rename { 'archie-adr-summary.md' }
+    }
+    // the README is the manual archie man prints, and this file is its one home
+    from('README.md') {
+        into 'dk/mathmagicians/archie'
+    }
 }
 
 // the launcher is named after the tool, build/install/archie/bin/archie
 application {
     applicationName = 'archie'
-    mainClass = 'dk.mathmagicians.archtool.ArchTool'
+    mainClass = 'dk.mathmagicians.archie.Archie'
 }
 
 // the launcher starts the Java that is beside it, the folder runtime of the download, before the machine's
@@ -117,7 +131,7 @@ tasks.register('runnableJar', Jar) {
     archiveBaseName = 'archie'
     destinationDirectory = layout.buildDirectory.dir('distributions')
     manifest {
-        attributes 'Main-Class': 'dk.mathmagicians.archtool.ArchTool', 'Multi-Release': 'true'
+        attributes 'Main-Class': 'dk.mathmagicians.archie.Archie', 'Multi-Release': 'true'
     }
     from sourceSets.main.output
     from { configurations.runtimeClasspath.collect { zipTree(it) } }

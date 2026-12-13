@@ -76,7 +76,7 @@ final class Plan {
     private static final String PARENT_FIRST =
             "%s: its parent %s is not in Confluence, push it first: %s";
 
-    private static final String PAGE = "/wiki/api/v2/pages/%s";
+    static final String PAGE = "/wiki/api/v2/pages/%s";
     private static final String CHILDREN = PAGE + "/direct-children?limit=250";
     private static final String PROPERTY = PAGE + "/properties?key=%s";
     private static final String STATE = "/wiki/rest/api/content/%s/state";

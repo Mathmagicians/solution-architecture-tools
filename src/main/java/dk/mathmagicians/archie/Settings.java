@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Map;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -25,8 +26,18 @@ public final class Settings {
     private static final String NO_VALUE = "%s: %s has no value";
     static final String DEFAULTS = "defaults.yaml";
 
+    static final String ENABLED = "enabled";
+
+    private static final String OF = ".";
+    private static final String OFF = "%1$s is off: " + Archie.NAME + " init %1$s turns it on";
+    private static final String OFF_HERE = "%s is off on this machine: %s";
+    private static final String LINE = "%s=%s in %s";
+
     private final Path folder;
     private final Map<?, ?> values;
+
+    /// null: the settings of the repository alone
+    private final Account account;
 
     /// The settings a text of YAML holds, none where it holds no map.
     private static Map<?, ?> read(String yaml) {
@@ -34,17 +45,24 @@ public final class Settings {
         return read instanceof Map<?, ?> map ? map : Map.of();
     }
 
-    private Settings(Path folder, Map<?, ?> values) {
+    private Settings(Path folder, Map<?, ?> values, Account account) {
         this.folder = folder;
         this.values = values;
+        this.account = account;
     }
 
     /// Reads `archie.yaml` of the folder. Without the file, the refusal names it and how it is
     /// written.
     public static Settings of(Path folder) {
+        return of(folder, null);
+    }
+
+    /// A line of the account wins over the file for the line `enabled` of a section, and for no
+    /// other setting.
+    public static Settings of(Path folder, Account account) {
         Path file = folder.resolve(Init.SETTINGS);
         try {
-            return new Settings(folder, read(Files.readString(file)));
+            return new Settings(folder, read(Files.readString(file)), account);
         } catch (NoSuchFileException e) {
             throw new Refused(NOT_THERE, Init.SETTINGS);
         } catch (YAMLException e) {
@@ -57,9 +75,13 @@ public final class Settings {
     /// The settings of the folder, or settings without a value where the folder has no
     /// `archie.yaml`: for a command whose every setting has a default.
     public static Settings ofOrDefaults(Path folder) {
+        return ofOrDefaults(folder, null);
+    }
+
+    public static Settings ofOrDefaults(Path folder, Account account) {
         return Files.isRegularFile(folder.resolve(Init.SETTINGS))
-                ? of(folder)
-                : new Settings(folder, Map.of());
+                ? of(folder, account)
+                : new Settings(folder, Map.of(), account);
     }
 
     /// The value of a setting, or the refusal that names the setting that has none.
@@ -80,6 +102,38 @@ public final class Settings {
         }
         String ours = in(Defaults.VALUES, setting);
         return ours != null ? ours : other;
+    }
+
+    public boolean on(String section) {
+        String own = account == null ? null : account.valueOr(line(section), null);
+        return own != null ? Boolean.parseBoolean(own) : inTheRepository(section);
+    }
+
+    public boolean inTheRepository(String section) {
+        return Boolean.parseBoolean(valueOr(section + OF + ENABLED, null));
+    }
+
+    /// The line of the person with its place, or null where no place gives one.
+    public String person(String section) {
+        String name = line(section);
+        String place = account == null ? null : account.placeOf(name);
+        return place == null ? null : LINE.formatted(name, account.valueOr(name, null), place);
+    }
+
+    /// `JIRA_ENABLED` for `jira`: a shell takes no variable with a dot in its name.
+    static String line(String section) {
+        return (section + "_" + ENABLED).toUpperCase(Locale.ROOT);
+    }
+
+    public void needs(String section) {
+        if (!on(section)) {
+            throw off(section);
+        }
+    }
+
+    public Refused off(String section) {
+        String person = person(section);
+        return person == null ? new Refused(OFF, section) : new Refused(OFF_HERE, section, person);
     }
 
     private static String in(Map<?, ?> values, String setting) {

@@ -4,6 +4,7 @@
 host: https://your-site.atlassian.net
 
 confluence:
+  enabled: true
   root-page: 1000001
   pages: pages
   people: pages/people.tsv
@@ -15,5 +16,6 @@ adr:
   records: pages/trench/adr
 
 jira:
+  enabled: true
   project: TRENCH
   issues: issues

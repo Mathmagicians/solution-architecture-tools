@@ -65,12 +65,13 @@ Archie's law: a token in a repository is a token on the internet.
 # 📜 Decision records: `archie adr`
 
 ```bash
-archie adr init                       # the template, to make your own
+archie init adr                       # the template, to make your own
 archie adr add We dig upwards         # adr001-we-dig-upwards.md, numbered for you
 archie adr list                       # number, status, date, title
-archie adr edit 1                     # in your $EDITOR, where you live
-archie adr review                     # Draft becomes In review: the pipeline of a pull request
-archie adr decide                     # ... becomes Decided, approved by you: the merge to main
+archie adr review                     # Draft becomes In review, before the pull request
+archie adr decide                     # ... becomes Decided, approved by you: the pipeline, on an approval
+archie adr diff 1                     # what changed since it was decided
+archie adr update 1 we dig sideways   # back in review, with a line in its changelog
 ```
 
 <v-clicks>
@@ -107,11 +108,11 @@ archie nugget docs/adr/adr001-we-dig-upwards.md#the-decision     # that nugget
 
 ---
 
-# 📚 Confluence and Jira: `archie atlassian`
+# 📚 Confluence and Jira: `archie confluence`, `archie jira`
 
 ```bash
-archie atlassian confluence render page.md    # the page as Confluence gets it, nothing sent
-archie atlassian jira render issue.md         # the issue as Jira gets it, nothing sent
+archie confluence render page.md    # the page as Confluence gets it, nothing sent
+archie jira render issue.md         # the issue as Jira gets it, nothing sent
 ```
 
 <v-clicks>

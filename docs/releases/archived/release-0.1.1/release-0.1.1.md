@@ -16,13 +16,13 @@ A feature is told by where it lives: the class, its test, and the files beside t
 | `archie init`: the file of settings, and the name of an approval in `.archie` | `Init`, the template `archie.yaml` beside the classes | `InitTest` |
 | The settings: `archie.yaml` over the defaults of the tool | `Settings`, `defaults.yaml` | the tests of the commands that read them |
 | The account and its tokens: `.archie` of the project and of the home folder, the environment first; refused when git tracks the file or others read it | `Account`, `example/.archie.sample` | `AccountTest` |
-| `archie atlassian confluence render` and `jira render`: a page as storage format, an issue as wiki markup, nothing sent | `atlassian/Storage`, `Wiki`, `Markdown`, `Text`, `Checksum` | `StorageTest`, `WikiTest`, on `example/` |
+| `archie confluence render` and `archie jira render`: a page as storage format, an issue as wiki markup, nothing sent | `atlassian/Storage`, `Wiki`, `Markdown`, `Text`, `Checksum` | `StorageTest`, `WikiTest`, on `example/` |
 | `archie adr`: `init`, `list`, `add`, `edit`, `review`, `decide`, with who approved | `Adr`, `adr-template.md` | `AdrTest` |
 | A record in a pull request: red while Draft, and an approval is a commit by the one who approves | `make adr-check`, `adr-decide`, `adr-approve`, `.github/workflows/adr.yaml` | not played: no pull request was approved by a second person |
 | `archie nugget`: a named part of a file, and its address | `Nugget` | `NuggetTest` |
 | `archie slidev`: `up`, `check`, `down`, `export`, `build`, with the nuggets of a deck in place | `Slidev`, `docs/slides` | `SlidevTest`, Docker faked |
-| The site of the decks on GitHub Pages | `make gh-pages-build`, `gh-pages-publish`, `gh-pages-check`, `.github/workflows/pages.yaml` | the run of the workflow on the merge |
-| The download: the tool with the three modules of Java it runs on, a zip per machine | `build.gradle`, `make download`, `download-check`, the job `download` of `.github/workflows/cicd.yaml` | `make download-check`, on macOS and on Linux |
+| The site of the decks on GitHub Pages | `make gh-pages-build`, `gh-pages-publish`, `gh-pages-check`, the job `release` of `.github/workflows/cicd.yaml` | the run of the workflow on the merge |
+| The download: the tool with the three modules of Java it runs on, a zip per machine | `build.gradle`, `make download`, `download-check`, the job `release` of `.github/workflows/cicd.yaml` | `make download-check`, on macOS and on Linux |
 | The example of the Trench team | `example/` | the tests of the renderers play on it |
 | The repository: public, MIT, its build, its pipeline, its settings on GitHub | `LICENSE`, `Makefile`, `.github/` | `make check`, `make gh-check` |
 

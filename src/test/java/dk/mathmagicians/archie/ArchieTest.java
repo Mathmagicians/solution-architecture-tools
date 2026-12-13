@@ -3,8 +3,14 @@ package dk.mathmagicians.archie;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -12,13 +18,24 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ArchieTest {
 
     private static final String USAGE = "archie <command> <subcommand> [flags] [--] [<file>...]";
+    private static final String SETTINGS = "archie.yaml";
+
+    @TempDir Path folder;
 
     private final Printed out = new Printed();
     private final Printed err = new Printed();
+
+    /// what Docker, and a program a check asks, was given
+    private final List<String> asked = new ArrayList<>();
+
     private final Archie tool = tool(true);
 
+    /// a folder that is not there: the person of these tests has no file of their own
+    private static final Path NOWHERE = Path.of("build", "nowhere");
+
     private Archie tool(boolean onATerminal) {
-        return new Archie(out.stream(), err.stream(), onATerminal, Path.of(""));
+        return new Archie(
+                out.stream(), err.stream(), onATerminal, Path.of(""), AccountTest.of(NOWHERE));
     }
 
     @ParameterizedTest
@@ -34,21 +51,47 @@ class ArchieTest {
         assertEquals("", printed(err));
     }
 
+    @Test
+    void manPrintsTheManualWhichIsTheReadmeOfTheBuild() throws IOException {
+        int code = tool.run("man");
+
+        assertEquals(Archie.OK, code);
+        assertEquals(Files.readString(Path.of("README.md")), out.text());
+        assertEquals("", printed(err));
+    }
+
+    @Test
+    void theHelpNamesTheManual() {
+        tool.run("help");
+
+        assertTrue(printed(out).contains("  man:  "), printed(out));
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"help atlassian", "atlassian --help", "atlassian confluence render -h"})
+    @ValueSource(
+            strings = {
+                "help confluence",
+                "confluence --help",
+                "confluence render -h",
+                "help jira",
+                "jira --help",
+                "jira show -h"
+            })
     void theHelpOfACommandSaysItsUsageAndRunsNothing(String line) {
+        String command = line.contains("jira") ? "jira" : "confluence";
+
         int code = tool.run(line.split(" "));
 
         assertEquals(Archie.OK, code);
         assertTrue(
-                printed(out).contains("archie atlassian <subcommand> [flags] [--] <file>..."),
+                printed(out).contains("archie " + command + " <subcommand> [flags] [--] "),
                 printed(out));
         assertEquals("", printed(err));
     }
 
     @Test
     void aFlagTheToolDoesNotKnowPrintsTheUsageAsAnErrorAndEndsRed() {
-        int code = tool.run("atlassian", "confluence", "render", "--fly", "page.md");
+        int code = tool.run("confluence", "render", "--fly", "page.md");
 
         assertEquals(Archie.UNKNOWN_COMMAND, code);
         assertTrue(printed(err).startsWith("archie: unknown flag: --fly"), printed(err));
@@ -70,7 +113,16 @@ class ArchieTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"atlassian jira diff", "atlassian jira pull"})
+    @ValueSource(strings = {"adr update 999 --ai-summary", "adr diff cb45b6a -- 999"})
+    void theFlagAndTheDashesOfTheRecordsAreReadAndTheCommandRuns(String line) {
+        int code = tool.run(line.split(" "));
+
+        assertEquals(Archie.REFUSED, code);
+        assertEquals("archie: no record has the number 999\n", printed(err));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"jira diff", "jira pull"})
     void aCommandThatIsNotBuiltYetSaysSoAndEndsRed(String line) {
         int code = tool.run(line.split(" "));
 
@@ -96,7 +148,7 @@ class ArchieTest {
 
     @Test
     void afterTwoDashesAWordIsAFileEvenWhenItStartsWithADash() {
-        int code = tool.run("atlassian", "jira", "render", "--", "--help");
+        int code = tool.run("jira", "render", "--", "--help");
 
         assertEquals(Archie.REFUSED, code);
         assertEquals("archie: --help is no file\n", printed(err));
@@ -147,15 +199,174 @@ class ArchieTest {
         assertTrue(printed(out).matches("archie \\d+\\.\\d+\\.\\d+(-SNAPSHOT)?\\R"), printed(out));
     }
 
-    @Test
-    void aCommandTheToolDoesNotKnowPrintsTheUsageAsAnErrorWithoutTheLogoAndEndsRed() {
-        int code = tool.run("fly");
+    @ParameterizedTest
+    @ValueSource(strings = {"fly", "atlassian confluence status"})
+    void aCommandTheToolDoesNotKnowPrintsTheUsageAsAnErrorWithoutTheLogoAndEndsRed(String line) {
+        String[] words = line.split(" ");
+
+        int code = tool.run(words);
 
         assertEquals(Archie.UNKNOWN_COMMAND, code);
-        assertTrue(printed(err).startsWith("archie: 'fly' is no command of archie"), printed(err));
+        assertTrue(
+                printed(err).startsWith("archie: '" + words[0] + "' is no command of archie"),
+                printed(err));
         assertTrue(printed(err).contains(USAGE), printed(err));
         assertTrue(!printed(err).contains(Archie.logo()), printed(err));
         assertEquals("", printed(out));
+    }
+
+    /// Docker is faked: it lists what it was asked, and answers that nothing is up.
+    private Archie in(Path folder) {
+        return in(folder, Map.of());
+    }
+
+    private Archie in(Path folder, Map<String, String> environment) {
+        return new Archie(
+                out.stream(),
+                err.stream(),
+                false,
+                folder,
+                command -> {
+                    asked.add(String.join(" ", command));
+                    return new Slidev.Docker.Answer(0, "");
+                },
+                AccountTest.of(folder, environment));
+    }
+
+    @Test
+    void checkSaysASectionThePersonTurnedOffAndChecksTheOthers() throws IOException {
+        Files.writeString(
+                folder.resolve(SETTINGS),
+                "slidev:\n  enabled: true\nbrief:\n  enabled: true\n  program: another\n");
+
+        int code = in(folder, Map.of("SLIDEV_ENABLED", "false")).run("check");
+
+        assertEquals(Archie.OK, code, printed(err));
+        assertEquals(List.of("git --version", "another --version"), asked);
+        assertEquals(
+                "archie: slidev is off on this machine: SLIDEV_ENABLED=false in the environment\n",
+                printed(err));
+    }
+
+    @Test
+    void aCommandOfASectionThePersonTurnedOffIsRefused() throws IOException {
+        Files.writeString(folder.resolve(SETTINGS), "slidev:\n  enabled: true\n");
+
+        int code = in(folder, Map.of("SLIDEV_ENABLED", "false")).run("slidev", "up");
+
+        assertEquals(Archie.REFUSED, code);
+        assertEquals(
+                "archie: slidev is off on this machine: SLIDEV_ENABLED=false in the environment\n",
+                printed(err));
+        assertEquals(List.of(), asked);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "slidev up",
+                "slidev build",
+                "diagrams generate",
+                "brief how a page is pushed",
+                "confluence status",
+                "jira list"
+            })
+    void aCommandOfASectionThatIsOffIsRefusedWithTheCommandThatTurnsItOn(String line)
+            throws IOException {
+        Files.writeString(folder.resolve(SETTINGS), "host: https://your-site.atlassian.net\n");
+        String[] words = line.split(" ");
+        String section = words[0];
+
+        int code = in(folder).run(words);
+
+        assertEquals(Archie.REFUSED, code);
+        assertEquals(
+                "archie: " + section + " is off: archie init " + section + " turns it on\n",
+                printed(err));
+        assertEquals(List.of(), asked);
+    }
+
+    @Test
+    void anIssueIsRenderedWhereJiraIsOff() throws IOException {
+        Files.writeString(folder.resolve("issue.md"), "# An issue\n\nIts text.\n");
+
+        int code = in(folder).run("jira", "render", "issue.md");
+
+        assertEquals(Archie.OK, code, printed(err));
+        assertTrue(printed(out).contains("Its text."), printed(out));
+    }
+
+    @Test
+    void checkAsTheToolComesSaysTheRecordsAreOnAndNamesTheSectionsThatAreOff() {
+        int code = in(folder).run("check");
+
+        assertEquals(Archie.OK, code);
+        assertEquals("adr: on, git answers: \n", out.portable());
+        assertEquals(
+                "archie: confluence, jira, slidev, diagrams and brief are off, each needs something"
+                        + " outside the tool: archie init <section> turns one on\n",
+                printed(err));
+        assertEquals(List.of("git --version"), asked);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"up", "down"})
+    void upAndDownAsTheToolComesNameTheirSectionsAndTheCommandThatTurnsThemOn(String command) {
+        int code = in(folder).run(command);
+
+        assertEquals(Archie.OK, code);
+        assertEquals(
+                "archie: slidev and diagrams are off: archie init slidev diagrams turns them on\n",
+                printed(err));
+        assertEquals(List.of(), asked);
+    }
+
+    @Test
+    void upWithOneSectionOffInTheRepositoryAndTheOtherOffForThePersonNamesEachOnce()
+            throws IOException {
+        Files.writeString(folder.resolve(SETTINGS), "slidev:\n  enabled: true\n");
+
+        int code = in(folder, Map.of("SLIDEV_ENABLED", "false")).run("up");
+
+        assertEquals(Archie.OK, code);
+        assertEquals(
+                "archie: slidev is off on this machine: SLIDEV_ENABLED=false in the environment\n"
+                        + "archie: diagrams is off: archie init diagrams turns it on\n",
+                printed(err));
+    }
+
+    @Test
+    void checkSaysOfEachSectionThatIsOnWhetherWhatItNeedsAnswers() throws IOException {
+        Files.writeString(
+                folder.resolve(SETTINGS),
+                "slidev:\n  enabled: true\nbrief:\n  enabled: true\n  program: another\n");
+
+        int code = in(folder).run("check");
+
+        assertEquals(Archie.OK, code, printed(err));
+        assertEquals(3, asked.size(), asked.toString());
+        assertEquals("git --version", asked.get(0));
+        assertTrue(asked.get(1).startsWith("docker ps "), asked.toString());
+        assertEquals("another --version", asked.get(2));
+        assertEquals(
+                "adr: on, git answers: \n"
+                        + "no deck is up: archie slidev up <deck>\n"
+                        + "another answers: \n",
+                out.portable());
+    }
+
+    @Test
+    void aSectionThatDoesNotAnswerIsSaidAndTheOthersAreStillChecked() throws IOException {
+        Files.writeString(
+                folder.resolve(SETTINGS),
+                "confluence:\n  enabled: true\nbrief:\n  enabled: true\n");
+
+        int code = in(folder).run("check");
+
+        // the settings name no site: the refusal of Confluence is a line, and claude is asked
+        assertEquals(Archie.REFUSED, code);
+        assertTrue(printed(err).startsWith("archie: archie.yaml: host has no value"), printed(err));
+        assertEquals(List.of("git --version", "claude --version"), asked);
     }
 
     private static String printed(Printed printed) {

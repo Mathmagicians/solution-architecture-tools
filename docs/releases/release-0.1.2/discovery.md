@@ -1,7 +1,7 @@
-# Discovery, release 0.1.0
+# Discovery, release 0.1.2
 
-The maps of the features in [the catalog](release-0.1.0.md): the rules that are open. A rule that is built is a
-line of [the archive](../archived/release-0.1.0/release-0.1.0.md), with the decisions taken while it was built.
+The maps of the features in [the catalog](release-0.1.2.md): the rules that are open. A rule that is built is a
+line of [the archive](../archived/release-0.1.2/release-0.1.2.md), with the decisions taken while it was built.
 
 A path under `docs/atlassian` is a file of `data-contracts-poc`.
 
@@ -30,6 +30,14 @@ Decided 2026-12-12: absolutely nothing company specific goes with the tool.
 - a command that reads the settings lints them first: with a finding it prints the findings, does nothing else,
   and ends red
 
+### Rule: A section that needs something outside the tool is off until it is turned on
+
+`archie init <section>`, `archie check`, and `archie brief` are built, a line each in the archive. What is
+open:
+
+- `archie brief` played with `claude`, and `archie check` played with a site, with Docker, and with `claude`
+- a section of the README for the briefs, beside the workflows it has
+
 ### Rule: The tool is a package, its version named once
 
 - A release puts the tool on GitHub Packages under its version, so a build takes it as a dependency
@@ -52,7 +60,7 @@ The account, the file of settings, and the workflow are in the README. What is o
 2. The tool on GitHub Packages: still wanted, now that a repository takes the tool by `archiew`, the jar of a
    release?
 
-## archie atlassian, what the scripts do today
+## archie confluence and jira, what the scripts do today
 
 **Goal:** the cut: what `confluence-sync.sh` and `jira-sync.sh` of `data-contracts-poc` do today, behind the
 tool's commands. The commands are built; that they do what the scripts do is open.
@@ -62,16 +70,16 @@ before, so that the cut changes what does the sync and nothing of what it does.
 
 ### Rule: The tool gives each page as the script of today does
 
-- `archie atlassian confluence render <file>`, for every page of `docs/atlassian/confluence`: the storage
+- `archie confluence render <file>`, for every page of `docs/atlassian/confluence`: the storage
   format the tool gives is the one the script gives today, to the byte
-- `archie atlassian confluence status`, on the tree as it stands: it names the same pages as the script's plan
-- `archie atlassian jira render <file>`, for every issue of `docs/atlassian/jira`: the Jira wiki markup the
+- `archie confluence status`, on the tree as it stands: it names the same pages as the script's plan
+- `archie jira render <file>`, for every issue of `docs/atlassian/jira`: the Jira wiki markup the
   script gives today, to the byte
 
 ### Rule: A page the script wrote is the same to the tool
 
-- `archie atlassian confluence status`, on a tree the script synced last, no file changed: no page has a line
-- `archie atlassian jira status`, the same way: no issue has a line
+- `archie confluence status`, on a tree the script synced last, no file changed: no page has a line
+- `archie jira status`, the same way: no issue has a line
 - a page the script wrote, edited in Confluence since: `U`
 
 ### Rule: The first run against a site is a dry run
@@ -81,10 +89,23 @@ themathmagician, 2026-12-12.
 - The first run of the commands of `atlassian` against a site is from `data-contracts-poc`: `status`, which
   writes nothing, on its pages and its issues, beside its scripts. The merge follows that run.
 
+### Rule: What the Confluence script does beside the sync is a command each
+
+themathmagician, 2026-12-13: the baseline is what the scripts do, so the workflow of today goes on with the tool.
+A command is refined after it.
+
+- `archie confluence show <page id>`, any page of the site: its title, its parent's id, and its storage
+  format
+- `archie confluence markdown <page id>`: that page as Markdown, nothing changed
+- `archie confluence attachments <page id>`: the attachments of the page, a line each, id, media type,
+  version, title; with the title of one, the content of that one
+- `archie confluence moved <page id> <file>`: the line the page gets at its top, the status CONTENT
+  MOVED and a link to the page of the file, which holds its content now; nothing written
+
 **Questions**
 
-1. What the Confluence script does beside the sync, `--moved`, `--markdown <page id>`, `--show`,
-   `--attachments`: each a command of the tool, or left behind?
+1. `moved` writes to a page no file names. The script shows the line and writes it with `--apply`: the tool
+   writes it with `moved --apply`, as drawn, or with a word of its own?
 2. The tests of `status`, `push`, and `pull` need an Atlassian that answers: a stand-in over HTTP in the test,
    built on the JDK's `com.sun.net.httpserver`, no external, as drawn; or an external such as WireMock; or these
    three are proven on the site only, by hand?
@@ -114,7 +135,7 @@ Decided 2026-12-12: the dependency is `archiew`, the jar of a release.
   `archiew.properties` names, checks its SHA-256, and runs it; nothing is installed by hand
 - A newer version of the tool is a change of the two lines of `archiew.properties`
 
-## archie atlassian, the push and pull workflow
+## archie confluence and jira, the push and pull workflow
 
 **Goal:** the Atlassian sync has a push and pull workflow, as git has one: a push breaks when Confluence was not
 pulled first, and the difference is shown as git shows it, with the same signs. It is built for Confluence; Jira
@@ -128,12 +149,12 @@ what a colleague edited there.
 
 Decided 2026-12-12. `jira status` and `jira push` are built. What is open:
 
-- `archie atlassian jira status`: the issues changed in Jira, to pull
-- `archie atlassian jira pull`: each issue edited in Jira is written into its file as Markdown. The script
+- `archie jira status`: the issues changed in Jira, to pull
+- `archie jira pull`: each issue edited in Jira is written into its file as Markdown. The script
   reads no issue back, so the pull of Jira is new work
-- `archie atlassian jira push`, with an issue edited in Jira since the last pull: refused, as a push of pages
+- `archie jira push`, with an issue edited in Jira since the last pull: refused, as a push of pages
   is, and `--force` writes over it
-- `archie atlassian jira diff <file>`: what a push would change on that issue
+- `archie jira diff <file>`: what a push would change on that issue
 
 **Questions**
 

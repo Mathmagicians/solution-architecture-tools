@@ -45,7 +45,7 @@ final class Lint {
 
             EXAMPLES
               $ archie lint
-              $ archie lint && archie atlassian confluence status
+              $ archie lint && archie confluence status
             """;
 
     private static final String FINDING = "%s:%d: %s: %s";
@@ -68,7 +68,8 @@ final class Lint {
                     Confluence.MIRRORED_FILES,
                     Jira.ISSUES,
                     Adr.OWN_TEMPLATE,
-                    Slidev.DOCKERFILE);
+                    Slidev.DOCKERFILE,
+                    Brief.AI_PROMPT);
 
     private Lint() {}
 

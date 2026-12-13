@@ -24,12 +24,16 @@ class LintTest {
 
     private int lint(String settings) throws IOException {
         Files.writeString(folder.resolve(SETTINGS), settings);
-        return new Archie(out.stream(), err.stream(), false, folder).run("lint");
+        return tool().run("lint");
+    }
+
+    private Archie tool() {
+        return new Archie(out.stream(), err.stream(), false, folder, AccountTest.of(folder));
     }
 
     @Test
     void theSettingsAsInitWritesThemHaveNoFinding() {
-        Archie tool = new Archie(out.stream(), err.stream(), false, folder);
+        Archie tool = tool();
         tool.run("init");
         out.reset();
         err.reset();
@@ -41,13 +45,46 @@ class LintTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "confluence:\n  mirrored-files: .\n",
-                "adr:\n  records: docs/adr\n  draft: Sketch\n",
-                "slidev:\n  port: 4000\n  site: build/site\n  base: /\n  exports: out\n",
-                "jira:\n  project: TRENCH\n"
+                "host: https://trench.example\n",
+                "confluence:\n  enabled: true\n  root-page: 1\n  default-status: Draft\n"
+                        + "  jira-server: a\n  drawio-macro: b\n  mirrored-files: .\n",
+                "adr:\n  records: docs/adr\n  draft: Sketch\n  in-review: Asked\n  decided: Done\n",
+                "slidev:\n  enabled: true\n  decks: docs/slides\n  port: 4000\n  site: build/site\n"
+                        + "  base: /\n  exports: out\n",
+                "diagrams:\n  enabled: true\n  sources: docs/diagrams\n  drawings: out\n"
+                        + "  port: 4747\n  image: kroki\n  mermaid-image: mermaid\n",
+                "jira:\n  enabled: false\n  project: TRENCH\n",
+                "brief:\n  enabled: true\n  program: claude\n  size: m\n  detail: 3\n"
             })
     void aSettingTheTemplateOrTheDefaultsNameIsKnown(String settings) throws IOException {
         assertEquals(OK, lint(settings), err.text());
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "confluence.pages",
+                "confluence.people",
+                "confluence.mirrored-files",
+                "jira.issues",
+                "adr.template",
+                "slidev.dockerfile",
+                "brief.ai-prompt"
+            })
+    void eachSettingThatNamesAFolderOrAFileIsAFindingWhereItIsNotThere(String setting)
+            throws IOException {
+        String[] named = setting.split("\\.");
+
+        assertEquals(REFUSED, lint(named[0] + ":\n  " + named[1] + ": nowhere\n"));
+
+        assertEquals("archie.yaml:2: " + setting + ": nowhere is not there\n", err.portable());
+    }
+
+    @Test
+    void theRecordsHaveNoLineThatTurnsThemOff() throws IOException {
+        assertEquals(REFUSED, lint("adr:\n  enabled: false\n"));
+
+        assertEquals("archie.yaml:2: adr.enabled: is no setting of archie\n", err.portable());
     }
 
     @Test
@@ -82,7 +119,7 @@ class LintTest {
 
     @Test
     void withoutTheFileOfSettingsTheRefusalNamesIt() {
-        int code = new Archie(out.stream(), err.stream(), false, folder).run("lint");
+        int code = tool().run("lint");
 
         assertEquals(REFUSED, code);
         assertTrue(err.text().contains(SETTINGS), err.text());

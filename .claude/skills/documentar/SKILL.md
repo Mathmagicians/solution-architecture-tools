@@ -163,5 +163,5 @@ alone.
 4. The README: no line the change made stale.
 5. The reply: tweet size, what changed and where, and only the decisions that are themathmagician's to take.
    An open decision is one line that reads cold: what it is about, the choice, what the answer changes. The
-   recommendation is one word that names the option, a value or yes or no; "keep it", "as proposed", "as before",
+   option that is drawn is named in one word, a value or yes or no; "keep it", "as proposed", "as before",
    a bare number, and a range of numbers say nothing.

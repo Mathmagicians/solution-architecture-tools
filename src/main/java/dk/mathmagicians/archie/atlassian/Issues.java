@@ -54,7 +54,7 @@ final class Issues {
     private static final String OF_KEY = ISSUE + "/%s";
     private static final String PROPERTY = OF_KEY + "/properties/" + HASH;
     private static final String TRANSITIONS = OF_KEY + "/transitions";
-    private static final String PROJECT = "/rest/api/2/project/%s";
+    static final String PROJECT = "/rest/api/2/project/%s";
     private static final String SEARCH =
             "/rest/api/2/search/jql?jql=%s&maxResults=100&fields=summary,issuetype,status,"
                     + "assignee,parent,labels,priority,updated";

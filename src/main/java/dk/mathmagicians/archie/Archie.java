@@ -11,7 +11,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 /// The command line `archie`: it reads the command, prints what the command asks for, and ends with
@@ -30,6 +32,14 @@ public final class Archie {
     private static final String VERSION = "--version";
     private static final String APPROVER = "--approver";
     private static final String BASE = "--base";
+    private static final List<String> SIZE = List.of("--size", "-s");
+    private static final List<String> DETAIL = List.of("--detail", "-d");
+    private static final String ALL = "--all";
+    private static final String OFF = "--off";
+    private static final String RESET = "--reset";
+    private static final String LOCAL = "--local";
+    private static final String GLOBAL = "--global";
+    private static final String AI_SUMMARY = "--ai-summary";
 
     /// after it every word is a file
     private static final String FILES_FOLLOW = "--";
@@ -41,11 +51,19 @@ public final class Archie {
     private static final String VERSIONED = "%s %s";
     private static final String UNKNOWN_FLAG = "unknown flag: %s";
     private static final String NO_COMMAND = "'%s' is no command of %s";
-    private static final String EITHER = "%s, or %s";
+    private static final String DOCKER = "docker";
     private static final String NO_DOCKER =
             "Docker is not on this machine, and archie slidev plays a deck in it:"
                     + " https://docs.docker.com/get-started/get-docker/";
-    private static final String NO_EDITOR = "no editor: set EDITOR, or open %s";
+    private static final String NO_GIT =
+            "git is not on this machine, and archie adr reads the history of a record from it:"
+                    + " https://git-scm.com/downloads";
+    private static final String ARE_OFF =
+            "%s are off, each needs something outside the tool: "
+                    + NAME
+                    + " init <section> turns one on";
+    private static final String ARE_OFF_IN_DOCKER =
+            "%s are off: " + NAME + " init %s turns them on";
 
     /// What the tool is for, where the help holds no logo to say it.
     private static final String ABOUT =
@@ -62,7 +80,8 @@ public final class Archie {
 
             To start, in the repository that holds your pages:
 
-              archie init     write archie.yaml, the settings of your site
+              archie init             write archie.yaml, the settings of your site
+              archie init <section>   turn on what you use: confluence, jira, slidev, diagrams, brief
             """;
 
     private static final String USAGE =
@@ -72,21 +91,24 @@ public final class Archie {
               archie <command> <subcommand> [flags] [--] [<file>...]
 
             COMMANDS
-              init:        Write archie.yaml, the settings of your site, into this folder
+              init:        Set this folder up: write archie.yaml, and turn a section on or off
               lint:        Lint archie.yaml: a line per finding, and nothing when the settings hold
               wrapper:     Write archiew into this folder: ./archiew runs archie without an install
               ----
-              adr:         Keep the architecture decision records: init, list, add, edit, review, decide
+              adr:         Keep the architecture decision records: list, add, review, decide, update, diff
               nugget:      Dig a named part out of a file, for a page and a slide to share
-              atlassian:   Mirror the pages of Confluence and the issues of Jira
+              confluence:  Mirror the pages of Confluence: render, status, diff, pull, push
+              jira:        Mirror the issues of Jira: render, status, push, and an issue by its key
               slidev:      Present, export, and publish a talk written as Markdown: up, check, down, export, build
               diagrams:    Draw the diagrams written as text, PlantUML and Mermaid, as SVG: generate, up, check, down
+              brief:       Ask for an architecture brief of what you name
               ----
               up:          Start what archie runs in Docker: the deck that was changed last, and Kroki
-              check:       Say what of it is up
-              down:        Stop it
+              check:       Test that external tools you have enabled work on this machine
+              down:        Stop what archie runs in Docker
               ----
               help:        Help about a command
+              man:         The manual: how to get archie, set it up, and use it, as Markdown
               version:     The version of the tool
 
             FLAGS
@@ -96,8 +118,8 @@ public final class Archie {
             EXAMPLES
               $ archie init
               $ archie adr add We mirror our pages from Markdown
-              $ archie atlassian confluence render -- adr/adr001-we-mirror-our-pages-from-markdown.md
-              $ archie atlassian jira render issue.md | less
+              $ archie confluence render -- adr/adr001-we-mirror-our-pages-from-markdown.md
+              $ archie jira render issue.md | less
 
             LEARN MORE
               Use `archie <command> --help` for more about a command.
@@ -106,18 +128,40 @@ public final class Archie {
               command or a flag it does not know.
             """;
 
+    private static final String MANUAL = "README.md";
+
+    private static final String MAN =
+            """
+            The manual of archie, as Markdown: how to get it, how to set it up, and a workflow per
+            stakeholder with its commands. It is the README of the version that runs, so it reads
+            the same without a network.
+
+            USAGE
+              archie man
+
+            FLAGS
+              -h, --help   Show help for a command
+
+            EXAMPLES
+              $ archie man | less
+            """;
+
     private static final String IN_DOCKER =
             """
             What archie runs in Docker: a slideware deck in the browser, and Kroki, which draws the
             diagrams. One deck plays at a time, on the port of the setting slidev.port; archie
-            slidev up <deck> plays another in its place.
+            slidev up <deck> plays another in its place. Each takes the sections that are on, as
+            archie init <section> turns them on.
 
             USAGE
               archie up | check | down
 
             COMMANDS
               up:      Present the deck that was changed last, and start Kroki
-              check:   The deck that is up, with its address, and whether Kroki answers
+              check:   The line of adr, which is always on, with the version git says. Then a line
+                       per section that is on: whether the site of Confluence and of Jira answers
+                       your account, the deck that is up, with its address, whether Kroki answers,
+                       and the version claude says
               down:    Stop the deck and Kroki
 
             FLAGS
@@ -128,49 +172,17 @@ public final class Archie {
               $ archie down
             """;
 
-    private static final String ATLASSIAN =
-            """
-            Mirror the pages of Confluence and the issues of Jira.
-
-            USAGE
-              archie atlassian <subcommand> [flags] [--] <file>...
-
-            SUBCOMMANDS
-              confluence render:   A page as Confluence gets it, nothing sent
-              confluence status:   What a push changes, a line per page, nothing written
-              confluence diff:     What a push changes in a page, as git shows a difference
-              confluence pull:     Each page edited in Confluence, into its file
-              confluence push:     The pages as the files; --force writes over an edit in Confluence
-              jira render:         The description of an issue as Jira gets it, nothing sent
-              jira status:         What a push changes, a line per issue, nothing written
-              jira push:           The issues as the files
-              jira diff, pull:     An issue edited in Jira, compared and into its file (not yet)
-              jira show:           An issue of Jira: type, status, parent, summary, description
-              jira list:           The issues of the project, or of a JQL, a line per issue
-              jira types:          The issue types of the project
-              jira move:           An issue of Jira to another status
-              jira retype:         An issue of Jira to another issue type, and parent
-              jira append:         A paragraph at the end of the description of an issue of Jira
-              jira replace:        A text of the description of an issue of Jira, replaced
-
-            FLAGS
-              -h, --help   Show help for a command
-
-            EXAMPLES
-              $ archie atlassian confluence render -- adr/0001-we-mirror.md
-              $ archie atlassian jira render issue.md | less
-            """;
-
     private final PrintStream out;
     private final PrintStream err;
     private final boolean onATerminal;
     private final Path folder;
     private final Slidev.Docker docker;
+    private final Account account;
 
     /// `onATerminal` says a person reads the output: the help opens with the logo. Piped, it holds
     /// text only. `folder` is where the tool is run, the folder of a repository.
-    Archie(PrintStream out, PrintStream err, boolean onATerminal, Path folder) {
-        this(out, err, onATerminal, folder, Archie::docker);
+    Archie(PrintStream out, PrintStream err, boolean onATerminal, Path folder, Account account) {
+        this(out, err, onATerminal, folder, Archie::docker, account);
     }
 
     /// As above, with the Docker the commands of `slidev` call.
@@ -179,12 +191,14 @@ public final class Archie {
             PrintStream err,
             boolean onATerminal,
             Path folder,
-            Slidev.Docker docker) {
+            Slidev.Docker docker,
+            Account account) {
         this.out = out;
         this.err = err;
         this.onATerminal = onATerminal;
         this.folder = folder;
         this.docker = docker;
+        this.account = account;
     }
 
     /// Docker of the machine: what a command prints is kept, what it has to say goes to the
@@ -199,7 +213,23 @@ public final class Archie {
                     new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             return new Slidev.Docker.Answer(process.waitFor(), printed);
         } catch (IOException e) {
-            throw new Refused(NO_DOCKER);
+            throw switch (command.get(0)) {
+                case DOCKER -> new Refused(NO_DOCKER);
+                case Adr.GIT -> new Refused(NO_GIT);
+                default -> Brief.notThere(command.get(0));
+            };
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new Refused("interrupted");
+        }
+    }
+
+    /// The program gets the terminal of the person: it reads what is typed, and prints itself.
+    static int atTheTerminal(List<String> command) {
+        try {
+            return new ProcessBuilder(command).inheritIO().start().waitFor();
+        } catch (IOException e) {
+            throw Brief.notThere(command.get(0));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new Refused("interrupted");
@@ -208,7 +238,9 @@ public final class Archie {
 
     public static void main(String[] args) {
         boolean onATerminal = System.console() != null && System.console().isTerminal();
-        System.exit(new Archie(System.out, System.err, onATerminal, Path.of("")).run(args));
+        Path folder = Path.of("");
+        Archie tool = new Archie(System.out, System.err, onATerminal, folder, Account.of(folder));
+        System.exit(tool.run(args));
     }
 
     /// Runs one command, the help when none is named, and gives the code the process ends with.
@@ -221,6 +253,15 @@ public final class Archie {
         boolean flags = true;
         List<String> approvers = new ArrayList<>();
         List<String> bases = new ArrayList<>();
+        List<String> sizes = new ArrayList<>();
+        List<String> details = new ArrayList<>();
+        boolean reset = false;
+        boolean all = false;
+        boolean off = false;
+        boolean local = false;
+        boolean global = false;
+        boolean aiSummary = false;
+        int filesFrom = -1;
         // the flag whose value the next word is
         List<String> valued = null;
         for (String arg : args) {
@@ -231,6 +272,10 @@ public final class Archie {
                 words.add(arg);
             } else if (arg.equals(FILES_FOLLOW)) {
                 flags = false;
+                // counted from the word after the command
+                filesFrom = Math.max(0, words.size() - 1);
+            } else if (arg.equals(AI_SUMMARY)) {
+                aiSummary = true;
             } else if (arg.equals(APPROVER)) {
                 valued = approvers;
             } else if (arg.startsWith(APPROVER + IS)) {
@@ -239,6 +284,26 @@ public final class Archie {
                 valued = bases;
             } else if (arg.startsWith(BASE + IS)) {
                 bases.add(arg.substring((BASE + IS).length()));
+            } else if (SIZE.contains(arg)) {
+                valued = sizes;
+            } else if (arg.startsWith(SIZE.get(0) + IS)) {
+                sizes.add(arg.substring((SIZE.get(0) + IS).length()));
+            } else if (DETAIL.contains(arg)) {
+                valued = details;
+            } else if (arg.startsWith(DETAIL.get(0) + IS)) {
+                details.add(arg.substring((DETAIL.get(0) + IS).length()));
+            } else if (arg.equals(ALL)) {
+                all = true;
+            } else if (arg.equals(OFF)) {
+                off = true;
+            } else if (arg.equals(RESET)) {
+                all = true;
+                off = true;
+                reset = true;
+            } else if (arg.equals(LOCAL)) {
+                local = true;
+            } else if (arg.equals(GLOBAL)) {
+                global = true;
             } else if (HELP.contains(arg)) {
                 help = true;
             } else if (arg.equals(VERSION)) {
@@ -255,9 +320,23 @@ public final class Archie {
         }
         String command = words.isEmpty() ? "" : words.get(0);
         List<String> rest = words.subList(Math.min(1, words.size()), words.size());
-        String base = bases.isEmpty() ? null : bases.get(bases.size() - 1);
+        Flags given =
+                new Flags(
+                        help,
+                        version,
+                        approvers,
+                        last(bases),
+                        last(sizes),
+                        last(details),
+                        all,
+                        off,
+                        reset,
+                        local,
+                        global,
+                        aiSummary,
+                        filesFrom);
         try {
-            return run(command, rest, help, version, approvers, base);
+            return run(command, rest, given);
         } catch (Refused refused) {
             err.println(said(refused.getMessage()));
             return REFUSED;
@@ -269,13 +348,31 @@ public final class Archie {
         return SAID.formatted(NAME, message);
     }
 
-    private int run(
-            String command,
-            List<String> rest,
+    /// A flag given twice keeps its last value; the approvers are all kept.
+    private record Flags(
             boolean help,
             boolean version,
             List<String> approvers,
-            String base) {
+            String base,
+            String size,
+            String detail,
+            boolean all,
+            boolean off,
+            boolean reset,
+            boolean local,
+            boolean global,
+            boolean aiSummary,
+            int filesFrom) {}
+
+    private static String last(List<String> values) {
+        return values.isEmpty() ? null : values.get(values.size() - 1);
+    }
+
+    private int run(String command, List<String> rest, Flags given) {
+        boolean help = given.help();
+        boolean version = given.version();
+        List<String> approvers = given.approvers();
+        String base = given.base();
         if (version || command.equals("version")) {
             out.println(VERSIONED.formatted(NAME, version()));
             return OK;
@@ -297,10 +394,42 @@ public final class Archie {
                     out.print(Init.HELP);
                     return OK;
                 }
+                Init.Asked asked =
+                        new Init.Asked(
+                                List.copyOf(rest),
+                                given.all(),
+                                given.off(),
+                                given.reset(),
+                                given.local(),
+                                given.global());
                 Console console = System.console();
-                String named =
-                        onATerminal && console != null ? console.readLine("%s", Init.ASK) : null;
-                return Init.run(folder, out, err, named);
+                boolean asks = onATerminal && console != null && Init.asks(asked, account);
+                String named = asks ? console.readLine("%s", Init.ASK) : null;
+                return Init.run(folder, out, err, named, asked, Init::onThePath, account);
+            }
+            case Brief.SECTION -> {
+                if (help) {
+                    out.print(Brief.HELP);
+                } else {
+                    Brief.run(
+                            folder,
+                            account,
+                            Archie::atTheTerminal,
+                            given.size(),
+                            given.detail(),
+                            rest);
+                }
+            }
+            case "man" -> {
+                if (help) {
+                    out.print(MAN);
+                    return OK;
+                }
+                try (InputStream manual = resource(MANUAL)) {
+                    out.print(new String(manual.readAllBytes(), StandardCharsets.UTF_8));
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
             }
             case "lint" -> {
                 if (help) {
@@ -316,25 +445,26 @@ public final class Archie {
                     Wrapper.run(folder, out);
                 }
             }
-            case "slidev" -> {
+            case Slidev.SECTION -> {
                 if (help || rest.isEmpty()) {
                     out.print(Slidev.HELP);
                 } else {
+                    Settings.ofOrDefaults(folder, account).needs(Slidev.SECTION);
                     Slidev.run(folder, out, docker, base, rest);
                 }
             }
             case "up", "check", "down" -> {
                 if (help) {
                     out.print(IN_DOCKER);
-                } else {
-                    Slidev.run(folder, out, docker, base, List.of(command));
-                    Diagrams.run(folder, out, docker, List.of(command));
+                    return OK;
                 }
+                return inDocker(command, base);
             }
-            case "diagrams" -> {
+            case Diagrams.SECTION -> {
                 if (help || rest.isEmpty()) {
                     out.print(Diagrams.HELP);
                 } else {
+                    Settings.ofOrDefaults(folder, account).needs(Diagrams.SECTION);
                     Diagrams.run(folder, out, docker, rest);
                 }
             }
@@ -346,11 +476,10 @@ public final class Archie {
                             folder,
                             out,
                             LocalDate.now(),
-                            Archie::edit,
-                            Account.of(folder),
+                            account,
                             Archie::githubUser,
-                            approvers,
-                            rest);
+                            docker,
+                            new Adr.Asked(rest, given.filesFrom(), approvers, given.aiSummary()));
                 }
             }
             case "nugget" -> {
@@ -360,17 +489,18 @@ public final class Archie {
                     Nugget.run(folder, out, rest);
                 }
             }
-            case "atlassian" -> {
+            case Confluence.COMMAND -> {
                 if (help) {
-                    out.print(ATLASSIAN);
-                    return OK;
+                    out.print(Confluence.HELP);
+                } else {
+                    Confluence.run(folder, account, out, rest.toArray(String[]::new));
                 }
-                String[] files =
-                        rest.subList(Math.min(1, rest.size()), rest.size()).toArray(String[]::new);
-                switch (rest.isEmpty() ? "" : rest.get(0)) {
-                    case Confluence.COMMAND -> Confluence.run(folder, out, files);
-                    case Jira.COMMAND -> Jira.run(folder, out, files);
-                    default -> throw Refused.usage(EITHER.formatted(Confluence.USAGE, Jira.USAGE));
+            }
+            case Jira.COMMAND -> {
+                if (help) {
+                    out.print(Jira.HELP);
+                } else {
+                    Jira.run(folder, account, out, rest.toArray(String[]::new));
                 }
             }
             default -> {
@@ -380,6 +510,62 @@ public final class Archie {
             }
         }
         return OK;
+    }
+
+    /// `check` opens with the records, which are always on. Where none of the sections is on, the
+    /// ones the repository has off are named, with the command that turns one on.
+    private int inDocker(String command, String base) {
+        Settings settings = Settings.ofOrDefaults(folder, account);
+        List<String> word = List.of(command);
+        boolean check = command.equals("check");
+        Map<String, Runnable> sections = new LinkedHashMap<>();
+        if (check) {
+            sections.put(Confluence.COMMAND, () -> Confluence.check(folder, account, out));
+            sections.put(Jira.COMMAND, () -> Jira.check(folder, account, out));
+        }
+        sections.put(Slidev.SECTION, () -> Slidev.run(folder, out, docker, base, word));
+        sections.put(Diagrams.SECTION, () -> Diagrams.run(folder, out, docker, word));
+        if (check) {
+            sections.put(Brief.SECTION, () -> Brief.check(folder, docker, out));
+        }
+        int code = check ? answered(() -> Adr.check(docker, out)) : OK;
+        List<String> off = new ArrayList<>();
+        boolean none = true;
+        for (Map.Entry<String, Runnable> section : sections.entrySet()) {
+            String name = section.getKey();
+            if (settings.on(name)) {
+                none = false;
+                code = Math.max(code, answered(section.getValue()));
+            } else if (settings.inTheRepository(name)) {
+                // off for the person only: said by its own line, with its place
+                err.println(said(settings.off(name).getMessage()));
+            } else {
+                off.add(name);
+            }
+        }
+        if (none && off.size() == 1) {
+            err.println(said(settings.off(off.getFirst()).getMessage()));
+        } else if (none && !off.isEmpty()) {
+            String named =
+                    String.join(", ", off.subList(0, off.size() - 1)) + " and " + off.getLast();
+            err.println(
+                    said(
+                            check
+                                    ? ARE_OFF.formatted(named)
+                                    : ARE_OFF_IN_DOCKER.formatted(named, String.join(" ", off))));
+        }
+        return code;
+    }
+
+    /// A refusal is a line, and what comes after it still runs.
+    private int answered(Runnable asked) {
+        try {
+            asked.run();
+            return OK;
+        } catch (Refused refused) {
+            err.println(said(refused.getMessage()));
+            return REFUSED;
+        }
     }
 
     /// The user of GitHub: `GITHUB_ACTOR` in a pipeline, else the login `gh` is signed in with, or
@@ -402,31 +588,6 @@ public final class Archie {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return null;
-        }
-    }
-
-    /// Opens the file in the editor of the person at the terminal, `VISUAL` or else `EDITOR`, and
-    /// waits until it is closed.
-    private static void edit(Path file) {
-        String editor = System.getenv("VISUAL");
-        if (editor == null || editor.isBlank()) {
-            editor = System.getenv("EDITOR");
-        }
-        if (editor == null || editor.isBlank()) {
-            throw new Refused(NO_EDITOR, file);
-        }
-        List<String> command = new ArrayList<>(List.of(editor.trim().split("\\s+")));
-        command.add(file.toString());
-        try {
-            int code = new ProcessBuilder(command).inheritIO().start().waitFor();
-            if (code != 0) {
-                throw Refused.endedWith(editor, code);
-            }
-        } catch (IOException e) {
-            throw new Refused(editor + " does not start: " + e.getMessage());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new Refused(editor + " was interrupted");
         }
     }
 

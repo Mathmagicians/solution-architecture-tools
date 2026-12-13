@@ -8,7 +8,7 @@ GRADLE := ./gradlew
 VERSION = $(eval VERSION := $(shell $(GRADLE) -q :version))$(VERSION)
 RELEASE = $(eval RELEASE := $(shell $(GRADLE) -q :nextVersion))$(RELEASE)
 # the logo, the one the tool's help prints
-LOGO := src/main/resources/dk/mathmagicians/archtool/logo.txt
+LOGO := src/main/resources/dk/mathmagicians/archie/logo.txt
 # where make install puts the command line: PREFIX/lib/archie, and its launcher linked as PREFIX/bin/archie
 PREFIX ?= $(HOME)/.local
 # gh without its pager: a target prints and ends
@@ -17,9 +17,9 @@ GH := GH_PAGER= gh
 GITHUB_REPO = $(eval GITHUB_REPO := $(shell git remote -v 2>/dev/null | awk '/^origin.*\(fetch\)/ { print $$2 }' | sed -E 's|.*github.com[:/]||; s|\.git$$||'))$(GITHUB_REPO)
 
 .DEFAULT_GOAL := help
-.PHONY: help check build test format clean version next-version install run uninstall git-tag gh-init gh-settings gh-main-protection gh-check gh-settings-check gh-main-protection-check gh-pages gh-pages-check
-.PHONY: download download-check gh-release-download jar gh-release-jar
-.PHONY: adr-check adr-decide adr-approve gh-release slides-lock slides-up slides-check slides-down slides-export gh-pages-build gh-pages-publish
+.PHONY: help check build test gradle-verification format clean version next-version install uninstall git-tag gh-init gh-settings gh-main-protection gh-check gh-settings-check gh-main-protection-check gh-pages gh-pages-check
+.PHONY: download download-check gh-release-download jar gh-release-jar git-tag-local
+.PHONY: adr-check adr-decide adr-approve gh-release slides-lock docker-lint gh-pages-build gh-pages-publish
 
 # sections are the ##@ lines, targets the ## comments
 help:      ## this list, with the logo
@@ -36,6 +36,12 @@ build:     ## format the Java sources that are off, compile, unit tests, jar; wi
 
 test:      ## unit tests
 	@$(GRADLE) test
+
+# Gradle holds every build to this file once it is there. The tasks are the ones the targets of this file run, so
+# what a task resolves while it runs is in it; a run adds to the file and keeps what it holds
+gradle-verification:   ## write gradle/verification-metadata.xml, the SHA-256 of every jar the build resolves and of its metadata; after a change of a dependency, a plugin, or Gradle
+	@$(GRADLE) -q --write-verification-metadata sha256 build installDist runnableJar standaloneDistZip
+	@echo "gradle/verification-metadata.xml, $$(grep -c '<sha256 ' gradle/verification-metadata.xml) checksums"
 
 format:    ## format the Java sources in place, without a build
 	@$(GRADLE) spotlessApply
@@ -57,10 +63,6 @@ install:   ## build archie from this checkout and put it under PREFIX, default ~
 	@cp -R build/install/$(NAME) $(PREFIX)/lib/$(NAME)
 	@ln -sf $(PREFIX)/lib/$(NAME)/bin/$(NAME) $(PREFIX)/bin/$(NAME)
 	@echo "$(PREFIX)/bin/$(NAME)"
-
-run:       ## install archie, then run it: ARGS='<command>', the help without
-	@$(MAKE) --no-print-directory install > /dev/null
-	@$(PREFIX)/bin/$(NAME) $(ARGS)
 
 uninstall:   ## remove what make install put under PREFIX
 	@rm -rf $(PREFIX)/lib/$(NAME) $(PREFIX)/bin/$(NAME)
@@ -91,7 +93,7 @@ jar:   ## the tool as one jar that java -jar runs on a Java 25, build/distributi
 	@java -jar $(JAR) --version
 	@echo "$(JAR), $$(du -h $(JAR) | cut -f1)"
 
-##@ The decks of docs/slides/, played by the tool of this checkout: Docker is all the machine needs
+##@ The decks of docs/slides/
 # the command line of this checkout, built before a target runs it
 TOOL := build/install/$(NAME)/bin/$(NAME)
 tool = $(GRADLE) -q installDist && $(TOOL)
@@ -101,68 +103,39 @@ SITE := build/site
 DECKS := docs/slides
 BASE = /$(notdir $(GITHUB_REPO))/
 
+# the base of the decks' image, by its tag and its digest: the Dockerfile is its one home
+DECKS_BASE = mcr.microsoft.com/$(shell sed -n 's/^FROM $${MCR}//p' $(DECKS)/Dockerfile)
+
 slides-lock:   ## write $(DECKS)/package-lock.json from $(DECKS)/package.json, with the npm of the image the decks play in; after a change to package.json
-	@docker run --rm -v $(CURDIR)/$(DECKS):/slides -w /slides --entrypoint npm mcr.microsoft.com/playwright:v1.64.1-noble install --package-lock-only --ignore-scripts --no-audit --no-fund
+	@docker run --rm -v $(CURDIR)/$(DECKS):/slides -w /slides --entrypoint npm $(DECKS_BASE) install --package-lock-only --ignore-scripts --no-audit --no-fund
 
-slides-up:   ## a deck in the browser, live reload and presenter notes: DECK=<deck>, default archies-journey; again after a change, to show it
-	@$(tool) slidev up $(or $(DECK),archies-journey)
+##@ The Dockerfiles
+# hadolint, the hadolint project's linter of Dockerfiles, GPL-3.0: its image of Docker Hub, named by its tag and
+# the digest of that tag, run without a network, since it reads the file it is handed and nothing else
+HADOLINT := hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d
+DOCKERFILES := $(DECKS)/Dockerfile
 
-slides-check:   ## the decks that are up, a line each with its address, or that none is
-	@$(tool) slidev check
+docker-lint:   ## hold every Dockerfile against hadolint's rules, each printed with its findings; red on a warning or an error
+	@status=0; for file in $(DOCKERFILES); do echo "$$file"; docker run --rm -i --network none $(HADOLINT) hadolint --failure-threshold warning - < $$file || status=1; done; exit $$status
 
-slides-down:   ## stop the decks that are up
-	@$(tool) slidev down
+##@ The site GitHub Pages serves
 
-slides-export:   ## every deck as a PDF and a PowerPoint with editable text, under docs/generated/slides, to commit
-	@$(tool) slidev export
-
-##@ The diagrams of docs/, drawn
-
-diagrams:   ## every diagram written as text under docs, a .puml or a .mmd file, as an SVG under docs/generated/diagrams, to commit; Kroki draws, in Docker
-	@$(tool) diagrams generate
-
-diagrams-up:   ## Kroki, answering on this machine only, on the port of the setting diagrams.port
-	@$(tool) diagrams up
-
-diagrams-check:   ## whether Kroki answers
-	@$(tool) diagrams check
-
-diagrams-down:   ## stop Kroki
-	@$(tool) diagrams down
-
-.PHONY: diagrams diagrams-up diagrams-check diagrams-down
-
-##@ Everything of archie that runs in Docker
-
-archie-up:   ## the deck that was changed last in the browser, and Kroki: a line each with its address
-	@$(tool) up
-
-archie-check:   ## the decks that are up, and whether Kroki answers
-	@$(tool) check
-
-archie-down:   ## stop the decks and Kroki
-	@$(tool) down
-
-.PHONY: archie-up archie-check archie-down
-
-# the latest release, where it carries its jar: the version the page hands out, so its line never names a
-# download that is not there
-RELEASED = $(GH) release view --json tagName,assets --jq '(.tagName | ltrimstr("v")) as $$v | select(any(.assets[]; .name == "$(NAME)-" + $$v + ".jar")) | $$v'
-# the line that gets archie into a repository, written for a page, with the version of the shell variable v
-GET = curl -fsSLO https://github.com/$(GITHUB_REPO)/releases/download/v$$v/$(NAME)-$$v.jar &amp;&amp; java -jar $(NAME)-$$v.jar wrapper &amp;&amp; rm $(NAME)-$$v.jar
+# the line that gets archie into a repository, written for a page: the jar of the version this build is
+GET = curl -fsSLO https://github.com/$(GITHUB_REPO)/releases/download/v$(VERSION)/$(NAME)-$(VERSION).jar &amp;&amp; java -jar $(NAME)-$(VERSION).jar wrapper &amp;&amp; rm $(NAME)-$(VERSION).jar
 
 # .nojekyll has Pages serve the files as they are; the page at BASE has the button that copies the line that gets
-# archie, and lists the decks by their titles
-gh-pages-build:   ## the site GitHub Pages serves, under build/site: every deck as a static site of its own, served under /<repository>/, and a page that lists them
+# archie, and lists the decks by their titles. The line names the jar of this build's version, so the site is
+# built on the commit of a release, and a SNAPSHOT, which no release carries, is refused
+gh-pages-build:   ## the site GitHub Pages serves, under build/site, built on the commit of a release: every deck as a static site of its own, served under /<repository>/, and a page that lists them and hands out the line that gets that release
+	@case "$(VERSION)" in *-SNAPSHOT) echo "$(VERSION) is no release: the page hands out the line that gets a release, so the site is built on a commit that carries a release tag"; exit 1;; esac
 	@rm -rf $(SITE) && mkdir -p $(SITE) && touch $(SITE)/.nojekyll
 	@$(tool) slidev build --base $(BASE)
-	@v=$$($(RELEASED)); [ -n "$$v" ] || { echo "the latest release carries no $(NAME)-<version>.jar: the page would hand out a line that fails. Release first: a merge to main"; exit 1; }; \
-	 { echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'; \
+	@{ echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'; \
 	   echo '<meta name="color-scheme" content="light dark"><title>archie</title>'; \
 	   echo '<body style="font-family: system-ui, sans-serif; max-width: 44rem; margin: 3rem auto; padding: 0 1rem">'; \
 	   echo '<pre>'; sed 's/&/\&amp;/g; s/</\&lt;/g' $(LOGO); echo '</pre>'; \
 	   echo '<p><button onclick="navigator.clipboard.writeText(document.getElementById(&quot;get&quot;).textContent); this.textContent = &quot;Copied: paste it in your repository ✨&quot;" style="padding: 0.8rem 1.6rem; border: none; border-radius: 2rem; background: #2f7d4f; color: white; font: inherit; font-weight: 600; cursor: pointer">I want Archie ✨</button></p>'; \
-	   echo '<pre id="get" style="white-space: pre-wrap; word-break: break-all; padding: 1rem; border: 1px solid #8884; border-radius: 0.5rem">'"$(GET)"'</pre>'; \
+	   echo '<pre id="get" style="white-space: pre-wrap; word-break: break-all; padding: 1rem; border: 1px solid #8884; border-radius: 0.5rem">$(GET)</pre>'; \
 	   echo '<p>Run it in your repository, with Java 25: it writes <code>archiew</code>, and <code>./archiew help</code> is Archie.</p><ul>'; \
 	   for d in $(DECKS)/*.md; do n=$$(basename $$d .md); echo "<li><a href=\"$$n/\">$$(sed -n 's/^title: *//p' $$d | sed -n 1p)</a></li>"; done; \
 	   echo '</ul><p><a href="https://github.com/$(GITHUB_REPO)">The source</a></p></body></html>'; } > $(SITE)/index.html
@@ -239,15 +212,19 @@ gh-settings-check:   ## the settings of the repository as GitHub holds them, a l
 gh-main-protection-check:   ## the protection of main as GitHub holds it, a line each; red when main is not protected
 	@$(GH) api repos/$(GITHUB_REPO)/branches/main/protection --jq '"main is protected", "  required checks: \(.required_status_checks.contexts | join(", "))", "  branch up to date before merge: \(.required_status_checks.strict)", "  admins included: \(.enforce_admins.enabled)", "  approving reviews: \(.required_pull_request_reviews.required_approving_review_count)", "  linear history: \(.required_linear_history.enabled)", "  force push: \(.allow_force_pushes.enabled)", "  deletions: \(.allow_deletions.enabled)"'
 
-git-tag:   ## tag v<RELEASE> on HEAD and push it; a tag that is there is left as it is; RELEASE defaults to the version of a tagged HEAD, else the next
-	@git rev-parse -q --verify refs/tags/v$(RELEASE) > /dev/null || { git tag -a v$(RELEASE) -m "release $(RELEASE)" && git push origin v$(RELEASE); }
+# a build on a tagged commit says the version of the tag: the pipeline tags on the runner, builds and checks, and
+# pushes the tag when the build is green
+git-tag-local:   ## tag v<RELEASE> on HEAD, on this machine only, so a build says the version it is released as; a tag that is there is left as it is
+	@git rev-parse -q --verify refs/tags/v$(RELEASE) > /dev/null || git tag -a v$(RELEASE) -m "release $(RELEASE)"
+
+git-tag: git-tag-local   ## tag v<RELEASE> on HEAD and push it; a tag that is there is left as it is; RELEASE defaults to the version of a tagged HEAD, else the next
+	@git push -q origin v$(RELEASE)
 
 gh-release:   ## the release v<RELEASE> on GitHub Releases, where a download is put; the tag is there, make git-tag; a release that is there is left as it is
 	@$(GH) release view v$(RELEASE) > /dev/null 2>&1 || $(GH) release create v$(RELEASE) --verify-tag --title "$(NAME) $(RELEASE)" --generate-notes
 	@$(GH) release view v$(RELEASE) --json url --jq '"released: \(.url)"'
 
-# jlink cuts a Java for the machine it runs on, so the pipeline runs this once per operating system
-gh-release-jar: jar   ## put the jar on the release v<RELEASE>, after it said its version; a jar that is there is put again
+gh-release-jar: jar  ## put the jar on the release v<RELEASE>, after it said its version; a jar that is there is put again
 	@$(GH) release upload v$(RELEASE) $(JAR) --clobber
 	@cp $(JAR) $(LATEST_JAR) && $(GH) release upload v$(RELEASE) $(LATEST_JAR) --clobber
 

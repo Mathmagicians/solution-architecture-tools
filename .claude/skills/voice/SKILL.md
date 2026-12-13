@@ -14,9 +14,11 @@ Every file outside `.claude/` reads as written by the team, once, in the present
   "robust", no "nice".
 - Once. A fact lives in its home, see `/dry`, and every other place refers to it by name. No remarks about where
   a version comes from, no tool names in the team's files, no restated rules in comments.
-- Agents, Claude, and `CLAUDE.md` are mentioned in `.claude/` and `CLAUDE.md` only.
-- A comment in the code follows `/code-comments`: what the code does and the fact it cannot say, no process, no
-  people, no fluff.
+- Agents, Claude, and `CLAUDE.md` are mentioned in `.claude/` and `CLAUDE.md` only. The one exception is
+  `claude`, the program `archie brief` calls, and the skill it takes as its prompt: they are named as Docker is,
+  as what a command needs.
+- A comment in the code follows `/code-comments`: only the why the code cannot say, in one line, no history, no
+  process, no people.
 - A legend explains a diagram's arrows. Prose points at the legend in one line and never restates it.
 - The person we pair with is themathmagician, by that name and no other: in a reply, in a message to another
   session, in a plan file, and under `.claude/`.

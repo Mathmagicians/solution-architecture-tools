@@ -11,5 +11,5 @@ Confluence with the status of the change, Draft, in review for a pull request, D
 |---|---|---|---|---|---|---|
 | The decision records are mirrored from a pipeline, with the status of the change | | Discovery | | | | [map](discovery.md#the-decision-records-are-mirrored-from-a-pipeline-with-the-status-of-the-change) |
 
-It follows 0.1.0, the cut. The features parked there, the push and pull workflow, the slides, and the drawings,
+It follows 0.1.2, the cut. The features parked there, the push and pull workflow, the slides, and the drawings,
 wait for the release themathmagician names for each.

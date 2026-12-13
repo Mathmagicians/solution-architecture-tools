@@ -9,7 +9,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -41,13 +43,17 @@ class AdrTest {
     private static final String GRETA = "@Greta.Gnome";
     private static final String DIGBY = "@Digby.Spade";
 
+    private static final String DECISION = "cb45b6a";
+    private static final String NEWER = "9d0e1f2";
+    private static final String DIFF = "-three stages\n+four stages\n";
+    private static final String LABEL = "<sub>`[0]-[0]` kept by `archie adr`</sub>";
+
     private static final Pattern STAMP =
             Pattern.compile("^\\| (?:Status|Approved by) \\| (.*) \\|$");
 
     @TempDir Path folder;
 
     private final Printed out = new Printed();
-    private final List<Path> opened = new ArrayList<>();
     private String githubUser = "archie";
 
     @BeforeEach
@@ -60,15 +66,67 @@ class AdrTest {
     }
 
     private void run(List<String> approvers, String... words) {
+        run(new Adr.Asked(List.of(words), approvers));
+    }
+
+    private void run(Adr.Asked asked) {
         Adr.run(
                 folder,
                 out.stream(),
                 TODAY,
-                opened::add,
                 new Account(folder, folder.resolve("home"), name -> null),
                 () -> githubUser,
-                approvers,
-                List.of(words));
+                this::machine,
+                asked);
+    }
+
+    /// The git and the claude of the test: what a command prints, by the command as it is typed. A
+    /// command no test named ends with 1.
+    private final Map<String, String> answers = new LinkedHashMap<>();
+
+    private final List<List<String>> ran = new ArrayList<>();
+
+    private Slidev.Docker.Answer machine(List<String> command) {
+        ran.add(command);
+        String printed = answers.get(String.join(" ", command));
+        return new Slidev.Docker.Answer(printed == null ? 1 : 0, printed == null ? "" : printed);
+    }
+
+    private static String path(String name) {
+        return RECORDS + "/" + name;
+    }
+
+    @Test
+    void checkSaysTheRecordsAreOnWithTheVersionGitSays() {
+        answers.put("git --version", "git version 2.47.1\n");
+
+        Adr.check(this::machine, out.stream());
+
+        assertEquals("adr: on, git answers: git version 2.47.1\n", out.portable());
+    }
+
+    @Test
+    void checkIsRefusedWhereGitDoesNotAnswer() {
+        Refused refused = assertThrows(Refused.class, () -> Adr.check(this::machine, out.stream()));
+
+        assertEquals("git --version ended with 1", refused.getMessage());
+    }
+
+    /// The history git has of a record: the commit `cb45b6a`, in which it says Decided, under a
+    /// newer one in which it says In review, and the diff of the file against the first.
+    private void gitHoldsTheDecisionOf(String name) {
+        String file = path(name);
+        answers.put(
+                "git log --format=%h -S| Status | Decided | -- " + file, NEWER + "\n" + DECISION);
+        answers.put("git show " + NEWER + ":./" + file, "| Status | In review |\n");
+        answers.put("git show " + DECISION + ":./" + file, "| Status | Decided |\n");
+        answers.put("git diff " + DECISION + " -- " + file, DIFF);
+    }
+
+    private String changelog(String name) throws IOException {
+        String written = Files.readString(record(name));
+        int from = written.indexOf("## Changelog");
+        return from < 0 ? "" : written.substring(from, written.indexOf("## Impact"));
     }
 
     private String printed() {
@@ -191,7 +249,7 @@ class AdrTest {
     }
 
     @Test
-    void editWithApproversWritesThemIntoTheRecordAndOpensNoEditor() throws IOException {
+    void editWithApproversWritesThemIntoTheRecord() throws IOException {
         run("add", PAGES_TITLE);
         out.reset();
 
@@ -199,19 +257,13 @@ class AdrTest {
 
         assertEquals(record(PAGES) + "\n", printed());
         assertEquals("Draft, " + ARCHIE + ", " + GRETA, stamp(PAGES));
-        assertEquals(List.of(), opened);
     }
 
     @Test
-    void initWritesTheTemplateOfTheToolIntoTheFolderAndLeavesOneThatIsThere() throws IOException {
-        run("init");
-
-        assertEquals(record(Adr.TEMPLATE) + "\n", printed());
-        assertEquals(Adr.template(), Files.readString(record(Adr.TEMPLATE)));
+    void theTemplateOfTheFolderIsWrittenByInitAndAdrRefusesItWithItsUsage() {
         Refused refused = assertThrows(Refused.class, () -> run("init"));
-        assertTrue(
-                refused.getMessage().endsWith("is there, and stays as it is"),
-                refused.getMessage());
+
+        assertTrue(refused.getMessage().startsWith("usage: archie adr list"), refused.getMessage());
     }
 
     @ParameterizedTest
@@ -238,8 +290,225 @@ class AdrTest {
         assertEquals(added + "\n", printed());
         String written = Files.readString(added);
         assertTrue(written.startsWith("# ADR001: " + PAGES_TITLE + "\n"), written);
-        assertTrue(written.contains("| Date | " + TODAY + " |"), written);
+        assertTrue(written.contains("| Created | " + TODAY + ", @archie |"), written);
         assertEquals("Draft, Pending", stamp(PAGES));
+    }
+
+    @Test
+    void addWritesTheDayAloneWhereNoPlaceGivesTheNameOfTheAuthor() throws IOException {
+        githubUser = null;
+
+        run("add", PAGES_TITLE);
+
+        String written = Files.readString(record(PAGES));
+        assertTrue(written.contains("| Created | " + TODAY + " |"), written);
+    }
+
+    @Test
+    void listReadsTheDayOfARecordWrittenBeforeFromItsRowDate() throws IOException {
+        Files.createDirectories(record(""));
+        Files.writeString(
+                record("adr003-an-older-one.md"),
+                "# ADR003: An older one\n\n| | |\n|---|---|\n| Status | Decided |\n"
+                        + "| Date | 2026-12-01 |\n");
+
+        run("list");
+
+        assertEquals("003\tDecided\t2026-12-01\tAn older one\n", printed());
+    }
+
+    @Test
+    void decideAddsItsLineToTheChangelogUnderTheHeaderWithTheLabel() throws IOException {
+        run("add", HAT_TITLE);
+
+        run("decide");
+
+        assertEquals(
+                "## Changelog\n\n- " + TODAY + ", @archie: decided\n\n" + LABEL + "\n\n",
+                changelog(HAT));
+        String written = Files.readString(record(HAT));
+        assertTrue(written.indexOf("| Approved by |") < written.indexOf("## Changelog"), written);
+    }
+
+    @Test
+    void anApprovalOfARecordThatIsDecidedAddsItsOwnLineAfterTheFirst() throws IOException {
+        run("add", HAT_TITLE);
+        run(List.of(GRETA), "decide", "1");
+
+        run(List.of(GRETA, DIGBY), "decide", "1");
+
+        assertEquals(
+                "## Changelog\n\n- %1$s, %2$s: decided\n- %1$s, %3$s: decided\n\n%4$s\n\n"
+                        .formatted(TODAY, GRETA, DIGBY, LABEL),
+                changelog(HAT));
+    }
+
+    @Test
+    void updateSendsADecidedRecordBackToReviewAndSaysSinceWhichCommit() throws IOException {
+        run("add", HAT_TITLE);
+        run(List.of(GRETA), "decide");
+        gitHoldsTheDecisionOf(HAT);
+        out.reset();
+
+        run("update", "1");
+
+        assertEquals(record(HAT) + "\n", printed());
+        assertEquals("In review, Pending", stamp(HAT));
+        String written = Files.readString(record(HAT));
+        assertTrue(written.contains("| Updated | " + TODAY + ", @archie |"), written);
+        assertEquals(
+                "## Changelog\n\n- %1$s, %2$s: decided\n- %1$s, @archie: updated since %3$s. archie adr diff %3$s -- 1\n\n%4$s\n\n"
+                        .formatted(TODAY, GRETA, DECISION, LABEL),
+                changelog(HAT));
+    }
+
+    @Test
+    void updateTakesTheWordsOfTheAuthorAsTheSummary() throws IOException {
+        run("add", HAT_TITLE);
+        run("decide");
+        gitHoldsTheDecisionOf(HAT);
+
+        run("update", "1", "four", "stages,", "where", "it", "passed", "three.");
+
+        assertTrue(
+                changelog(HAT)
+                        .contains(
+                                ": updated since %1$s, four stages, where it passed three. archie adr diff %1$s -- 1\n"
+                                        .formatted(DECISION)),
+                changelog(HAT));
+    }
+
+    @Test
+    void updateWithAiSummaryAsksClaudeWithThePromptOfTheRecordsAndTheDiff() throws IOException {
+        Files.writeString(
+                folder.resolve(SETTINGS), SETTINGS_OF_THE_RECORDS + "brief:\n  enabled: true\n");
+        run("add", HAT_TITLE);
+        run("decide");
+        gitHoldsTheDecisionOf(HAT);
+        List<String> asked = List.of("claude", "-p", "--append-system-prompt", Adr.seed(), DIFF);
+        answers.put(String.join(" ", asked), "\na release candidate passes four stages.\n");
+
+        run(new Adr.Asked(List.of("update", "1"), -1, List.of(), true));
+
+        assertTrue(ran.contains(asked), ran.toString());
+        assertTrue(
+                changelog(HAT)
+                        .contains(
+                                ": updated since %1$s, a release candidate passes four stages. archie adr diff %1$s -- 1\n"
+                                        .formatted(DECISION)),
+                changelog(HAT));
+    }
+
+    @Test
+    void aSummaryOfClaudeNeedsTheBriefsOn() {
+        run("add", HAT_TITLE);
+        run("decide");
+        gitHoldsTheDecisionOf(HAT);
+
+        Refused refused =
+                assertThrows(
+                        Refused.class,
+                        () -> run(new Adr.Asked(List.of("update", "1"), -1, List.of(), true)));
+
+        assertTrue(refused.getMessage().startsWith("brief is off"), refused.getMessage());
+    }
+
+    @Test
+    void aSummaryIsTheWordsOfTheAuthorOrTheOneOfClaudeAndBothAreRefusedWithTheUsage() {
+        run("add", HAT_TITLE);
+
+        Refused refused =
+                assertThrows(
+                        Refused.class,
+                        () ->
+                                run(
+                                        new Adr.Asked(
+                                                List.of("update", "1", "four", "stages"),
+                                                -1,
+                                                List.of(),
+                                                true)));
+
+        assertTrue(
+                refused.getMessage().contains("update <number> [<summary>... | --ai-summary]"),
+                refused.getMessage());
+    }
+
+    @Test
+    void updateOfARecordThatIsNotDecidedYetWritesTheRowUpdatedAndAsksGitNothing()
+            throws IOException {
+        run("add", HAT_TITLE);
+
+        run("update", "1");
+
+        assertEquals("Draft, Pending", stamp(HAT));
+        String written = Files.readString(record(HAT));
+        assertTrue(written.contains("| Updated | " + TODAY + ", @archie |"), written);
+        assertEquals("", changelog(HAT));
+        assertEquals(List.of(), ran);
+    }
+
+    @Test
+    void updateOfARecordThatIsAsItWasDecidedIsRefused() throws IOException {
+        run("add", HAT_TITLE);
+        run("decide");
+        gitHoldsTheDecisionOf(HAT);
+        answers.put("git diff " + DECISION + " -- " + path(HAT), "");
+
+        Refused refused = assertThrows(Refused.class, () -> run("update", "1"));
+
+        assertEquals(
+                "the record 1 is as it was decided at "
+                        + DECISION
+                        + ": change its file, then"
+                        + " archie adr update 1",
+                refused.getMessage());
+        assertEquals("Decided, @archie", stamp(HAT));
+    }
+
+    @Test
+    void diffPrintsWhatGitSaysOfARecordAgainstItsLastDecision() {
+        run("add", HAT_TITLE);
+        gitHoldsTheDecisionOf(HAT);
+        out.reset();
+
+        run("diff", "1");
+
+        assertEquals(DIFF, printed());
+    }
+
+    @Test
+    void diffTakesItsCommitsBeforeTheDashesAsGitDoes() {
+        run("add", HAT_TITLE);
+        answers.put("git diff aaa1111 bbb2222 -- " + path(HAT), "between the two\n");
+        out.reset();
+
+        run(new Adr.Asked(List.of("diff", "aaa1111", "bbb2222", "1"), 3, List.of(), false));
+
+        assertEquals("between the two\n", printed());
+    }
+
+    @Test
+    void diffWithoutANumberTakesEveryRecordThatHasADecision() {
+        run("add", HAT_TITLE);
+        run("add", BEARD_TITLE);
+        gitHoldsTheDecisionOf(HAT);
+        answers.put("git log --format=%h -S| Status | Decided | -- " + path(BEARD), "");
+        out.reset();
+
+        run("diff");
+
+        assertEquals(DIFF, printed());
+    }
+
+    @Test
+    void diffOfARecordGitHoldsNoDecisionOfIsRefusedByItsNumber() {
+        run("add", HAT_TITLE);
+        answers.put("git log --format=%h -S| Status | Decided | -- " + path(HAT), "");
+
+        Refused refused = assertThrows(Refused.class, () -> run("diff", "1"));
+
+        assertEquals(
+                "git holds no commit in which the record 1 says Decided", refused.getMessage());
     }
 
     @Test
@@ -302,13 +571,22 @@ class AdrTest {
     }
 
     @Test
-    void editOpensTheRecordOfTheNumberAndRefusesANumberNoRecordHas() {
+    void editWithoutAnApproverIsRefusedWithTheUsage() {
         run("add", PAGES_TITLE);
 
-        run("edit", "1");
+        Refused refused = assertThrows(Refused.class, () -> run("edit", "1"));
 
-        assertEquals(List.of(record(PAGES)), opened);
-        Refused refused = assertThrows(Refused.class, () -> run("edit", "7"));
+        assertTrue(
+                refused.getMessage().contains("edit <number> --approver <name>..."),
+                refused.getMessage());
+    }
+
+    @Test
+    void anApprovalOfANumberNoRecordHasIsRefused() {
+        run("add", PAGES_TITLE);
+
+        Refused refused = assertThrows(Refused.class, () -> run(List.of(ARCHIE), "edit", "7"));
+
         assertEquals("no record has the number 7", refused.getMessage());
     }
 }
