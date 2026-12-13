@@ -12,7 +12,7 @@ A feature is told by where it lives: the class, its test, and the files beside t
 
 | Feature | The code | Its proof |
 |---|---|---|
-| `archie`, `help`, `--version`, a command it does not know | `ArchTool`, `Refused`, `logo.txt` | `ArchToolTest` |
+| `archie`, `help`, `--version`, a command it does not know | `Archie`, `Refused`, `logo.txt` | `ArchieTest` |
 | `archie init`: the file of settings, and the name of an approval in `.archie` | `Init`, the template `archie.yaml` beside the classes | `InitTest` |
 | The settings: `archie.yaml` over the defaults of the tool | `Settings`, `defaults.yaml` | the tests of the commands that read them |
 | The account and its tokens: `.archie` of the project and of the home folder, the environment first; refused when git tracks the file or others read it | `Account`, `example/.archie.sample` | `AccountTest` |

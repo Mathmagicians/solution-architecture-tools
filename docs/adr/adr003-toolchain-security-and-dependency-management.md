@@ -42,6 +42,7 @@ the version says which one it is, the hash which bytes, and a bump changes both,
 |---|---|---|---|
 | the tool, in a repository that uses it | GitHub Releases, by `./archiew` | `archiew.properties` | the SHA-256 beside the version |
 | a library and a plugin of the build | Maven Central and Gradle's plugin portal, by Gradle | [`build.gradle`](../../build.gradle) | the SHA-256 of each jar and of its metadata, in [`gradle/verification-metadata.xml`](../../gradle/verification-metadata.xml) |
+| Gradle | Gradle's distributions, by its wrapper | [`Makefile`](../../Makefile) | the SHA-256 Gradle publishes for the distribution |
 | the base of the decks' image | Microsoft's registry | [`docs/slides/Dockerfile`](../slides/Dockerfile) | the digest of its tag |
 | the packages of the decks | npm's registry, by `npm ci` in the image build | [`docs/slides/package.json`](../slides/package.json) | the hashes of [`package-lock.json`](../slides/package-lock.json) |
 | Kroki, its two images | Docker Hub | [`defaults.yaml`](../../src/main/resources/dk/mathmagicians/archie/defaults.yaml), or a team's `archie.yaml` | the digest of each tag |
@@ -61,8 +62,14 @@ of each jar and of its metadata, and Gradle holds every build to it: a jar with 
 does not hold, fails the build. `make gradle-verification` writes the file, after a change of a dependency, a
 plugin, or Gradle. The file is generated, and committed.
 
-Gradle comes through its wrapper, at the version
-[`gradle-wrapper.properties`](../../gradle/wrapper/gradle-wrapper.properties) names.
+Gradle comes through its wrapper. The [`Makefile`](../../Makefile) names its version and the SHA-256 Gradle
+publishes for that distribution, `make gradle-wrapper` has Gradle's own task write both into
+[`gradle-wrapper.properties`](../../gradle/wrapper/gradle-wrapper.properties), and the wrapper holds a download to
+it. The pipeline holds the wrapper's jar to the checksums
+Gradle knows, which `gradle/actions/setup-gradle` does as it sets Gradle up.
+
+Every check of a jar and of Gradle is Gradle's own: its dependency verification, the checksum of its wrapper, and
+the validation of its action.
 
 ### The images, with Docker
 
