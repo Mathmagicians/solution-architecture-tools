@@ -166,10 +166,12 @@ gh-pages-publish: gh-pages-build   ## publish build/site as the content of the b
 	@echo "GitHub Pages serves it within a minute, at:"
 	@$(MAKE) --no-print-directory gh-pages-check
 
-##@ The decision records of docs/adr in a pull request, with the tool of this checkout
+##@ The decision records in a pull request, with the tool of this checkout; ADR_RECORDS is their folder
+# the folder of the records: the one the setting adr.records of archie.yaml names, or the tool brings
+ADR_RECORDS ?= docs/adr
 # the branch a pull request goes to, and the numbers of the records the pull request changes
 BASE_REF ?= main
-CHANGED_RECORDS = $(shell git diff --name-only origin/$(BASE_REF)...HEAD -- docs/adr | sed -nE 's|.*/adr0*([0-9]+)-[^/]*\.md$$|\1|p')
+CHANGED_RECORDS = $(shell git diff --name-only origin/$(BASE_REF)...HEAD -- $(ADR_RECORDS) | sed -nE 's|.*/adr0*([0-9]+)-[^/]*\.md$$|\1|p')
 
 adr-check:   ## red when a record the pull request changes says Draft: its author runs archie adr review, and commits
 	@$(GRADLE) -q installDist
@@ -186,8 +188,8 @@ adr-decide:   ## the records the pull request changes become Decided, approved b
 # from its environment, as $$HEAD_REF: pasted into the line, a name with $(...) in it would run as a command
 adr-approve: adr-decide   ## an approval as a commit on the branch of the pull request: the records it changes say Decided, approved by APPROVER, committed with APPROVER_NAME and APPROVER_EMAIL as the author, and pushed to HEAD_REF
 	@$(if $(and $(APPROVER_NAME),$(APPROVER_EMAIL),$(HEAD_REF)),,$(error APPROVER_NAME, APPROVER_EMAIL, and HEAD_REF: the author of the commit, and the branch of the pull request))
-	@if git diff --quiet -- docs/adr; then echo "no record changed, nothing to commit"; \
-	  else git add docs/adr \
+	@if git diff --quiet -- "$(ADR_RECORDS)"; then echo "no record changed, nothing to commit"; \
+	  else git add "$(ADR_RECORDS)" \
 	    && GIT_AUTHOR_NAME="$$APPROVER_NAME" GIT_AUTHOR_EMAIL="$$APPROVER_EMAIL" git commit -q -m "adr: decided, approved by $$APPROVER" \
 	    && git push -q origin "HEAD:$$HEAD_REF" && echo "committed and pushed to $$HEAD_REF: decided, approved by $$APPROVER"; fi
 

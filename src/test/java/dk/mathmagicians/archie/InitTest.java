@@ -322,6 +322,22 @@ class InitTest {
     }
 
     @Test
+    void initOfTheRecordsWritesTheTemplateIntoEachOfTheFoldersTheSettingsName() throws IOException {
+        Files.writeString(
+                repository.resolve(SETTINGS),
+                "adr:\n  records:\n    burrow: records\n    guild: guild/records\n");
+
+        init(asked("adr"));
+
+        assertEquals(
+                "records/%1$s\nguild/records/%1$s\n%2$s\n".formatted(Adr.TEMPLATE, Adr.SKILL),
+                out.portable());
+        assertEquals(
+                Adr.template(),
+                Files.readString(repository.resolve("guild/records").resolve(Adr.TEMPLATE)));
+    }
+
+    @Test
     void initOfTheRecordsWritesTheSkillOfTheSummaryAndLeavesOneThatIsThere() throws IOException {
         Path skill = repository.resolve(Adr.SKILL);
 

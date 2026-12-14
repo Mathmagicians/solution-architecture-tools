@@ -30,6 +30,14 @@ class AdrTest {
     private static final String RECORDS = "pages/adr";
     private static final String SETTINGS_OF_THE_RECORDS = "adr:\n  records: " + RECORDS + "\n";
 
+    /// Two sets of records, the burrow's first and the guild's, each under its name.
+    private static final String GUILD = "guild";
+
+    private static final String RECORDS_OF_THE_GUILD = "guild/adr";
+    private static final String SETTINGS_OF_TWO_SETS =
+            "adr:\n  records:\n    burrow: %s\n    %s: %s\n"
+                    .formatted(RECORDS, GUILD, RECORDS_OF_THE_GUILD);
+
     /// The records of the tests, by title and by file.
     private static final String HAT_TITLE = "The hat is pointed";
 
@@ -286,15 +294,126 @@ class AdrTest {
         assertEquals("Under review, Pending", stamp(HAT));
     }
 
+    /// Runs the words with the names of `--fix-approver`.
+    private void fix(List<String> names, String... words) {
+        run(new Adr.Asked(List.of(words), -1, List.of(), false, null, names));
+    }
+
     @Test
-    void editWithApproversWritesThemIntoTheRecord() throws IOException {
+    void decideWithFixApproverWritesTheNamesInPlaceOfTheOnesOfADecidedRecord() throws IOException {
         run("add", PAGES_TITLE);
+        run(List.of(DIGBY), "decide", "1");
         out.reset();
 
-        run(List.of(ARCHIE, GRETA), "edit", "1");
+        fix(List.of(ARCHIE, GRETA), "decide", "1");
 
         assertEquals(record(PAGES) + "\n", printed());
-        assertEquals("Draft, " + ARCHIE + ", " + GRETA, stamp(PAGES));
+        assertEquals("Decided, " + ARCHIE + ", " + GRETA, stamp(PAGES));
+    }
+
+    @Test
+    void aFixedApproverGetsALineInTheChangelogThatSaysWhoStoodThere() throws IOException {
+        run("add", PAGES_TITLE);
+        run(List.of(DIGBY), "decide", "1");
+
+        fix(List.of(GRETA), "decide", "1");
+
+        assertEquals(
+                """
+                ## Changelog
+
+                - %1$s, %2$s: decided
+                - %1$s, @archie: approved by %3$s, in place of %2$s
+
+                %4$s
+
+                """
+                        .formatted(TODAY, DIGBY, GRETA, LABEL),
+                changelog(PAGES));
+    }
+
+    @Test
+    void fixApproverWithTheNamesTheRecordHasLeavesItAndSaysSo() throws IOException {
+        run("add", PAGES_TITLE);
+        run(List.of(GRETA), "decide", "1");
+        String decided = Files.readString(record(PAGES));
+        out.reset();
+
+        fix(List.of(GRETA), "decide", "1");
+
+        assertEquals("", printed());
+        assertTrue(
+                err.portable().startsWith("archie: Record 1 is decided already, approved by"),
+                err.portable());
+        assertEquals(decided, Files.readString(record(PAGES)));
+    }
+
+    @Test
+    void fixApproverOfARecordThatIsNotDecidedIsRefusedAndTheRecordStays() throws IOException {
+        run("add", PAGES_TITLE);
+
+        Refused refused = assertThrows(Refused.class, () -> fix(List.of(GRETA), "decide", "1"));
+
+        assertEquals(
+                "Record 1 says Draft, so no approval stands in it for me to fix. The first name"
+                        + " goes in with: archie adr decide 1",
+                refused.getMessage());
+        assertEquals("Draft, Pending", stamp(PAGES));
+    }
+
+    static Stream<Arguments> aFixThatIsNoForm() {
+        return Stream.of(
+                Arguments.of("without a number", List.of(), List.of("decide")),
+                Arguments.of(
+                        "with an approver to add beside it",
+                        List.of(DIGBY),
+                        List.of("decide", "1")));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("aFixThatIsNoForm")
+    void fixApproverIsRefusedWithTheUsage(String rule, List<String> approvers, List<String> words) {
+        run("add", PAGES_TITLE);
+
+        Refused refused =
+                assertThrows(
+                        Refused.class,
+                        () ->
+                                run(
+                                        new Adr.Asked(
+                                                words,
+                                                -1,
+                                                approvers,
+                                                false,
+                                                null,
+                                                List.of(GRETA))));
+
+        assertTrue(
+                refused.getMessage().contains("decide <number>... --fix-approver <name>..."),
+                refused.getMessage());
+    }
+
+    @Test
+    void fixApproverWithRecordsTakesTheRecordOfThatFolder() throws IOException {
+        theSettingsNameTwoSets();
+        runOn(GUILD, "add", PAGES_TITLE);
+        runOn(GUILD, "decide", "1");
+        out.reset();
+
+        run(new Adr.Asked(List.of("decide", "1"), -1, List.of(), false, GUILD, List.of(DIGBY)));
+
+        assertEquals(ofTheGuild(PAGES) + "\n", printed());
+        String written = Files.readString(ofTheGuild(PAGES));
+        assertTrue(written.contains("| Approved by | " + DIGBY + " |"), written);
+    }
+
+    @Test
+    void editIsNoSubcommandAndIsRefusedWithTheUsage() {
+        run("add", PAGES_TITLE);
+
+        Refused refused = assertThrows(Refused.class, () -> run(List.of(ARCHIE), "edit", "1"));
+
+        assertTrue(refused.getMessage().startsWith("usage: archie adr"), refused.getMessage());
     }
 
     @Test
@@ -594,6 +713,116 @@ class AdrTest {
         assertTrue(Files.isRegularFile(folder.resolve("docs/adr").resolve(HAT)), printed());
     }
 
+    private void theSettingsNameTwoSets() throws IOException {
+        Files.writeString(folder.resolve(SETTINGS), SETTINGS_OF_TWO_SETS);
+    }
+
+    /// Runs the words on the set of that name, as `--records <name>` asks.
+    private void runOn(String records, String... words) {
+        run(new Adr.Asked(List.of(words), -1, List.of(GRETA), false, records, List.of()));
+    }
+
+    private Path ofTheGuild(String name) {
+        return folder.resolve(RECORDS_OF_THE_GUILD).resolve(name);
+    }
+
+    @Test
+    void aCommandWithoutRecordsWorksOnTheFirstFolderTheSettingsName() throws IOException {
+        theSettingsNameTwoSets();
+
+        run("add", HAT_TITLE);
+
+        assertEquals(record(HAT) + "\n", printed());
+    }
+
+    @Test
+    void addWithRecordsWritesIntoThatFolderWithANumberOfItsOwn() throws IOException {
+        theSettingsNameTwoSets();
+        run("add", HAT_TITLE);
+        run("add", BEARD_TITLE);
+        out.reset();
+
+        runOn(GUILD, "add", PAGES_TITLE);
+
+        assertEquals(ofTheGuild(PAGES) + "\n", printed());
+    }
+
+    @Test
+    void listPrintsTheRecordsOfTheFirstFolderAndWithRecordsTheOnesOfThatFolder()
+            throws IOException {
+        theSettingsNameTwoSets();
+        run("add", HAT_TITLE);
+        runOn(GUILD, "add", PAGES_TITLE);
+        out.reset();
+
+        run("list");
+        assertEquals("001\tDraft\t%s\t%s\n".formatted(TODAY, HAT_TITLE), printed());
+        out.reset();
+
+        runOn(GUILD, "list");
+        assertEquals("001\tDraft\t%s\t%s\n".formatted(TODAY, PAGES_TITLE), printed());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"review", "decide", "update"})
+    void aSubcommandWithRecordsTakesTheRecordOfThatNumberInThatFolder(String subcommand)
+            throws IOException {
+        theSettingsNameTwoSets();
+        run("add", HAT_TITLE);
+        runOn(GUILD, "add", PAGES_TITLE);
+        out.reset();
+
+        runOn(GUILD, subcommand, "1");
+
+        assertEquals(ofTheGuild(PAGES) + "\n", printed());
+        assertEquals("Draft, Pending", stamp(HAT));
+    }
+
+    @Test
+    void diffWithRecordsAsksGitForTheRecordOfThatFolder() throws IOException {
+        theSettingsNameTwoSets();
+        runOn(GUILD, "add", PAGES_TITLE);
+        answers.put("git diff aaa1111 -- " + RECORDS_OF_THE_GUILD + "/" + PAGES, "of the guild\n");
+        out.reset();
+
+        run(new Adr.Asked(List.of("diff", "aaa1111", "1"), 2, List.of(), false, GUILD, List.of()));
+
+        assertEquals("of the guild\n", printed());
+    }
+
+    @Test
+    void recordsWithANameTheSettingsDoNotHoldIsRefusedWithTheNamesTheyHold() throws IOException {
+        theSettingsNameTwoSets();
+
+        Refused refused = assertThrows(Refused.class, () -> runOn("gnomes", "list"));
+
+        assertEquals(
+                "I looked on every shelf and found no records named gnomes. The ones I keep:"
+                        + " burrow, guild",
+                refused.getMessage());
+    }
+
+    @Test
+    void anEntryOfTheRecordsWithoutAFolderIsRefusedByItsName() throws IOException {
+        Files.writeString(folder.resolve(SETTINGS), "adr:\n  records:\n    burrow:\n");
+
+        Refused refused = assertThrows(Refused.class, () -> run("list"));
+
+        assertEquals(SETTINGS + ": adr.records.burrow has no value", refused.getMessage());
+    }
+
+    @Test
+    void recordsWhereTheSettingsNameOneFolderIsRefusedSinceTheFolderHasNoName() {
+        Refused refused = assertThrows(Refused.class, () -> runOn(GUILD, "list"));
+
+        assertEquals(
+                "My records stand on one shelf, "
+                        + RECORDS
+                        + ", and it has no name. Name the folders under adr.records in"
+                        + " archie.yaml, or leave --records out",
+                refused.getMessage());
+    }
+
     @Test
     void listPrintsALinePerRecordByNumberWithStatusDateAndTitle() {
         run("add", PAGES_TITLE);
@@ -609,24 +838,29 @@ class AdrTest {
     }
 
     @Test
-    void editWithoutAnApproverIsRefusedWithTheUsage() {
-        run("add", PAGES_TITLE);
-
-        Refused refused = assertThrows(Refused.class, () -> run("edit", "1"));
-
-        assertTrue(
-                refused.getMessage().contains("edit <number> --approver <name>..."),
-                refused.getMessage());
-    }
-
-    @Test
     void anApprovalOfANumberNoRecordHasIsRefused() {
         run("add", PAGES_TITLE);
 
-        Refused refused = assertThrows(Refused.class, () -> run(List.of(ARCHIE), "edit", "7"));
+        Refused refused = assertThrows(Refused.class, () -> fix(List.of(ARCHIE), "decide", "7"));
 
         assertEquals(
                 "I looked under every hat and found no record 7. The ones I keep: archie adr list",
                 refused.getMessage());
+    }
+
+    @Test
+    void theUsageOfTheHelpSaysWhatEachFormDoesInOneColumn() {
+        String usage = Adr.HELP.substring(Adr.HELP.indexOf("USAGE"), Adr.HELP.indexOf("COMMANDS"));
+        Pattern said = Pattern.compile("(?<= {3})\\S");
+
+        List<Integer> columns =
+                usage.lines()
+                        .map(said::matcher)
+                        .filter(Matcher::find)
+                        .map(Matcher::start)
+                        .distinct()
+                        .toList();
+
+        assertEquals(1, columns.size(), usage);
     }
 }

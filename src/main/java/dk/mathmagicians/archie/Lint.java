@@ -71,6 +71,10 @@ final class Lint {
                     Slidev.DOCKERFILE,
                     Brief.AI_PROMPT);
 
+    /// the settings under which stand the names a repository gives, its own: the folders of its
+    /// records, the sizes of its images
+    private static final Set<String> NAMES_ITS_OWN = Set.of(Adr.RECORDS, Confluence.SIZES);
+
     private Lint() {}
 
     /// Lints `archie.yaml` of the folder, and gives the code the command ends with.
@@ -82,7 +86,7 @@ final class Lint {
         each(
                 read(folder.resolve(Init.SETTINGS)),
                 "",
-                known::contains,
+                setting -> known.contains(setting) && !NAMES_ITS_OWN.contains(setting),
                 (setting, node) -> {
                     int line = node.key().getStartMark().getLine() + 1;
                     if (!known.contains(setting)) {

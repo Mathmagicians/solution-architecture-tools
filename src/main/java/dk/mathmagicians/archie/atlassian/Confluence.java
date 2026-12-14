@@ -71,6 +71,7 @@ public final class Confluence {
     public static final String PEOPLE = "confluence.people";
     private static final String JIRA_SERVER = "confluence.jira-server";
     public static final String MIRRORED_FILES = "confluence.mirrored-files";
+    public static final String SIZES = "confluence.sizes";
 
     /// the people of the pages, where no setting names another file
     private static final String PEOPLE_OF_THE_PAGES = "people.tsv";
@@ -107,7 +108,8 @@ public final class Confluence {
                                 site,
                                 settings.pathOr(
                                         PEOPLE, settings.path(PAGES).resolve(PEOPLE_OF_THE_PAGES)),
-                                settings.value(HOST));
+                                settings.value(HOST),
+                                Storage.sizes(settings.byName(SIZES)));
                 Plan plan = plan(folder, site, out, null, false);
                 if (args[0].equals(PULL)) {
                     plan.pull(pull, only);
@@ -195,6 +197,7 @@ public final class Confluence {
                 pages,
                 settings.pathOr(PEOPLE, pages.resolve(PEOPLE_OF_THE_PAGES)),
                 settings.valueOr(JIRA_SERVER, ""),
-                settings.pathOr(MIRRORED_FILES, null));
+                settings.pathOr(MIRRORED_FILES, null),
+                Storage.sizes(settings.byName(SIZES)));
     }
 }

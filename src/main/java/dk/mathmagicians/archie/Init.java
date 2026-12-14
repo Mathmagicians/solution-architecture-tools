@@ -240,7 +240,9 @@ final class Init {
             needed(folder, Diagrams.style(folder), Diagrams.seed(), false, out, err);
         }
         if (records) {
-            needed(folder, Adr.sample(folder), Adr.template(), true, out, err);
+            for (Path sample : Adr.samples(folder)) {
+                needed(folder, sample, Adr.template(), true, out, err);
+            }
             needed(folder, folder.resolve(Adr.SKILL), Adr.seed(), false, out, err);
         }
         onThisMachine(Settings.of(folder, account), onThePath, err);

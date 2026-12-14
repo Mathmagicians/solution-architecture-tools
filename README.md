@@ -31,9 +31,9 @@ archie adr list
 archie adr add <title>
 archie adr review
 archie adr decide
+archie adr decide <number> --fix-approver <name>
 archie adr diff [<commit> [<commit>]] [--] [<number>...]
 archie adr update <number> [<summary>...] [--ai-summary]
-archie adr edit <number> --approver <name>
 archie nugget <file>[#<nugget>]
 archie slidev list
 archie slidev up [<deck>]
@@ -255,10 +255,11 @@ options and an example. `archie man` prints this manual, the README of the versi
 ### Confluence
 
 A page is a `.md` file, its `# ` line the title, and a folder is a page with children. [`example/`](example) is a
-small tree of pages and issues of an invented team, with its settings, to read and to run:
+small tree of pages and issues of an invented team, with its settings, to read and to run in that folder:
 
 ```bash
-archie confluence render example/<page>.md
+cd example
+archie confluence render pages/trench/the-way-out.md
 ```
 
 Colleagues edit the pages in Confluence too. Their edits come into your files first, so a push never writes over
@@ -290,6 +291,9 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
   `push --force` writes over it.
 - `status`, `diff`, `pull`, and `push` take a `<file>`, after `--` where its name starts with a dash, and handle
   that page only.
+- An image names its size in its title, `![the ladder](ladder.svg "sm")`, and the setting `confluence.sizes`
+  says how wide a name is, in one place: the tool brings `sm`, `md`, and `lg`. Only the width is set, so a
+  picture keeps its ratio, and one file is a thumbnail in a table and a drawing under a heading.
 
 ### Jira
 
@@ -344,11 +348,14 @@ from the repository.
 - A pull request with a record that still says Draft is red, and says which command moves it.
 - The same commands work at a terminal: `archie adr decide <number>` stamps a record by hand, with the name of
   `--approver`, or the line `ADR_APPROVER=@First.Last` of your `.archie`, or else your user of GitHub.
+- A wrong name is fixed by the command that wrote it: `archie adr decide <number> --fix-approver @First.Last`
+  writes the name in place of the ones there, and the changelog says who stood there.
 <!-- /nugget -->
 
 The pipeline is three make targets, `adr-check`, `adr-decide`, and `adr-approve`, and a workflow that calls
 them: [`.github/workflows/adr.yaml`](.github/workflows/adr.yaml) is ours for GitHub. Another pipeline calls the
-same targets, with the branch and the one who approved.
+same targets, with the branch and the one who approved, and with `ADR_RECORDS=<folder>` where the records are
+in another folder than `docs/adr`.
 
 A decision that changes is decided again. You change the record in your editor, and the tool keeps its
 history in the record:
@@ -386,6 +393,28 @@ history in the record:
   cb45b6a 9d0e1f2 -- 2` is record 2 between two commits.
 - `archie adr update <number> --ai-summary` has `claude` write the summary from the diff, with the prompt
   `.claude/skills/archie-adr-summary/SKILL.md`, which `archie init adr` writes, to change as your own.
+
+A repository keeps more than one set of records, and they never mix: the records of a team beside the records
+of the guild it belongs to, each in its own folder.
+
+<!-- nugget: adr-records -->
+```yaml
+adr:
+  records:
+    burrow: docs/adr          # the first: what archie adr works on
+    guild: docs/guild/adr     # archie adr list --records guild
+```
+
+- `--records <name>` names the set a command of `archie adr` works on. Without it, the first set of
+  `archie.yaml` is taken.
+- A set has numbers of its own, and a template of its own, `adr-template.md.sample` in its folder, which
+  `archie init adr` writes.
+- One folder, `records: docs/adr`, has no name and needs none.
+<!-- /nugget -->
+
+- The settings `adr.records`, `adr.template`, `adr.ai-prompt`, `adr.draft`, `adr.in-review`, and `adr.decided`
+  name another folder or several sets, one template for every set, another prompt for a summary, and other
+  words for the three statuses.
 
 ### Slideware
 
@@ -427,6 +456,25 @@ page, a named part of it, and never a copy: the text and the drawing have one ho
 - `archie slidev export` writes each deck as a PDF and a PowerPoint under `docs/generated/slides`, to commit,
   and `archie slidev build` as a site; both put the nuggets in place the same way.
 
+A nugget lives in any file, marked with the comment that file writes, each marker a line of its own. It closes
+as it opens: `# /nugget` for `# nugget: <name>`. `archie nugget --help` lists the comments too.
+
+<!-- nugget: nugget-comments -->
+| The marker | In |
+|---|---|
+| `<!-- nugget: <name> -->` | Markdown, HTML, SVG, XML |
+| `# nugget: <name>` | a Makefile, YAML, a shell script, a Dockerfile |
+| `// nugget: <name>` | Java, Gradle, JavaScript, TypeScript |
+| `/* nugget: <name> */` | CSS |
+| `' nugget: <name>` | PlantUML |
+| `%% nugget: <name>` | Mermaid |
+| `-- nugget: <name>` | SQL |
+<!-- /nugget -->
+
+- Only `archie slidev` puts a nugget in place, for `up`, `export`, and `build`. GitHub shows a file as it is,
+  and `archie man` prints this manual without the markers of its own nuggets.
+- A nugget of code comes as its lines: the deck writes the fence around the line that takes it.
+
 ### Drawings
 
 A diagram is written as text in `docs/diagrams`, a `.puml` file of PlantUML or a `.mmd` file of Mermaid, and
@@ -435,23 +483,29 @@ committed, so a page, a deck, and a PDF take the same picture. Ours are
 [`archies-journey.mmd`](docs/diagrams/archies-journey.mmd) and
 [`archie-asks-around.puml`](docs/diagrams/archie-asks-around.puml).
 
+<!-- nugget: diagrams-commands -->
 ```bash
+archie init diagrams         # on, and the style of the drawings, docs/diagrams/diagrams.css
 archie diagrams generate     # docs/diagrams/<name>.mmd as docs/generated/diagrams/<name>.svg
 archie diagrams status       # what generate would draw, a line per drawing, nothing written
 archie diagrams check        # whether Kroki answers
 archie diagrams down         # stop it
 ```
+<!-- /nugget -->
 
+<!-- nugget: diagrams-rules -->
 - Kroki draws, in Docker on this machine: `generate` starts it when it is down, and no diagram leaves the
   machine.
-- A drawing carries the mark of its source on its last line, under Archie's glasses, `[0]-[0]`: the SHA-256 of
-  the source and the images of Kroki that drew it. `generate` draws a source that changed and leaves the others,
-  and `status` names a drawing that is behind its source, `A` not drawn and `M` changed, without Docker.
 - A drawing takes your style: `generate` writes the CSS file `docs/diagrams/diagrams.css` into each SVG, and a
   change of it makes every drawing `M`. `archie init diagrams` writes ours, to change as your own: paper under
   a drawing, so its lines show on a dark page. Without the file a drawing is as Kroki drew it.
 - A page shows a drawing as any image, `![the flow](../generated/diagrams/flow.svg)`, and a push attaches it.
 - A slide shows it as `<img src="/diagrams/flow.svg">`: `archie slidev` gives a deck the folder of the drawings.
+<!-- /nugget -->
+
+- A drawing carries the mark of its source on its last line, under Archie's glasses, `[0]-[0]`: the SHA-256 of
+  the source and the images of Kroki that drew it. `generate` draws a source that changed and leaves the others,
+  and `status` names a drawing that is behind its source, `A` not drawn and `M` changed, without Docker.
 - The settings `diagrams.sources`, `diagrams.drawings`, `diagrams.style`, `diagrams.port`, `diagrams.image`, and
   `diagrams.mermaid-image` name other folders, another style, another port, and other versions of Kroki.
 

@@ -213,6 +213,39 @@ themathmagician, 2026-12-12: the pages of Confluence look as they should.
 1. A line that embeds a nugget, `<!-- nugget: <file>#<nugget> -->`, in a page: the page gets the nugget in its
    place, as a deck does, as drawn; or a page embeds none?
 
+## archie nugget, in every technology
+
+**Goal:** a nugget lives where its text lives, whatever the file: a recipe of a Makefile, a method of a class,
+a rule of a style sheet, a part of a diagram. The command says which files it works with.
+
+**Story:** Archie wants to show the recipe of a make target on a slide, and marks it in the Makefile with the
+comment a Makefile has, so that the slide and the Makefile never say two things.
+
+### Rule: A nugget is marked with the comment of its file
+
+themathmagician, 2026-12-14: in each of the technologies we make a nugget by using comment lines, and
+`archie nugget` lists what technologies it works with.
+
+- a Makefile with `# nugget: the-check` and `# /nugget` around a recipe, and `archie nugget
+  Makefile#the-check`: the lines of the recipe, as they stand
+- the same with `// nugget:` in a class, `/* nugget: */` in a style sheet, `' nugget:` in PlantUML,
+  `%% nugget:` in Mermaid, `-- nugget:` in SQL, and `<!-- nugget: -->` in Markdown, HTML, SVG, and XML, as
+  before
+- a marker is read by its comment, in any file: a technology the tool does not list works where its comment
+  is one of these
+- a nugget that is not closed: the refusal names the line that closes it, in the comment it was opened with
+- a deck takes a nugget of a Makefile as it takes one of a record, `<!-- nugget: Makefile#the-check -->`, and
+  writes the fence around that line itself
+- `archie nugget --help` lists the comments and their technologies, and says that `archie slidev` is what puts
+  a nugget in place
+- `archie man` prints the manual as a reader of the README sees it: without the comments that mark its
+  nuggets, which Markdown hides, and with a marker that stands in a fence, where it is an example
+
+**Questions**
+
+1. A heading of Markdown, `# nugget: the-decision`, reads as a marker, since `#` is a comment elsewhere, as
+   drawn. Or is the comment taken from the name of the file?
+
 ## archie adr export
 
 **Goal:** what the tool generates is exportable: a decision record comes as a PDF, as a deck does, to send to a
@@ -242,6 +275,109 @@ themathmagician, 2026-12-12: everything archie generates is exportable, and the 
 2. The other things the tool gives, a page as Confluence gets it, an issue, a nugget: are they exported as a PDF
    too, or are the records and the decks all?
 
+## archie adr, several folders of records
+
+**Goal:** a repository keeps more than one set of decision records, and they never mix: the records of a team
+beside the records of the guild it belongs to, each in its own folder, with its own numbers.
+
+**Story:** Archie wants to keep the records of her burrow and the records of the guild in one repository, and
+to say which set a command works on, so that a record she adds lands in her own set, and the guild's stay as
+the guild decided them.
+
+### Rule: The settings name the folders of the records, and a command works on the first, or on the one named
+
+themathmagician, 2026-12-14: archie works with a list in place of one folder, a parameter names the one, and
+without it the first of the list is taken.
+
+- `adr.records` with two entries, `burrow: docs/adr` and `guild: docs/guild/adr`, and `archie adr add <title>`:
+  the record is written into `docs/adr`, the first
+- `archie adr add <title> --records guild`: the record is written into `docs/guild/adr`, with the number after
+  the last one of that folder, whatever the numbers of the first
+- `archie adr list`: the records of the first, a line each as today; `archie adr list --records guild`: the
+  records of the guild
+- `review`, `decide`, `update`, `diff`, and `edit` with `--records guild` and a number: the record of that
+  number in the guild's folder, and the one of the same number in the first stays as it is
+- `--records gnomes`, a name the settings do not hold: the command is refused, and names the entries there are
+- `adr.records: docs/adr`, one folder as it is written today: every command works as today, and `--records`
+  with a name is refused, since the folder has none
+- a new record of an entry is written from `adr-template.md.sample` of its own folder, else from the tool's
+- `archie init adr` writes the template into the folder of each entry, and leaves one that is there
+  (themathmagician, 2026-12-14: consistency)
+
+**Questions**
+
+1. The words of a status, `adr.draft`, `adr.in-review`, and `adr.decided`, are one for the repository. Two sets
+   that write their status in different words are moved by `review` and `decide` in one of them only. A status
+   per entry, or one for all, as drawn?
+2. The make targets of the pipeline, `adr-check`, `adr-decide`, and `adr-approve`, name `docs/adr`, as drawn.
+   Or the folder of an entry, by a variable?
+
+## archie adr decide, who approved
+
+**Goal:** one command writes who approved a record, `archie adr decide`: the first name, a name beside it,
+and the right name in place of a wrong one. `archie adr edit` is no command of the tool.
+
+**Story:** Archie wants to put the right name where a wrong one stands in a decided record, with the command
+that wrote the name, so that the record says who approved it and its changelog says what stood there before.
+
+### Rule: A wrong name is fixed by `decide`, and the changelog says what stood there
+
+themathmagician, 2026-12-14: a flag of `decide` fixes the approver, and `edit` goes: it reads illogical beside
+`update`.
+
+- a record decided by `@Digby.Spade`, and `archie adr decide 1 --fix-approver @Greta.Gnome`: the row
+  `Approved by` says `@Greta.Gnome`, the status stays Decided, and the command prints the file
+- its changelog gets `- <day>, <who ran it>: approved by @Greta.Gnome, in place of @Digby.Spade`, under the
+  lines that are there
+- `--fix-approver` twice: both names, in the order they are given
+- the names the record has already: the record stays as it is, and a line says it is decided already
+- a record that says Draft or In review: the command is refused, since no approval stands in it, and names
+  `archie adr decide`
+- no number, or `--approver` beside it: refused with the usage
+- `archie adr edit 1 --approver @Greta.Gnome`: refused with the usage, as any word that is no subcommand
+
+## archie confluence, the size of an image
+
+**Goal:** a page says how large it shows an image, by a name, and one drawing serves a section and a thumbnail.
+
+**Story:** Archie wants to show a drawing small in a table of terms and large under a heading, from the one
+file, so that no copy of a drawing is kept for its size.
+
+### Rule: An image names its size, and the settings say how wide the name is
+
+themathmagician, 2026-12-14: the size is said in the Markdown of the page and the renderer writes it, with no
+extra copy of an SVG; no values of a size all over the pages; no size that does not keep the ratio of the
+picture.
+
+- `![a booking](drawings/booking.svg "sm")`: Confluence gets the image with `ac:width="48"`, the width the
+  setting `confluence.sizes` gives `sm`
+- the tool brings `sm`, `md`, and `lg`, 48, 320, and 640; `archie.yaml` gives a name another width, or adds a
+  name, and the others stay
+- only the width is written, never a height: Confluence keeps the ratio of the picture
+- an image without a title gets no width, as it is shown today
+- a title that is no name of a size, a number among them, refuses the page, and the refusal names the sizes
+  there are
+- a width of the settings that is no whole number refuses the page, and names the setting
+- the file is attached once, however many sizes a page shows it at
+- an image named by its URL takes a size the same way
+- a pull writes the name whose width is nearest to the one the image has in Confluence, the smaller of two
+  that are as near: 47 is `sm`, and 400 is `md`. themathmagician, 2026-12-14: the pull takes the nearest name.
+- an image of Confluence without a width, or with one that is no whole number, is pulled without a size
+- `archie lint` leaves the names under `confluence.sizes` alone: they are the repository's own
+
+### Rule: A page is named in double brackets by its whole title, or by its last part
+
+- a page titled `Trench | Decision Log`, and a text with `[[Decision Log]]`: a link to the page, named
+  `Decision Log`
+- the same page, and `[[Trench | Decision Log]]`: the same link, named `Decision Log`, and no `Trench | `
+  before it
+- a title in brackets no page has stays text, without the brackets
+
+### Questions
+
+- What does a site show for an SVG with a width, in a cell of a table? Not checked: it is seen on the first
+  push.
+
 ## archie diagrams
 
 **Goal:** a drawing has one source, written as text, and the picture is generated from it. `archie diagrams` is
@@ -256,6 +392,8 @@ colleague needs, so that no drawing is kept by hand twice.
   Kroki that drew it, under Archie's glasses, `[0]-[0]`.
 - `archie diagrams generate` draws a source whose drawing does not carry its mark, and leaves the others: a
   second run with no source changed writes nothing and asks Kroki nothing.
+- `archie diagrams generate` prints the drawings it drew on stdout, a line each, and nothing else: the line
+  that says Kroki was started goes to stderr, so `archie diagrams generate | xargs ls -l` takes files only.
 - `archie diagrams status` says what a `generate` changes, a line per drawing, `A` not drawn and `M` its source
   or Kroki changed, with nothing written and without Docker.
 - `archie confluence push` refuses a page that names a drawing whose mark is not its source's, and

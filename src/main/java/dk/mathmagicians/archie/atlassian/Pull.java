@@ -35,13 +35,15 @@ final class Pull {
     private final Site site;
     private final Path people;
     private final String host;
+    private final Map<String, Integer> sizes;
 
     /// The file of the people gets a line per person a pulled page mentions and it does not know;
-    /// the host is where an issue is linked.
-    Pull(Site site, Path people, String host) {
+    /// the host is where an issue is linked; the sizes are the width of an image by its name.
+    Pull(Site site, Path people, String host, Map<String, Integer> sizes) {
         this.site = site;
         this.people = people;
         this.host = host.replaceAll("/+$", "");
+        this.sizes = sizes;
     }
 
     /// The page as Markdown, its title the first line, its images by the paths the file names them
@@ -71,7 +73,8 @@ final class Pull {
                         storage,
                         who(),
                         List.copyOf(new TreeSet<>(Storage.namedImages(lines))),
-                        host);
+                        host,
+                        sizes);
         for (String line : pulled.lines().toList()) {
             if (line.startsWith(FromStorage.DRAWN)) {
                 markdown.append(

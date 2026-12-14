@@ -31,6 +31,8 @@ public final class Archie {
 
     private static final String VERSION = "--version";
     private static final String APPROVER = "--approver";
+    private static final String FIX_APPROVER = "--fix-approver";
+    private static final String RECORDS = "--records";
     private static final String BASE = "--base";
     private static final List<String> SIZE = List.of("--size", "-s");
     private static final List<String> DETAIL = List.of("--detail", "-d");
@@ -252,6 +254,8 @@ public final class Archie {
         boolean version = false;
         boolean flags = true;
         List<String> approvers = new ArrayList<>();
+        List<String> fixed = new ArrayList<>();
+        List<String> records = new ArrayList<>();
         List<String> bases = new ArrayList<>();
         List<String> sizes = new ArrayList<>();
         List<String> details = new ArrayList<>();
@@ -280,6 +284,14 @@ public final class Archie {
                 valued = approvers;
             } else if (arg.startsWith(APPROVER + IS)) {
                 approvers.add(arg.substring((APPROVER + IS).length()));
+            } else if (arg.equals(FIX_APPROVER)) {
+                valued = fixed;
+            } else if (arg.startsWith(FIX_APPROVER + IS)) {
+                fixed.add(arg.substring((FIX_APPROVER + IS).length()));
+            } else if (arg.equals(RECORDS)) {
+                valued = records;
+            } else if (arg.startsWith(RECORDS + IS)) {
+                records.add(arg.substring((RECORDS + IS).length()));
             } else if (arg.equals(BASE)) {
                 valued = bases;
             } else if (arg.startsWith(BASE + IS)) {
@@ -325,6 +337,8 @@ public final class Archie {
                         help,
                         version,
                         approvers,
+                        fixed,
+                        last(records),
                         last(bases),
                         last(sizes),
                         last(details),
@@ -353,6 +367,8 @@ public final class Archie {
             boolean help,
             boolean version,
             List<String> approvers,
+            List<String> fixed,
+            String records,
             String base,
             String size,
             String detail,
@@ -426,7 +442,8 @@ public final class Archie {
                     return OK;
                 }
                 try (InputStream manual = resource(MANUAL)) {
-                    out.print(new String(manual.readAllBytes(), StandardCharsets.UTF_8));
+                    String readme = new String(manual.readAllBytes(), StandardCharsets.UTF_8);
+                    out.print(String.join("\n", Nugget.asRead(readme.lines().toList())) + "\n");
                 } catch (IOException e) {
                     throw new UncheckedIOException(e);
                 }
@@ -480,7 +497,13 @@ public final class Archie {
                             account,
                             Archie::githubUser,
                             docker,
-                            new Adr.Asked(rest, given.filesFrom(), approvers, given.aiSummary()));
+                            new Adr.Asked(
+                                    rest,
+                                    given.filesFrom(),
+                                    approvers,
+                                    given.aiSummary(),
+                                    given.records(),
+                                    given.fixed()));
                 }
             }
             case "nugget" -> {

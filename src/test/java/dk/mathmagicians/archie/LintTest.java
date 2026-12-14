@@ -81,6 +81,19 @@ class LintTest {
     }
 
     @Test
+    void theNamesOfTheFoldersOfTheRecordsAreTheRepositorysOwnAndNoFinding() throws IOException {
+        assertEquals(
+                OK,
+                lint("adr:\n  records:\n    burrow: docs/adr\n    guild: guild/adr\n"),
+                err.text());
+    }
+
+    @Test
+    void theNamesOfTheSizesOfAnImageAreTheRepositorysOwnAndNoFinding() throws IOException {
+        assertEquals(OK, lint("confluence:\n  sizes:\n    sm: 32\n    thumb: 24\n"), err.text());
+    }
+
+    @Test
     void theRecordsHaveNoLineThatTurnsThemOff() throws IOException {
         assertEquals(REFUSED, lint("adr:\n  enabled: false\n"));
 

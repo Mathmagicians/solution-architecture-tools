@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -28,7 +29,14 @@ import java.util.stream.Stream;
 /// example.
 final class Storage {
 
-    private static final Pattern IMAGE = Pattern.compile("!\\[[^\\]]*\\]\\([^)]+\\)");
+    /// An image: its alt text, its path or its URL, and the title that names its size, where it has
+    /// one.
+    private static final Pattern IMAGE =
+            Pattern.compile("!\\[([^\\]]*)\\]\\(([^)\"]+?)(?:\\s+\"([^\"]*)\")?\\s*\\)");
+
+    private static final String NO_SIZE =
+            "%s: the image %s names the size %s, which is none of %s: %s";
+    private static final String NO_WIDTH = "%s.%s is %s, and a width is a whole number";
     private static final Pattern TO_JIRA =
             Pattern.compile("^https://[a-z0-9-]+\\.atlassian\\.net/(browse|secure|jira)/");
     private static final Pattern STATUS = Pattern.compile("\\{status:[^}]+\\}");
@@ -72,6 +80,9 @@ final class Storage {
     private final String jiraServer;
     private final Path mirroredFiles;
 
+    /// How wide an image is shown, by the name its line gives the size.
+    private final Map<String, Integer> sizes;
+
     /// The title a page is named by in the text, and its whole title.
     private final Map<String, String> pages = new HashMap<>();
 
@@ -81,10 +92,16 @@ final class Storage {
     /// `pagesFolder` holds the pages, each a `.md` file whose first `# ` line is its title.
     /// `people` names a person per line, the name, a tab, the account id. `mirroredFiles`, which
     /// may be null, is where a file a fence names is found when it is not beside the page, a folder
-    /// below it.
-    Storage(Path pagesFolder, Path people, String jiraServer, Path mirroredFiles) {
+    /// below it. `sizes` holds the width of an image by the name of its size.
+    Storage(
+            Path pagesFolder,
+            Path people,
+            String jiraServer,
+            Path mirroredFiles,
+            Map<String, Integer> sizes) {
         this.jiraServer = jiraServer;
         this.mirroredFiles = mirroredFiles;
+        this.sizes = sizes;
         for (String line : Text.linesOrNone(people)) {
             String[] fields = line.split("\t", -1);
             if (fields.length == 2) {
@@ -107,6 +124,20 @@ final class Storage {
                 named.add(at, name);
             }
         }
+    }
+
+    /// The sizes as the settings name them, each with its width as a number: what a push and a pull
+    /// both take. A width that is no whole number is refused with its setting.
+    static Map<String, Integer> sizes(Map<String, String> named) {
+        Map<String, Integer> sizes = new LinkedHashMap<>();
+        named.forEach(
+                (name, width) -> {
+                    if (!width.matches("[1-9][0-9]{0,5}")) {
+                        throw new Refused(NO_WIDTH, Confluence.SIZES, name, width);
+                    }
+                    sizes.put(name, Integer.valueOf(width));
+                });
+        return sizes;
     }
 
     private static List<String> titles(Path pagesFolder) {
@@ -149,8 +180,7 @@ final class Storage {
             }
             Matcher image = IMAGE.matcher(line);
             while (image.find()) {
-                String link = image.group();
-                String path = link.substring(link.indexOf("](") + 2, link.length() - 1);
+                String path = image.group(2);
                 if (!Markdown.web(path)) {
                     paths.add(path);
                 }
@@ -548,10 +578,8 @@ final class Storage {
             String rest = text;
             Matcher image = IMAGE.matcher(rest);
             while (image.find()) {
-                String link = image.group();
-                int middle = link.indexOf("](");
-                String alt = link.substring(2, middle).replace("\"", "&quot;");
-                String path = link.substring(middle + 2, link.length() - 1);
+                String alt = image.group(1).replace("\"", "&quot;");
+                String path = image.group(2);
                 String shown =
                         Markdown.web(path)
                                 ? "<ri:url ri:value=\"" + path + "\"/>"
@@ -561,13 +589,33 @@ final class Storage {
                 span.append(words(rest.substring(0, image.start())))
                         .append("<ac:image ac:alt=\"")
                         .append(alt)
-                        .append("\">")
+                        .append("\"")
+                        .append(width(path, image.group(3)))
+                        .append(">")
                         .append(shown)
                         .append("</ac:image>");
                 rest = rest.substring(image.end());
                 image = IMAGE.matcher(rest);
             }
             return span.append(words(rest)).toString();
+        }
+
+        /// The width of the size an image names, as the attribute of its tag, and nothing where it
+        /// names none. A height is never written, so the picture keeps its ratio.
+        private String width(String path, String size) {
+            if (size == null) {
+                return "";
+            }
+            if (!sizes.containsKey(size)) {
+                throw new Refused(
+                        NO_SIZE,
+                        file,
+                        path,
+                        size,
+                        Confluence.SIZES,
+                        String.join(", ", sizes.keySet()));
+            }
+            return " ac:width=\"" + sizes.get(size) + "\"";
         }
 
         private String words(String text) {
@@ -638,6 +686,10 @@ final class Storage {
             while (brackets.find()) {
                 String name = rest.substring(brackets.start() + 2, brackets.end() - 2);
                 marked.append(rest, 0, brackets.start());
+                // a whole title names its page as its last part does
+                if (name.equals(pages.get(lastPart(name)))) {
+                    name = lastPart(name);
+                }
                 if (pages.containsKey(name)) {
                     held.add(pageLink(name));
                     marked.append('\u0001').append(held.size()).append('\u0002');

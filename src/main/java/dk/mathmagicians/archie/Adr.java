@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -38,8 +39,11 @@ final class Adr {
               archie adr add <title>...                         create a record
               archie adr review [<number>...]                   Draft -> In review
               archie adr decide [<number>...]                   -> Decided, approved by you
+              archie adr decide <number>... --fix-approver <name>
+                                                                the right name, in place
               archie adr update <number> [<summary>...]         a decided record changed
-              archie adr diff [<commit> [<commit>]] [--] [<number>...]   show what changed
+              archie adr diff [<commit> [<commit>]] [--] [<number>...]
+                                                                show what changed
 
             COMMANDS
               list     I print one line per record: number, status, date, title, tab separated.
@@ -53,7 +57,10 @@ final class Adr {
 
               decide   I move a record to Decided, write your name into "Approved by", and add
                        a line to the changelog. In a pull request the pipeline calls me for
-                       this, when someone approves.
+                       this, when someone approves. On a record that is decided already:
+                         --approver @you       I add your name beside the ones there
+                         --fix-approver @you   I write your name in place of the ones there,
+                                               and the changelog says who stood there
 
               update   Run it after you changed a decided record in your editor. I move it back
                        to In review, set "Approved by" to Pending, and add a line to the
@@ -66,9 +73,6 @@ final class Adr {
                          archie adr diff cb45b6a -- 2             since that commit
                          archie adr diff cb45b6a 9d0e1f2 -- 2     between two commits
 
-              edit <number> --approver <name>
-                       You name who approved a record, and I write it into "Approved by".
-
               Without a number, review, decide, and diff take every record. review, decide,
               and update print the files I changed, a line each, so a script can read them.
               A record you name that is there already gets a word from me, and stays as it is.
@@ -79,12 +83,23 @@ final class Adr {
                   --approver <name>   The name I write into "Approved by"; repeat it for more
                                       than one. Without it I take ADR_APPROVER of your .archie,
                                       else your GitHub user, as @<user>
+                  --fix-approver <name>
+                                      With decide and a number: the name I write in place of
+                                      the ones a decided record has; repeat it for more than one
+                  --records <name>    With any command: the set of records I work on, by its
+                                      name under adr.records. Without it I take the first
               -h, --help              Show this help
 
             FILES
               docs/adr/                         The records. adr.records in archie.yaml names
-                                                another folder.
-              docs/adr/adr-template.md.sample   Your template. archie init adr writes it.
+                                                another folder, or several sets, a name and a
+                                                folder each, with numbers of their own:
+                                                  records:
+                                                    burrow: docs/adr
+                                                    guild: docs/guild/adr
+              docs/adr/adr-template.md.sample   Your template, one per set, in its folder.
+                                                archie init adr writes it where it is missing;
+                                                adr.template names one file for every set.
               .claude/skills/archie-adr-summary/SKILL.md
                                                 Your prompt for --ai-summary. archie init adr
                                                 writes it; adr.ai-prompt names another file.
@@ -97,9 +112,11 @@ final class Adr {
               $ archie adr list | grep Draft
               $ archie adr review 1
               $ archie adr decide 1 --approver @Archie.Diagnome --approver @Greta.Gnome
+              $ archie adr decide 1 --fix-approver @Greta.Gnome
               $ archie adr diff 1 | less
               $ archie adr update 1 a release candidate passes four stages, where it passed three
               $ archie adr update 1 --ai-summary
+              $ archie adr list --records guild
 
             Lost? Start with archie adr list: it only reads.
             """;
@@ -123,10 +140,10 @@ final class Adr {
     private static final String USAGE =
             "archie adr list | add <title>... | update <number> [<summary>... | --ai-summary] |"
                     + " diff [<commit> [<commit>]] [--] [<number>...] | review [<number>...] |"
-                    + " decide [<number>...] | edit <number> --approver <name>...";
+                    + " decide [<number>...] | decide <number>... --fix-approver <name>...";
 
     /// The settings, as `archie.yaml` names them.
-    private static final String RECORDS = "adr.records";
+    static final String RECORDS = "adr.records";
 
     static final String OWN_TEMPLATE = "adr.template";
     private static final String DRAFT = "adr.draft";
@@ -156,6 +173,7 @@ final class Adr {
     private static final String CHANGELOG = "## Changelog";
     private static final String ENTRY = "- ";
     private static final String DECIDED_BY = ENTRY + "%s, %s: decided";
+    private static final String FIXED = ENTRY + "%s: approved by %s, in place of %s";
     private static final String UPDATED_SINCE =
             ENTRY + "%s, %s: updated since %s%s. archie adr diff %s -- %d";
 
@@ -178,6 +196,9 @@ final class Adr {
     private static final String DECIDED_ALREADY =
             "Record %1$s is decided already, approved by %2$s. I will go and dig for lost bits and"
                     + " bytes under the terminal.";
+    private static final String NOT_DECIDED_YET =
+            "Record %1$s says %2$s, so no approval stands in it for me to fix. The first name goes"
+                    + " in with: archie adr decide %1$s";
     private static final Pattern APPROVAL = row(APPROVED_BY);
 
     private static final String TITLE = "# ";
@@ -190,6 +211,11 @@ final class Adr {
     private static final String NO_NUMBER = "%s is no number of a record";
     private static final String NO_RECORD =
             "I looked under every hat and found no record %s. The ones I keep: archie adr list";
+    private static final String NO_RECORDS_NAMED =
+            "I looked on every shelf and found no records named %s. The ones I keep: %s";
+    private static final String NOT_NAMED =
+            "My records stand on one shelf, %s, and it has no name. Name the folders under %s in"
+                    + " %s, or leave --records out";
 
     private static Pattern row(String names) {
         return Pattern.compile(ROW_NAMED.formatted(names));
@@ -206,8 +232,20 @@ final class Adr {
     private Adr() {}
 
     /// What was asked of `archie adr`: its words, the subcommand first, and `filesFrom`, the place
-    /// in them of the first word after `--`, or -1 where no `--` was given.
-    record Asked(List<String> words, int filesFrom, List<String> approvers, boolean aiSummary) {
+    /// in them of the first word after `--`, or -1 where no `--` was given. `records` is the name
+    /// of the set the command works on, null for the first one the settings name. `fixed` are the
+    /// names of `--fix-approver`, which go in place of the ones a record has.
+    record Asked(
+            List<String> words,
+            int filesFrom,
+            List<String> approvers,
+            boolean aiSummary,
+            String records,
+            List<String> fixed) {
+        Asked(List<String> words, int filesFrom, List<String> approvers, boolean aiSummary) {
+            this(words, filesFrom, approvers, aiSummary, null, List.of());
+        }
+
         Asked(List<String> words, List<String> approvers) {
             this(words, -1, approvers, false);
         }
@@ -229,10 +267,11 @@ final class Adr {
         List<String> approvers = asked.approvers();
         String subcommand = words.isEmpty() ? "" : words.get(0);
         List<String> rest = words.subList(Math.min(1, words.size()), words.size());
+        String named = asked.records();
         if (subcommand.equals("review")) {
             Settings settings = Settings.ofOrDefaults(folder);
             move(
-                    folder,
+                    records(settings, named),
                     out,
                     err,
                     today,
@@ -241,10 +280,21 @@ final class Adr {
                     settings.value(IN_REVIEW),
                     IN_REVIEW_ALREADY,
                     List.of());
+        } else if (subcommand.equals("decide") && !asked.fixed().isEmpty()) {
+            if (rest.isEmpty() || !approvers.isEmpty()) {
+                throw Refused.usage(USAGE);
+            }
+            Settings settings = Settings.ofOrDefaults(folder);
+            Path records = records(settings, named);
+            String stamp = stamp(today, author(account, githubUser));
+            for (String number : rest) {
+                Path record = numbered(records, number);
+                fix(record, settings.value(DECIDED), stamp, asked.fixed(), out, err);
+            }
         } else if (subcommand.equals("decide")) {
             Settings settings = Settings.ofOrDefaults(folder);
             move(
-                    folder,
+                    records(settings, named),
                     out,
                     err,
                     today,
@@ -254,13 +304,14 @@ final class Adr {
                     DECIDED_ALREADY,
                     approvers.isEmpty() ? List.of(approver(account, githubUser)) : approvers);
         } else if (subcommand.equals("list") && rest.isEmpty()) {
-            list(records(folder), out);
+            list(records(folder, named), out);
         } else if (subcommand.equals("add") && !rest.isEmpty()) {
-            out.println(add(folder, today, author(account, githubUser), String.join(" ", rest)));
+            String author = author(account, githubUser);
+            out.println(add(folder, named, today, author, String.join(" ", rest)));
         } else if (subcommand.equals("update")
                 && !rest.isEmpty()
                 && (rest.size() == 1 || !asked.aiSummary())) {
-            Path record = numbered(records(folder), rest.get(0));
+            Path record = numbered(records(folder, named), rest.get(0));
             String summary = String.join(" ", rest.subList(1, rest.size()));
             update(folder, today, account, githubUser, machine, record, summary, asked.aiSummary());
             out.println(record);
@@ -270,11 +321,8 @@ final class Adr {
             if (commits.size() > 2) {
                 throw Refused.usage(USAGE);
             }
-            diff(folder, out, machine, commits, words.subList(numbersFrom, words.size()));
-        } else if (subcommand.equals("edit") && rest.size() == 1 && !approvers.isEmpty()) {
-            Path record = numbered(records(folder), rest.get(0));
-            approve(record, approvers);
-            out.println(record);
+            List<String> numbers = words.subList(numbersFrom, words.size());
+            diff(folder, records(folder, named), out, machine, commits, numbers);
         } else {
             throw Refused.usage(USAGE);
         }
@@ -360,11 +408,11 @@ final class Adr {
     /// record that has one.
     private static void diff(
             Path folder,
+            Path records,
             PrintStream out,
             Slidev.Docker machine,
             List<String> commits,
             List<String> numbers) {
-        Path records = records(folder);
         String decided = Settings.ofOrDefaults(folder).value(DECIDED);
         List<Path> files =
                 numbers.isEmpty()
@@ -486,6 +534,37 @@ final class Adr {
         write(record, logged(lines(record), entry));
     }
 
+    /// The day and who writes, as a line of the changelog opens; the day alone where no place gives
+    /// the name.
+    private static String stamp(LocalDate today, String author) {
+        return author == null ? today.toString() : today + ", " + author;
+    }
+
+    /// Writes the approvers in place of the ones a decided record names, and its changelog says who
+    /// stood there. A record that names them already stays as it is, with a line on `err`.
+    private static void fix(
+            Path record,
+            String decided,
+            String stamp,
+            List<String> approvers,
+            PrintStream out,
+            PrintStream err) {
+        List<String> lines = lines(record);
+        String status = valueOf(lines, STATUS);
+        if (!decided.equals(status)) {
+            throw new Refused(NOT_DECIDED_YET, number(record), status);
+        }
+        String before = valueOf(lines, APPROVED_BY);
+        String named = String.join(", ", approvers);
+        if (named.equals(before)) {
+            err.println(Archie.said(DECIDED_ALREADY.formatted(number(record), before)));
+            return;
+        }
+        approve(record, approvers);
+        log(record, FIXED.formatted(stamp, named, before));
+        out.println(record);
+    }
+
     /// Writes who approved the record into its row `Approved by`, in place of what the row says.
     private static void approve(Path record, List<String> approvers) {
         List<String> lines = lines(record);
@@ -520,12 +599,26 @@ final class Adr {
         return List.of();
     }
 
-    private static Path records(Path folder) {
-        return records(folder, Settings.ofOrDefaults(folder));
+    private static Path records(Path folder, String named) {
+        return records(Settings.ofOrDefaults(folder), named);
     }
 
-    private static Path records(Path folder, Settings settings) {
-        return settings.path(RECORDS);
+    /// The folder of the records a command works on: the one the settings hold under that name, or
+    /// the first where no name is given. One folder, as `adr.records: docs/adr` names it, has no
+    /// name.
+    private static Path records(Settings settings, String named) {
+        Map<String, Path> sets = settings.named(RECORDS);
+        if (sets.isEmpty() && named == null) {
+            return settings.path(RECORDS);
+        }
+        if (sets.isEmpty()) {
+            throw new Refused(NOT_NAMED, settings.value(RECORDS), RECORDS, Init.SETTINGS);
+        }
+        Path records = named == null ? sets.values().iterator().next() : sets.get(named);
+        if (records == null) {
+            throw new Refused(NO_RECORDS_NAMED, named, String.join(", ", sets.keySet()));
+        }
+        return records;
     }
 
     /// Moves the records from one of the statuses to another, the numbered ones or else every
@@ -533,7 +626,7 @@ final class Adr {
     /// them too, and its changelog the line of the decision. A numbered record that is there
     /// already, with nothing to add, gets the line `already` on `err`.
     private static void move(
-            Path folder,
+            Path records,
             PrintStream out,
             PrintStream err,
             LocalDate today,
@@ -542,7 +635,6 @@ final class Adr {
             String to,
             String already,
             List<String> approvers) {
-        Path records = records(folder);
         List<Path> files =
                 numbers.isEmpty()
                         ? files(records)
@@ -584,8 +676,13 @@ final class Adr {
         }
     }
 
-    static Path sample(Path folder) {
-        return records(folder).resolve(TEMPLATE);
+    /// The template of each folder of the records, which `archie init adr` writes.
+    static List<Path> samples(Path folder) {
+        Settings settings = Settings.ofOrDefaults(folder);
+        Map<String, Path> sets = settings.named(RECORDS);
+        List<Path> folders =
+                sets.isEmpty() ? List.of(settings.path(RECORDS)) : List.copyOf(sets.values());
+        return folders.stream().map(records -> records.resolve(TEMPLATE)).toList();
     }
 
     private static void list(Path records, PrintStream out) {
@@ -611,9 +708,10 @@ final class Adr {
     }
 
     /// A null `author` leaves the day alone in the row `Created`.
-    private static Path add(Path folder, LocalDate today, String author, String title) {
+    private static Path add(
+            Path folder, String named, LocalDate today, String author, String title) {
         Settings settings = Settings.ofOrDefaults(folder);
-        Path records = records(folder, settings);
+        Path records = records(settings, named);
         List<Path> files = files(records);
         int last = files.isEmpty() ? 0 : number(files.get(files.size() - 1));
         String number = NUMBER.formatted(last + 1);

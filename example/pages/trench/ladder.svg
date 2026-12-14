@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 190" width="300" height="190" role="img" aria-labelledby="title">
+  <title id="title">The ladder: two rails and five rungs, leaning out of the trench</title>
+  <rect width="300" height="190" fill="#fff"/>
+  <g fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 40 H90 V170 H210 V40 H290"/>
+    <path d="M115 170 L185 25 M145 170 L215 25"/>
+    <path d="M125.5 148.25 h30 M137.75 122.9 h30 M150 97.5 h30 M162.25 72.1 h30 M174.5 46.75 h30"/>
+  </g>
+</svg>

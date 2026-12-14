@@ -1,7 +1,7 @@
 ---
 theme: default
 title: archie, the user guide
-info: The areas of archie, with the commands to type, and how a record is decided.
+info: The areas of archie, with the commands to type - the settings, the decision records and how one is decided, the nuggets, the drawings, Confluence and Jira, and the decks.
 transition: slide-left
 layout: cover
 ---
@@ -114,6 +114,12 @@ archie adr update 1 we dig sideways   # back in review, with a line in its chang
 
 ---
 
+# 📜 More than one set of records: `--records`
+
+<!-- nugget: README.md#adr-records -->
+
+---
+
 # 💎 Nuggets: `archie nugget`
 
 A nugget is a named part of a file, small enough for a slide.
@@ -138,6 +144,32 @@ archie nugget docs/adr/adr001-we-dig-upwards.md#the-decision     # that nugget
 
 ---
 
+# 💎 A nugget lives in any file, marked with its comment
+
+<div class="text-sm mt-6">
+
+<!-- nugget: README.md#nugget-comments -->
+
+</div>
+
+---
+
+# 🖍️ Drawings: `archie diagrams`
+
+<!-- nugget: README.md#diagrams-commands -->
+
+<div class="text-sm">
+
+<v-clicks>
+
+<!-- nugget: README.md#diagrams-rules -->
+
+</v-clicks>
+
+</div>
+
+---
+
 # 📚 Confluence and Jira: `archie confluence`, `archie jira`
 
 ```bash
@@ -152,13 +184,6 @@ archie jira render issue.md         # the issue as Jira gets it, nothing sent
 - A push creates, updates, and moves. It removes nothing, ever.
 
 </v-clicks>
-
-<div v-click class="mt-6 text-sm opacity-70">
-
-`status`, `pull`, and `push` are on the roadmap: Archie is digging an IT project out of a trench, and says so
-when you type them.
-
-</div>
 
 ---
 

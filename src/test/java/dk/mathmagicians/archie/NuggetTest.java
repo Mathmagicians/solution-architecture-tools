@@ -115,6 +115,90 @@ class NuggetTest {
         assertEquals(message, refused.getMessage());
     }
 
+    static Stream<Arguments> aFileAndTheCommentItMarksANuggetWith() {
+        return Stream.of(
+                Arguments.of("Makefile", "# nugget: the-dig", "# /nugget"),
+                Arguments.of("settings.yaml", "  # nugget: the-dig", "  # /nugget"),
+                Arguments.of("Spade.java", "    // nugget: the-dig", "    // /nugget"),
+                Arguments.of("burrow.css", "/* nugget: the-dig */", "/* /nugget */"),
+                Arguments.of("tunnel.puml", "' nugget: the-dig", "' /nugget"),
+                Arguments.of("tunnel.mmd", "%% nugget: the-dig", "%% /nugget"),
+                Arguments.of("gold.sql", "-- nugget: the-dig", "-- /nugget"),
+                Arguments.of("map.svg", "<!-- nugget: the-dig -->", "<!-- /nugget -->"));
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @MethodSource("aFileAndTheCommentItMarksANuggetWith")
+    void aNuggetIsMarkedWithTheCommentOfItsFile(String file, String opens, String closes)
+            throws IOException {
+        Files.writeString(
+                folder.resolve(file),
+                String.join("\n", "before", opens, "\tdig upwards", closes, "after") + "\n");
+
+        run(file + "#the-dig");
+
+        assertEquals("\tdig upwards\n", printed());
+    }
+
+    @Test
+    void aNuggetThatIsNotClosedIsRefusedWithTheLineThatClosesItInItsOwnComment()
+            throws IOException {
+        Files.writeString(folder.resolve("Makefile"), "# nugget: the-dig\ndig:\n\t@echo up\n");
+
+        Refused refused = assertThrows(Refused.class, () -> run("Makefile"));
+
+        assertEquals(
+                "Makefile, line 3: the nugget the-dig is not closed with # /nugget",
+                refused.getMessage());
+    }
+
+    @Test
+    void aDeckTakesANuggetOfAMakefileAsItTakesOneOfARecord() throws IOException {
+        Files.writeString(
+                folder.resolve("Makefile"), "# nugget: the-dig\ndig:\n\t@echo up\n# /nugget\n");
+
+        assertEquals(
+                List.of("```make", "dig:", "\t@echo up", "```"),
+                Nugget.embedded(
+                        folder, List.of("```make", EMBEDS.formatted("Makefile#the-dig"), "```")));
+    }
+
+    @Test
+    void theManualIsReadWithoutTheMarkersMarkdownHidesAndWithTheOnesAFenceShows() {
+        List<String> readme =
+                List.of(
+                        "## Decision",
+                        "<!-- nugget: the-decision -->",
+                        "We dig upwards.",
+                        "<!-- /nugget -->",
+                        "   ```markdown",
+                        "   <!-- nugget: an-example -->",
+                        "   <!-- /nugget -->",
+                        "   ```",
+                        "# nugget: a heading Markdown shows");
+
+        assertEquals(
+                List.of(
+                        "## Decision",
+                        "We dig upwards.",
+                        "   ```markdown",
+                        "   <!-- nugget: an-example -->",
+                        "   <!-- /nugget -->",
+                        "   ```",
+                        "# nugget: a heading Markdown shows"),
+                Nugget.asRead(readme));
+    }
+
+    @Test
+    void theReadmeListsEveryCommentANuggetIsMarkedWith() throws IOException {
+        String readme = Files.readString(Path.of("README.md"));
+
+        for (Nugget.Comment comment : Nugget.COMMENTS) {
+            String row = "| `%s` | %s |".formatted(comment.written("nugget: <name>"), comment.in());
+            assertTrue(readme.contains(row), row);
+        }
+    }
+
     @Test
     void aLineThatNamesANuggetOfAFileIsReplacedByTheNugget() {
         List<String> deck =

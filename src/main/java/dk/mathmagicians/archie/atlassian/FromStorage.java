@@ -1,6 +1,7 @@
 package dk.mathmagicians.archie.atlassian;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,9 +22,13 @@ final class FromStorage {
     private static final Pattern UPDATED =
             Pattern.compile("^(\\| Updated \\| [0-9-]+ \\||Updated: [0-9-]+)$");
 
+    /// an image: its alt text, its path or its URL, and the title that names its size
+    private static final String IMAGE = "![%s](%s%s)";
+
     private final Map<String, String> who;
     private final Map<String, String> where = new HashMap<>();
     private final String host;
+    private final Map<String, Integer> sizes;
 
     private final List<String> printed = new ArrayList<>();
     private StringBuilder buf = new StringBuilder();
@@ -42,6 +47,7 @@ final class FromStorage {
     private boolean inWarning;
     private boolean inImage;
     private String alt = "";
+    private String size = "";
     private String toPage = "";
     private int pageMark;
     private String href = "";
@@ -57,19 +63,26 @@ final class FromStorage {
     private String diagram = "";
     private boolean inFallback;
 
-    /// The people by their account id, the paths the file names its images by, and the host an
-    /// issue is linked at.
-    private FromStorage(Map<String, String> who, List<String> images, String host) {
+    /// The people by their account id, the paths the file names its images by, the host an issue is
+    /// linked at, and the width of an image by the name of its size.
+    private FromStorage(
+            Map<String, String> who, List<String> images, String host, Map<String, Integer> sizes) {
         this.who = who;
         this.host = host;
+        this.sizes = sizes;
         for (String image : images) {
             where.put(image.substring(image.lastIndexOf('/') + 1), image);
         }
     }
 
     /// The Markdown of the storage format, without the line that says when the page was updated.
-    static String of(String storage, Map<String, String> who, List<String> images, String host) {
-        FromStorage markdown = new FromStorage(who, images, host);
+    static String of(
+            String storage,
+            Map<String, String> who,
+            List<String> images,
+            String host,
+            Map<String, Integer> sizes) {
+        FromStorage markdown = new FromStorage(who, images, host, sizes);
         markdown.read(storage);
         StringBuilder text = new StringBuilder();
         boolean stamped = false;
@@ -175,12 +188,13 @@ final class FromStorage {
             inImage = !closing;
             if (inImage) {
                 alt = attribute(tag, "ac:alt");
+                size = sized(attribute(tag, "ac:width"));
             }
         } else if (inImage && name.equals("ri:attachment")) {
             String attached = attribute(tag, "ri:filename");
-            buf.append("![%s](%s)".formatted(alt, where.getOrDefault(attached, attached)));
+            buf.append(IMAGE.formatted(alt, where.getOrDefault(attached, attached), size));
         } else if (inImage && name.equals("ri:url")) {
-            buf.append("![%s](%s)".formatted(alt, attribute(tag, "ri:value")));
+            buf.append(IMAGE.formatted(alt, attribute(tag, "ri:value"), size));
         } else if (name.equals("a")) {
             link(tag, closing);
         } else if (name.equals("table")) {
@@ -435,6 +449,23 @@ final class FromStorage {
                 .replace("&rarr;", "→")
                 .replace("&middot;", "·")
                 .replace("&amp;", "&");
+    }
+
+    /// The title that names the size nearest to the width of the image, the smaller of two as near,
+    /// and nothing where the image has no width that is a whole number.
+    private String sized(String width) {
+        if (!width.matches("[0-9]{1,6}")) {
+            return "";
+        }
+        int wide = Integer.parseInt(width);
+        return sizes.entrySet().stream()
+                .min(
+                        Comparator.comparingInt(
+                                        (Map.Entry<String, Integer> named) ->
+                                                Math.abs(named.getValue() - wide))
+                                .thenComparingInt(Map.Entry::getValue))
+                .map(named -> " \"" + named.getKey() + "\"")
+                .orElse("");
     }
 
     private static String attribute(String tag, String name) {

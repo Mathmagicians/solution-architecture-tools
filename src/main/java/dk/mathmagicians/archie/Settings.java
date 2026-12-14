@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import org.yaml.snakeyaml.LoaderOptions;
@@ -137,11 +138,16 @@ public final class Settings {
     }
 
     private static String in(Map<?, ?> values, String setting) {
+        Object value = at(values, setting);
+        return value == null || value instanceof Map<?, ?> ? null : value.toString();
+    }
+
+    private static Object at(Map<?, ?> values, String setting) {
         Object value = values;
         for (String key : setting.split("\\.")) {
             value = value instanceof Map<?, ?> map ? map.get(key) : null;
         }
-        return value == null || value instanceof Map<?, ?> ? null : value.toString();
+        return value;
     }
 
     /// The defaults the tool brings, `defaults.yaml` beside its classes, read once.
@@ -166,5 +172,34 @@ public final class Settings {
     public Path pathOr(String setting, Path other) {
         String value = valueOr(setting, null);
         return value == null ? other : folder.resolve(value);
+    }
+
+    /// The folders a setting names, each under its name, in the order of the file. None where the
+    /// setting names one folder, which has no name.
+    public Map<String, Path> named(String setting) {
+        Object own = at(values, setting);
+        Map<String, Path> named = new LinkedHashMap<>();
+        if ((own != null ? own : at(Defaults.VALUES, setting)) instanceof Map<?, ?> entries) {
+            for (Map.Entry<?, ?> entry : entries.entrySet()) {
+                if (entry.getValue() == null) {
+                    throw new Refused(NO_VALUE, Init.SETTINGS, setting + OF + entry.getKey());
+                }
+                named.put(entry.getKey().toString(), folder.resolve(entry.getValue().toString()));
+            }
+        }
+        return named;
+    }
+
+    /// The values a setting names, each under its name: the ones the tool brings, and the ones of
+    /// the file over them, so a file names only what it changes.
+    public Map<String, String> byName(String setting) {
+        Map<String, String> byName = new LinkedHashMap<>();
+        for (Object named : new Object[] {at(Defaults.VALUES, setting), at(values, setting)}) {
+            if (named instanceof Map<?, ?> entries) {
+                entries.forEach(
+                        (name, value) -> byName.put(name.toString(), String.valueOf(value)));
+            }
+        }
+        return byName;
     }
 }

@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -55,11 +56,18 @@ class ArchieTest {
     }
 
     @Test
-    void manPrintsTheManualWhichIsTheReadmeOfTheBuild() throws IOException {
+    void manPrintsTheReadmeOfTheBuildAsAReaderSeesItWithoutTheMarkersOfItsNuggets()
+            throws IOException {
         int code = tool.run("man");
 
         assertEquals(Archie.OK, code);
-        assertEquals(Files.readString(Path.of("README.md")), out.text());
+        // a marker of the README stands at the start of its line; an example of one is indented
+        assertEquals(
+                Files.readAllLines(Path.of("README.md")).stream()
+                        .filter(line -> !line.startsWith("<!-- "))
+                        .collect(Collectors.joining("\n", "", "\n")),
+                out.text());
+        assertTrue(out.text().contains("   <!-- nugget: the-decision -->\n"), out.text());
         assertEquals("", printed(err));
     }
 
@@ -104,8 +112,8 @@ class ArchieTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "adr edit 999 --approver @Archie.Diagnome",
-                "adr edit --approver=@Archie.Diagnome 999"
+                "adr decide 999 --fix-approver @Archie.Diagnome",
+                "adr decide --fix-approver=@Archie.Diagnome 999"
             })
     void aFlagWithAValueIsNoWordOfTheCommand(String line) {
         int code = tool.run(line.split(" "));
@@ -113,6 +121,16 @@ class ArchieTest {
         // the flag is read and the command runs: it is refused for the record no folder has
         assertEquals(Archie.REFUSED, code);
         assertEquals(NO_RECORD_999, printed(err));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"adr list --records guild", "adr --records=guild list"})
+    void theNameOfASetOfRecordsIsReadAndTheCommandRuns(String line) {
+        int code = tool.run(line.split(" "));
+
+        // the flag is read and the command runs: it is refused for the one folder without a name
+        assertEquals(Archie.REFUSED, code);
+        assertTrue(printed(err).contains("leave --records out"), printed(err));
     }
 
     @ParameterizedTest

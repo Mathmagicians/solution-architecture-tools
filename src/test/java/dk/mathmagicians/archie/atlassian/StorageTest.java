@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,11 +18,15 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class StorageTest {
 
     private static final String PEOPLE = "people.tsv";
     private static final String JIRA_SERVER = "jira-1";
+
+    /// in the order of their names, the order a refusal lists them in
+    private static final Map<String, Integer> SIZES = new TreeMap<>(Map.of("sm", 48, "lg", 640));
 
     @TempDir Path pages;
 
@@ -34,7 +40,7 @@ class StorageTest {
     private String rendered(String markdown) throws IOException {
         Path file = pages.resolve("page.md");
         Files.writeString(file, "# Gnomes | Page\n\n" + markdown);
-        return new Storage(pages, pages.resolve(PEOPLE), JIRA_SERVER, null).render(file);
+        return new Storage(pages, pages.resolve(PEOPLE), JIRA_SERVER, null, SIZES).render(file);
     }
 
     static Stream<Arguments> aPageAndItsStorageFormat() {
@@ -116,7 +122,25 @@ class StorageTest {
                         "an image is shown from its attachment",
                         "![A hat](hat.png)\n",
                         "<p><ac:image ac:alt=\"A hat\"><ri:attachment ri:filename=\"hat.png\"/>"
-                                + "</ac:image></p>\n"));
+                                + "</ac:image></p>\n"),
+                Arguments.of(
+                        "an image that names its size is as wide as the settings say, and no"
+                                + " height is written",
+                        "![A hat](hat.png \"sm\")\n",
+                        "<p><ac:image ac:alt=\"A hat\" ac:width=\"48\"><ri:attachment"
+                                + " ri:filename=\"hat.png\"/></ac:image></p>\n"),
+                Arguments.of(
+                        "one file is shown at two sizes on a page",
+                        "![A hat](hat.png \"sm\") and ![A hat](hat.png \"lg\")\n",
+                        "<p><ac:image ac:alt=\"A hat\" ac:width=\"48\"><ri:attachment"
+                                + " ri:filename=\"hat.png\"/></ac:image> and <ac:image"
+                                + " ac:alt=\"A hat\" ac:width=\"640\"><ri:attachment"
+                                + " ri:filename=\"hat.png\"/></ac:image></p>\n"),
+                Arguments.of(
+                        "an image named by its URL takes a size the same way",
+                        "![A hat](https://example.org/hat.png \"lg\")\n",
+                        "<p><ac:image ac:alt=\"A hat\" ac:width=\"640\"><ri:url"
+                                + " ri:value=\"https://example.org/hat.png\"/></ac:image></p>\n"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -158,6 +182,43 @@ class StorageTest {
         assertTrue(
                 refused.getMessage().endsWith("the image no-hat.png is no file"),
                 refused.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[[The Burrow Platform]]", "[[Gnomes | The Burrow Platform]]"})
+    void aPageNamedInBracketsByItsWholeTitleOrItsLastPartIsALinkNamedByTheLastPart(String named)
+            throws IOException {
+        assertEquals(
+                "<p>See <ac:link><ri:page ri:content-title=\"Gnomes | The Burrow Platform\"/>"
+                        + "<ac:plain-text-link-body><![CDATA[The Burrow Platform]]>"
+                        + "</ac:plain-text-link-body></ac:link>.</p>\n",
+                rendered("See " + named + ".\n"));
+    }
+
+    @Test
+    void anImageInACellOfATableIsShownAtItsSize() throws IOException {
+        String page =
+                rendered("| Term | Means |\n|---|---|\n| ![A hat](hat.png \"sm\") Hat | worn |\n");
+
+        assertTrue(page.contains("<td><ac:image ac:alt=\"A hat\" ac:width=\"48\">"), page);
+    }
+
+    @Test
+    void aTitleThatIsNoNameOfASizeIsRefusedWithTheSizesThereAre() {
+        Refused refused = assertThrows(Refused.class, () -> rendered("![A hat](hat.png \"48\")\n"));
+        assertTrue(
+                refused.getMessage()
+                        .endsWith(
+                                "the image hat.png names the size 48, which is none of"
+                                        + " confluence.sizes: lg, sm"),
+                refused.getMessage());
+    }
+
+    @Test
+    void aWidthOfTheSettingsThatIsNoWholeNumberIsRefusedWithItsSetting() {
+        Refused refused = assertThrows(Refused.class, () -> Storage.sizes(Map.of("sm", "wide")));
+        assertEquals(
+                "confluence.sizes.sm is wide, and a width is a whole number", refused.getMessage());
     }
 
     @Test

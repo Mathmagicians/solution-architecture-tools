@@ -7,6 +7,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      # the folder of the records, as ADR_RECORDS of the Makefile names it: a filter reads no variable
       - docs/adr/**
   pull_request_review:
     types: [submitted]

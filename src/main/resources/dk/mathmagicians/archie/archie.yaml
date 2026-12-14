@@ -34,12 +34,22 @@ confluence:
   # Where a file a code fence names is found when it is not beside the page: a folder of folders, from this file.
   # Leave it out when your pages mirror no file
   # mirrored-files:
+  # How wide an image of a page is shown, by the name its line gives the size: ![a hat](hat.png "sm"). The tool
+  # brings sm, md, and lg, 48, 320, and 640. A line here gives a name another width, or adds a name. Only the
+  # width is set, so a picture keeps its ratio
+  # sizes:
+  #   sm: 48
 
 # The architecture decision records, for archie adr. It needs nothing outside the tool, and is always on
 adr:
   # The folder of the architecture decision records, from this file: archie adr add writes a record there.
   # Leave it out for docs/adr. Under the folder of the pages, the records are mirrored to Confluence with them
   # records: docs/adr
+  # More than one set of records, in place of the one folder: a name and a folder each, as
+  #   records:
+  #     burrow: docs/adr
+  #     guild: docs/guild/adr
+  # A command works on the first set, and on another with --records <name>. A set has numbers of its own
   # Your own template for a record, a file from this file; <number>, <title>, <date>, and <author> in it are
   # filled in. Leave it out for adr-template.md.sample of the folder, which archie init adr writes, or else
   # the tool's

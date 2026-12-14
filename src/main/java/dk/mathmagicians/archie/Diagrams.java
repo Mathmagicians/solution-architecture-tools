@@ -227,7 +227,9 @@ final class Diagrams {
             return;
         }
         if (!kroki.answers()) {
-            up();
+            start();
+            // stdout holds the drawings only, a line each, for the command that reads them
+            err.println(Archie.said(ANSWERS.formatted(port)));
         }
         for (Path diagram : toDraw) {
             Path drawing = drawing(diagram);
@@ -363,8 +365,13 @@ final class Diagrams {
         return dot < 0 ? null : LANGUAGES.get(name.substring(dot));
     }
 
-    /// Kroki and the container that draws Mermaid, started, and waited for until Kroki answers.
     private void up() {
+        start();
+        out.println(ANSWERS.formatted(port));
+    }
+
+    /// Kroki and the container that draws Mermaid, started, and waited for until Kroki answers.
+    private void start() {
         if (!kroki.answers()) {
             // a network or a container that is there already is left as it is
             docker.run(List.of(DOCKER, "network", "create", KROKI));
@@ -407,7 +414,6 @@ final class Diagrams {
                 }
             }
         }
-        out.println(ANSWERS.formatted(port));
     }
 
     private void check() {

@@ -43,6 +43,7 @@ class DiagramsTest {
 
     private final List<Path> drew = new ArrayList<>();
     private boolean krokiAnswers = true;
+    private boolean dockerStartsKroki;
 
     /// what Docker prints, by the command as it is typed; a command no test named prints nothing
     private final Map<String, String> dockerPrints = new HashMap<>();
@@ -72,6 +73,7 @@ class DiagramsTest {
                 err.stream(),
                 command -> {
                     ran.add(command);
+                    krokiAnswers |= dockerStartsKroki && command.contains("run");
                     return new Slidev.Docker.Answer(
                             0, dockerPrints.getOrDefault(String.join(" ", command), ""));
                 },
@@ -100,6 +102,19 @@ class DiagramsTest {
         List<String> drawn = Files.readAllLines(drawing("flow.svg"));
         assertEquals(SVG, drawn.get(0));
         assertTrue(drawn.get(drawn.size() - 1).matches(MARK), drawn.toString());
+    }
+
+    @Test
+    void generateThatStartsKrokiPrintsTheDrawingsOnlyAndSaysOnStderrThatKrokiAnswers()
+            throws IOException {
+        source("flow.mmd", FLOW);
+        krokiAnswers = false;
+        dockerStartsKroki = true;
+
+        run("generate");
+
+        assertEquals(DRAWINGS + "/flow.svg\n", out.portable());
+        assertEquals("archie: Kroki answers at http://localhost:4747\n", err.portable());
     }
 
     @Test

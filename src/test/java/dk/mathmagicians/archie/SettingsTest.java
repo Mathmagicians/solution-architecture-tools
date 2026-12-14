@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,6 +39,15 @@ class SettingsTest {
         String image = Settings.ofOrDefaults(folder).value(setting);
 
         assertTrue(image.matches("[a-z0-9./-]+:[\\w.-]+@sha256:[0-9a-f]{64}"), image);
+    }
+
+    @Test
+    void theValuesASettingNamesAreTheToolsWithTheOnesOfTheFileOverThem() throws IOException {
+        Settings settings = settings("confluence:\n  sizes:\n    sm: 32\n    thumb: 24\n");
+
+        assertEquals(
+                Map.of("sm", "32", "md", "320", "lg", "640", "thumb", "24"),
+                settings.byName("confluence.sizes"));
     }
 
     @Test
