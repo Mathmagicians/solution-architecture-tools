@@ -19,6 +19,9 @@ class ArchieTest {
 
     private static final String USAGE = "archie <command> <subcommand> [flags] [--] [<file>...]";
     private static final String SETTINGS = "archie.yaml";
+    private static final String NO_RECORD_999 =
+            "archie: I looked under every hat and found no record 999. The ones I keep: archie adr"
+                    + " list\n";
 
     @TempDir Path folder;
 
@@ -109,7 +112,7 @@ class ArchieTest {
 
         // the flag is read and the command runs: it is refused for the record no folder has
         assertEquals(Archie.REFUSED, code);
-        assertEquals("archie: no record has the number 999\n", printed(err));
+        assertEquals(NO_RECORD_999, printed(err));
     }
 
     @ParameterizedTest
@@ -118,7 +121,7 @@ class ArchieTest {
         int code = tool.run(line.split(" "));
 
         assertEquals(Archie.REFUSED, code);
-        assertEquals("archie: no record has the number 999\n", printed(err));
+        assertEquals(NO_RECORD_999, printed(err));
     }
 
     @ParameterizedTest

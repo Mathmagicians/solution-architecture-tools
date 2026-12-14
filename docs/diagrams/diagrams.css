@@ -1,0 +1,6 @@
+/* The style of the drawings: archie diagrams generate writes it into each SVG. It is yours to change. */
+
+/* Paper under a drawing. Mermaid draws on none, and on a dark page its dark lines are lost. */
+svg:root {
+  background: #ffffff;
+}

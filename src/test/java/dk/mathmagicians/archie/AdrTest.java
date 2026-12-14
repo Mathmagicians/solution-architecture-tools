@@ -54,6 +54,7 @@ class AdrTest {
     @TempDir Path folder;
 
     private final Printed out = new Printed();
+    private final Printed err = new Printed();
     private String githubUser = "archie";
 
     @BeforeEach
@@ -73,6 +74,7 @@ class AdrTest {
         Adr.run(
                 folder,
                 out.stream(),
+                err.stream(),
                 TODAY,
                 new Account(folder, folder.resolve("home"), name -> null),
                 () -> githubUser,
@@ -171,6 +173,21 @@ class AdrTest {
     }
 
     @Test
+    void reviewOfARecordThatIsNamedAndInReviewLeavesItAndSaysSo() throws IOException {
+        run("add", HAT_TITLE);
+        run("review");
+        out.reset();
+
+        run("review", "1");
+
+        assertEquals("", printed());
+        assertEquals(
+                "archie: Record 1 is in review already. I will look for work elsewhere.\n",
+                err.portable());
+        assertEquals("In review, Pending", stamp(HAT));
+    }
+
+    @Test
     void reviewWithANumberMovesThatRecordOnly() throws IOException {
         run("add", HAT_TITLE);
         run("add", BEARD_TITLE);
@@ -217,13 +234,31 @@ class AdrTest {
     }
 
     @Test
-    void decideWithoutANumberStampsNoRecordThatIsDecidedAlready() throws IOException {
+    void decideOfARecordThatIsNamedAndDecidedByThatApproverLeavesItAndSaysSo() throws IOException {
+        run("add", HAT_TITLE);
+        run(List.of(GRETA), "decide", "1");
+        out.reset();
+
+        run(List.of(GRETA), "decide", "1");
+
+        assertEquals("", printed());
+        assertEquals(
+                "archie: Record 1 is decided already, approved by "
+                        + GRETA
+                        + ". I will go and dig for lost bits and bytes under the terminal.\n",
+                err.portable());
+        assertEquals("Decided, " + GRETA, stamp(HAT));
+    }
+
+    @Test
+    void decideWithoutANumberStampsNoRecordThatIsDecidedAlreadyAndSaysNoLine() throws IOException {
         run("add", HAT_TITLE);
         run(List.of(GRETA), "decide");
 
         run(List.of(DIGBY), "decide");
 
         assertEquals("Decided, " + GRETA, stamp(HAT));
+        assertEquals("", err.text());
     }
 
     @Test
@@ -233,7 +268,10 @@ class AdrTest {
 
         Refused refused = assertThrows(Refused.class, () -> run("decide"));
 
-        assertTrue(refused.getMessage().contains(Adr.APPROVER), refused.getMessage());
+        assertEquals(
+                "I need a name to stamp. Whisper it: --approver @you, or ADR_APPROVER=@you in"
+                        + " .archie",
+                refused.getMessage());
         assertEquals("Draft, Pending", stamp(HAT));
     }
 
@@ -457,10 +495,10 @@ class AdrTest {
         Refused refused = assertThrows(Refused.class, () -> run("update", "1"));
 
         assertEquals(
-                "the record 1 is as it was decided at "
+                "Record 1 is as it was decided at "
                         + DECISION
-                        + ": change its file, then"
-                        + " archie adr update 1",
+                        + ", every comma in place. Change its file, then call me: archie adr"
+                        + " update 1",
                 refused.getMessage());
         assertEquals("Decided, @archie", stamp(HAT));
     }
@@ -587,6 +625,8 @@ class AdrTest {
 
         Refused refused = assertThrows(Refused.class, () -> run(List.of(ARCHIE), "edit", "7"));
 
-        assertEquals("no record has the number 7", refused.getMessage());
+        assertEquals(
+                "I looked under every hat and found no record 7. The ones I keep: archie adr list",
+                refused.getMessage());
     }
 }

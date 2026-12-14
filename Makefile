@@ -3,13 +3,14 @@
 
 # the name of the command line
 NAME := archie
-GRADLE := ./gradlew
+# sh starts the wrapper: a make of Windows starts no script by itself, and sh is there on macOS and Linux too
+GRADLE := sh ./gradlew
 # Gradle's version and the next one, evaluated once, on first use
 VERSION = $(eval VERSION := $(shell $(GRADLE) -q :version))$(VERSION)
 RELEASE = $(eval RELEASE := $(shell $(GRADLE) -q :nextVersion))$(RELEASE)
 # the logo, the one the tool's help prints
 LOGO := src/main/resources/dk/mathmagicians/archie/logo.txt
-# where make install puts the command line: PREFIX/lib/archie, and its launcher linked as PREFIX/bin/archie
+# where make install puts the command line: PREFIX/lib/archie, and PREFIX/bin/archie, a script that starts it
 PREFIX ?= $(HOME)/.local
 # gh without its pager: a target prints and ends
 GH := GH_PAGER= gh
@@ -65,16 +66,19 @@ next-version:   ## the SNAPSHOT without its suffix
 	@echo $(RELEASE)
 
 ##@ The command line
+# PREFIX/bin/archie is a script, since a link is a copy in the bash of Windows, and a copy of the launcher does
+# not find its jars. A link an older install left is removed first: written through, it would hit the launcher
 install:   ## build archie from this checkout and put it under PREFIX, default ~/.local: PREFIX/lib/archie, and PREFIX/bin/archie, which is to be on the path
 	@$(GRADLE) -q installDist
-	@mkdir -p $(PREFIX)/lib $(PREFIX)/bin
-	@rm -rf $(PREFIX)/lib/$(NAME)
-	@cp -R build/install/$(NAME) $(PREFIX)/lib/$(NAME)
-	@ln -sf $(PREFIX)/lib/$(NAME)/bin/$(NAME) $(PREFIX)/bin/$(NAME)
+	@mkdir -p "$(PREFIX)/lib" "$(PREFIX)/bin"
+	@rm -rf "$(PREFIX)/lib/$(NAME)" "$(PREFIX)/bin/$(NAME)"
+	@cp -R build/install/$(NAME) "$(PREFIX)/lib/$(NAME)"
+	@printf '#!/bin/sh\nexec "%s" "$$@"\n' "$(PREFIX)/lib/$(NAME)/bin/$(NAME)" > "$(PREFIX)/bin/$(NAME)"
+	@chmod +x "$(PREFIX)/bin/$(NAME)"
 	@echo "$(PREFIX)/bin/$(NAME)"
 
 uninstall:   ## remove what make install put under PREFIX
-	@rm -rf $(PREFIX)/lib/$(NAME) $(PREFIX)/bin/$(NAME)
+	@rm -rf "$(PREFIX)/lib/$(NAME)" "$(PREFIX)/bin/$(NAME)"
 
 ##@ The download: the tool with a Java of its own, cut by jlink to what the tool runs on, for a machine without Java
 # the machine this build is for, macos-aarch64, linux-x64, windows-x64, and its download
@@ -175,16 +179,17 @@ adr-check:   ## red when a record the pull request changes says Draft: its autho
 
 adr-decide:   ## the records the pull request changes become Decided, approved by APPROVER, as @<user>; nothing is committed
 	@$(if $(APPROVER),,$(error APPROVER=@<user>: who approved the pull request))
-	@$(if $(strip $(CHANGED_RECORDS)),$(tool) adr decide --approver $(APPROVER) -- $(CHANGED_RECORDS),echo "the pull request changes no record")
+	@$(if $(strip $(CHANGED_RECORDS)),$(tool) adr decide --approver "$$APPROVER" -- $(CHANGED_RECORDS),echo "the pull request changes no record")
 
 # the one who approves is the author of the commit, and whoever runs the target the one who commits it; a pipeline
-# of any kind calls this target with what its event says of the approval
+# of any kind calls this target with what its event says of the approval. A recipe reads the branch and the approver
+# from its environment, as $$HEAD_REF: pasted into the line, a name with $(...) in it would run as a command
 adr-approve: adr-decide   ## an approval as a commit on the branch of the pull request: the records it changes say Decided, approved by APPROVER, committed with APPROVER_NAME and APPROVER_EMAIL as the author, and pushed to HEAD_REF
 	@$(if $(and $(APPROVER_NAME),$(APPROVER_EMAIL),$(HEAD_REF)),,$(error APPROVER_NAME, APPROVER_EMAIL, and HEAD_REF: the author of the commit, and the branch of the pull request))
 	@if git diff --quiet -- docs/adr; then echo "no record changed, nothing to commit"; \
 	  else git add docs/adr \
-	    && GIT_AUTHOR_NAME="$(APPROVER_NAME)" GIT_AUTHOR_EMAIL="$(APPROVER_EMAIL)" git commit -q -m "adr: decided, approved by $(APPROVER)" \
-	    && git push -q origin "HEAD:$(HEAD_REF)" && echo "committed and pushed to $(HEAD_REF): decided, approved by $(APPROVER)"; fi
+	    && GIT_AUTHOR_NAME="$$APPROVER_NAME" GIT_AUTHOR_EMAIL="$$APPROVER_EMAIL" git commit -q -m "adr: decided, approved by $$APPROVER" \
+	    && git push -q origin "HEAD:$$HEAD_REF" && echo "committed and pushed to $$HEAD_REF: decided, approved by $$APPROVER"; fi
 
 ##@ Repository, git tags and GitHub settings
 # The repository on GitHub is created once, by hand, and no target does it:

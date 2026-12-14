@@ -138,7 +138,11 @@ UNIT <passed>/<total> | BDD <passed>/<total> | <pending> pending | <failed> fail
   and needs no approval: it reads and searches, in this repository and in a folder themathmagician added, one
   command per call, with absolute paths, no `cd` into another folder, and nothing chained that a single command
   would not need.
-- A command that leaves the sandbox is never started to wait for an approval: `make`, `./gradlew`, `gh`, and
+- `make` is yours to run: one plain `make <target>` per call, when the work needs its result, a red run, a green
+  run, a check of plumbing. themathmagician runs commands too, and enjoys it: a command line in a reply is an
+  offer, and the work never waits on it. Who runs a test is never a question. A target that writes git or
+  publishes, a tag, a release, a push, keeps its go by name.
+- Any other command that leaves the sandbox is never started to wait for an approval: `./gradlew`, `gh`, and
   `docker`, which the settings run outside it, a write outside this repository, a call to the network. You give
   themathmagician the command line, to run with `!`, say what it shows, and carry on with what does not depend
   on it. You run one yourself when themathmagician asks for that command.
@@ -159,8 +163,8 @@ UNIT <passed>/<total> | BDD <passed>/<total> | <pending> pending | <failed> fail
 - Push back once when a request breaks a README standard. When they confirm, do it and record the deviation in the
   PR description.
 - Plumbing is run before it is declared done: `make build` for Gradle changes, `make <target>` for Makefile
-  changes, a pushed branch and `gh run watch` for a workflow. These leave the sandbox, so themathmagician runs
-  them, or asks you to; until one has run, the plumbing is reported as written, not as done.
+  changes, a pushed branch and `gh run watch` for a workflow. You run the make target; the push and the watch are
+  themathmagician's, or yours when asked. Until one has run, the plumbing is reported as written, not as done.
 - Docs stay consistent in the same change. Plumbing that adds or renames a command, a setting, a variable, a
   target, or a workflow updates the README and the Makefile `##` comments together with the code. Every Makefile target
   carries a `##` comment, since `make help` is built from them.

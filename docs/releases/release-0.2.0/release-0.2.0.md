@@ -2,7 +2,7 @@
 
 | **Version** | **Date** | **Updated** | **Branch** |
 |---|---|---|---|
-| 0.2.0 | 2026-12-12 | 2026-12-12 | not started |
+| 0.2.0 | 2026-12-12 | 2026-12-14 | not started |
 
 The tool runs in the pipeline of a GitOps repository: a change to the architecture decision records is mirrored to
 Confluence with the status of the change, Draft, in review for a pull request, Decided for a push to `main`.
@@ -13,3 +13,25 @@ Confluence with the status of the change, Draft, in review for a pull request, D
 
 It follows 0.1.2, the cut. The features parked there, the push and pull workflow, the slides, and the drawings,
 wait for the release themathmagician names for each.
+
+## Parked from 0.1.2
+
+What 0.1.2 left open, each with the fact it rests on.
+
+| Area | What waits | The fact |
+|---|---|---|
+| the toolchain | Gradle 9.9.4, with its SHA-256 in the `Makefile` and a fresh `gradle/verification-metadata.xml` | ten advisories of 2026 are published against 9.7.1, two of them critical, and 9.9.4 is the open-source release that fixes them; read 2026-12-14. Which of them our build can reach is not checked |
+| | Jackson 3.2.4, with a fresh `gradle/verification-metadata.xml` | eight advisories are published against 3.2.0, one of them critical, GHSA-m8xf-2cr7-77ph, and 3.2.4 fixes them; read 2026-12-14. Whether our code can reach them is not checked |
+| | each GitHub Action named by a full commit SHA | GitHub's hardening guide: "Pin actions to a full-length commit SHA" |
+| | `adr-check` and `adr-decide` read `BASE_REF` from the environment | the recipes of `adr-decide` and `adr-approve` read the approver and the branch that way |
+| | Gradle's verification by signature | |
+| the release | the release published in one step | |
+| archie confluence | `archie confluence push` refuses a page that names a drawing behind its source, and `push --force` sends it | decided 2026-12-14; it waits for the tests of the sync, with a stand-in of the site |
+| archie diagrams | a style for a dark page that turns the drawing itself, light lines on dark paper | the style the tool brings paints paper under a drawing; it is not seen in a browser, on GitHub, or in Confluence |
+| | the options of Kroki as settings, a theme per language | an option reaches Mermaid: the header `Kroki-Diagram-Options-Theme: dark` changed the colours of a drawing, run 2026-12-14 |
+| | one SHA-256 for `Diagrams`, `Wrapper`, `Plan`, and `Issues` | each has its own |
+| | `archie diagrams list`, the diagrams of the folder, a line each | `archie adr list`, `archie jira list`, and `archie slidev list` are there; `status` names only a drawing behind its source |
+| archie confluence | `archie confluence list`, the pages of the folder, a line each | `status` names only what a push changes |
+| Archie's voice | the line of a section that is off, each with its own wink | the lines of `archie adr` have it |
+| | the help of `init`, `check`, `confluence`, `jira`, `slidev`, `brief`, `nugget`, `wrapper`, and `lint`, and the lines of `archie adr` that are still plain | the help of `archie adr` and of `archie diagrams` is hers |
+| | `archie adr review` of a record that is decided says how it is opened again, `archie adr update` | |

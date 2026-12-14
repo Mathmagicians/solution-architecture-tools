@@ -27,12 +27,14 @@ diagrams:
   sources: docs/diagrams
   # where diagrams generate writes a diagram as an SVG: generated, and committed with the repository
   drawings: docs/generated/diagrams
+  # the CSS diagrams generate writes into each SVG; without the file a drawing is as Kroki drew it
+  style: docs/diagrams/diagrams.css
   # the port Kroki answers on, on this machine only
   port: 4747
   # Kroki, which draws PlantUML, and the container beside it that draws Mermaid: each named by its tag and the
   # digest of that tag, and a bump changes both
-  image: yuzutech/kroki:0.36.0@sha256:de0f2fdc42e926d54706ac962aa5cfb38c5c387035a1b30d07ce297bbc37057b
-  mermaid-image: yuzutech/kroki-mermaid:0.36.0@sha256:0f9d9420d2577474f20909bb0679d398949561d5d88435e66e742b28db066bd2
+  image: yuzutech/kroki:0.38.0@sha256:9aba2e09c41bffffe211550d361f94f8e040ed0bfdb39e23658a079ded563fc8
+  mermaid-image: yuzutech/kroki-mermaid:0.38.0@sha256:138a25b34406ff50f26499027c0215fec722ff0c65e59aa8d9c820bfe38b2b76
 
 adr:
   records: docs/adr

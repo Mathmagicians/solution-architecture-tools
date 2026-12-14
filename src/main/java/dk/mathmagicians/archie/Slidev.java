@@ -10,6 +10,8 @@ import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /// `archie slidev`: a deck is a `.md` file of the folder the setting `slidev.decks` names, played
@@ -32,6 +34,7 @@ final class Slidev {
               archie slidev <subcommand> [flags] [--] [<deck>...]
 
             SUBCOMMANDS
+              list:               The decks of the folder, a line each: its name and its title
               up <deck>:          Present the deck in the browser, with live reload and presenter
                                   notes; again, after a change, to show the change. One deck
                                   plays at a time: the deck that plays is stopped first
@@ -49,6 +52,7 @@ final class Slidev {
               -h, --help          Show help for a command
 
             EXAMPLES
+              $ archie slidev list
               $ archie slidev up archies-journey
               $ archie slidev check
               $ archie slidev down
@@ -75,7 +79,7 @@ final class Slidev {
     private static final String NO_PORT = "%s: %s: %s is no port, a number from 1 to " + LAST_PORT;
 
     private static final String USAGE =
-            "archie slidev up [<deck>] | check | down | export [<deck>...] | build"
+            "archie slidev list | up [<deck>] | check | down | export [<deck>...] | build"
                     + " [--base <path>] [<deck>...]";
 
     static final String SECTION = "slidev";
@@ -90,6 +94,12 @@ final class Slidev {
 
     /// A deck is a file of Markdown.
     private static final String MD = ".md";
+
+    /// the line that opens and closes the first lines of a deck, where Slidev reads its title
+    private static final String FENCE = "---";
+
+    private static final Pattern TITLED = Pattern.compile("^title:\\s*[\"']?(.*?)[\"']?\\s*$");
+    private static final String HEADING = "# ";
 
     private static final String PDF = ".pdf";
     private static final String POWERPOINT = ".pptx";
@@ -155,7 +165,9 @@ final class Slidev {
         String subcommand = words.isEmpty() ? "" : words.get(0);
         List<String> named = words.subList(Math.min(1, words.size()), words.size());
         Slidev slidev = new Slidev(folder, out, docker);
-        if (subcommand.equals("up") && named.size() <= 1) {
+        if (subcommand.equals("list") && named.isEmpty()) {
+            slidev.list();
+        } else if (subcommand.equals("up") && named.size() <= 1) {
             slidev.up(named);
         } else if (subcommand.equals("check") && named.isEmpty()) {
             slidev.check();
@@ -168,6 +180,41 @@ final class Slidev {
         } else {
             throw Refused.usage(USAGE);
         }
+    }
+
+    /// The decks of the folder, a line each, its name and its title; Docker is not asked.
+    private void list() {
+        List<String> all = all();
+        if (all.isEmpty()) {
+            out.println(NO_DECKS.formatted(settings.value(DECKS)));
+        }
+        all.forEach(deck -> out.println(LISTED.formatted(deck, title(deck))));
+    }
+
+    /// The title of a deck: the `title` of its first lines, between the two `---`, or else its
+    /// first `# ` line, or nothing.
+    private String title(String deck) {
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(decks.resolve(file(deck)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        int from = 0;
+        if (!lines.isEmpty() && lines.get(0).strip().equals(FENCE)) {
+            for (from = 1; from < lines.size() && !lines.get(from).strip().equals(FENCE); from++) {
+                Matcher titled = TITLED.matcher(lines.get(from));
+                if (titled.matches()) {
+                    return titled.group(1);
+                }
+            }
+        }
+        return lines.stream()
+                .skip(from)
+                .filter(line -> line.startsWith(HEADING))
+                .map(line -> line.substring(HEADING.length()).strip())
+                .findFirst()
+                .orElse("");
     }
 
     /// Plays the deck that is named, or the one that was changed last where none is. One deck plays

@@ -236,6 +236,9 @@ final class Init {
         if (settings.on(Brief.SECTION)) {
             needed(folder, folder.resolve(Brief.SKILL), Brief.seed(), false, out, err);
         }
+        if (settings.on(Diagrams.SECTION)) {
+            needed(folder, Diagrams.style(folder), Diagrams.seed(), false, out, err);
+        }
         if (records) {
             needed(folder, Adr.sample(folder), Adr.template(), true, out, err);
             needed(folder, folder.resolve(Adr.SKILL), Adr.seed(), false, out, err);

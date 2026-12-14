@@ -35,12 +35,14 @@ archie adr diff [<commit> [<commit>]] [--] [<number>...]
 archie adr update <number> [<summary>...] [--ai-summary]
 archie adr edit <number> --approver <name>
 archie nugget <file>[#<nugget>]
+archie slidev list
 archie slidev up [<deck>]
 archie slidev check
 archie slidev down
 archie slidev export
 archie slidev build
 archie diagrams generate
+archie diagrams status
 archie diagrams up
 archie diagrams check
 archie diagrams down
@@ -162,6 +164,7 @@ The jar and a Java 25 are all `archie help`, `archie init`, `archie nugget`, and
    archie init confluence jira     # those sections on: the line enabled: true under each
    archie init brief               # on, and the skill .claude/skills/archie-brief/SKILL.md, to change as your own
    archie init adr                 # the template of the records, adr-template.md.sample, to change as your own
+   archie init diagrams            # on, and the style of the drawings, docs/diagrams/diagrams.css, to change as your own
    archie init slidev --off        # off again
    archie check                    # tests that external tools you have enabled work on this machine
    ```
@@ -325,19 +328,23 @@ A decision is a record in `docs/adr`, a `.md` file with its number, its status, 
 A record is decided the way code is merged: in a pull request. Its status is in the file, so everyone reads it
 from the repository.
 
+<!-- nugget: adr-review -->
 | Step | Who | Does | The record says |
 |---|---|---|---|
 | 1. Write | the author | `archie adr add <title>`, and writes the context, the decision, and its impact | Draft |
 | 2. Ask | the author | `archie adr review`, commits, and opens a pull request | In review |
 | 3. Approve | anyone who may write to the repository | approves the pull request | Decided, approved by them |
 | 4. Merge | the author | merges | Decided, on `main` |
+<!-- /nugget -->
 
+<!-- nugget: adr-approval -->
 - An approval is a commit: the pipeline writes the name of the one who approves into the row `Approved by`, as
   `@<user>`, and commits it to the branch of the pull request with that person as its author. A second approval
   adds a second name.
 - A pull request with a record that still says Draft is red, and says which command moves it.
 - The same commands work at a terminal: `archie adr decide <number>` stamps a record by hand, with the name of
   `--approver`, or the line `ADR_APPROVER=@First.Last` of your `.archie`, or else your user of GitHub.
+<!-- /nugget -->
 
 The pipeline is three make targets, `adr-check`, `adr-decide`, and `adr-approve`, and a workflow that calls
 them: [`.github/workflows/adr.yaml`](.github/workflows/adr.yaml) is ours for GitHub. Another pipeline calls the
@@ -346,11 +353,13 @@ same targets, with the branch and the one who approved.
 A decision that changes is decided again. You change the record in your editor, and the tool keeps its
 history in the record:
 
+<!-- nugget: adr-update -->
 | Step | Who | Does | The record says |
 |---|---|---|---|
 | 1. Look | the author | `archie adr diff <number>` | what changed since it was decided, as git shows a difference |
 | 2. Update | the author | `archie adr update <number> <summary>`, commits, and opens a pull request | In review, approved by Pending, and a line in its changelog |
 | 3. Approve | anyone who may write to the repository | approves the pull request | Decided, approved by them, and a line in its changelog |
+<!-- /nugget -->
 
 ```markdown
 | `[0]-[0]` | kept by `archie adr` |
@@ -412,6 +421,8 @@ page, a named part of it, and never a copy: the text and the drawing have one ho
    archie slidev up <deck>
    ```
 
+- `archie slidev list` names the decks of the folder, a line each with its title, as `archie adr list` names
+  the records.
 - After a change to the deck or to a record, `archie slidev up <deck>` again shows it in the browser.
 - `archie slidev export` writes each deck as a PDF and a PowerPoint under `docs/generated/slides`, to commit,
   and `archie slidev build` as a site; both put the nuggets in place the same way.
@@ -426,16 +437,23 @@ committed, so a page, a deck, and a PDF take the same picture. Ours are
 
 ```bash
 archie diagrams generate     # docs/diagrams/<name>.mmd as docs/generated/diagrams/<name>.svg
+archie diagrams status       # what generate would draw, a line per drawing, nothing written
 archie diagrams check        # whether Kroki answers
 archie diagrams down         # stop it
 ```
 
 - Kroki draws, in Docker on this machine: `generate` starts it when it is down, and no diagram leaves the
   machine.
+- A drawing carries the mark of its source on its last line, under Archie's glasses, `[0]-[0]`: the SHA-256 of
+  the source and the images of Kroki that drew it. `generate` draws a source that changed and leaves the others,
+  and `status` names a drawing that is behind its source, `A` not drawn and `M` changed, without Docker.
+- A drawing takes your style: `generate` writes the CSS file `docs/diagrams/diagrams.css` into each SVG, and a
+  change of it makes every drawing `M`. `archie init diagrams` writes ours, to change as your own: paper under
+  a drawing, so its lines show on a dark page. Without the file a drawing is as Kroki drew it.
 - A page shows a drawing as any image, `![the flow](../generated/diagrams/flow.svg)`, and a push attaches it.
 - A slide shows it as `<img src="/diagrams/flow.svg">`: `archie slidev` gives a deck the folder of the drawings.
-- The settings `diagrams.sources`, `diagrams.drawings`, `diagrams.port`, `diagrams.image`, and
-  `diagrams.mermaid-image` name other folders, another port, and other versions of Kroki.
+- The settings `diagrams.sources`, `diagrams.drawings`, `diagrams.style`, `diagrams.port`, `diagrams.image`, and
+  `diagrams.mermaid-image` name other folders, another style, another port, and other versions of Kroki.
 
 ## Build it yourself
 
@@ -448,6 +466,9 @@ make docker-lint      # the Dockerfile of the decks, held to hadolint's rules; i
 make gradle-verification   # after a change of a dependency: the SHA-256 Gradle holds every jar to
 archie help
 ```
+
+On Windows, `make` runs in Git Bash, the shell Git for Windows brings: `make install` puts `archie` under
+`~/.local/bin` there as on macOS and Linux.
 
 ## Release
 
@@ -468,7 +489,7 @@ archie help
 - JUnit Jupiter - the unit tests, at the version Gradle brings for it
 - SnakeYAML 2.5 - reads `archie.yaml`
 - Jackson 3.2.0 - reads and writes the JSON a site of Atlassian speaks
-- Kroki 0.36.0, `yuzutech/kroki` and `yuzutech/kroki-mermaid`, in Docker - draws PlantUML and Mermaid as SVG
+- Kroki 0.38.0, `yuzutech/kroki` and `yuzutech/kroki-mermaid`, in Docker - draws PlantUML and Mermaid as SVG
 - hadolint 2.16.1, `hadolint/hadolint`, in Docker - holds the Dockerfile of the decks to its rules
 - An image is named by its tag and the digest of that tag, a jar by its version and its SHA-256:
   [ADR003](docs/adr/adr003-toolchain-security-and-dependency-management.md)

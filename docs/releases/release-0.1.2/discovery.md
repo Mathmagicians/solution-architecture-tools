@@ -175,6 +175,16 @@ themathmagician, 2026-12-12: the tool pulls its own image, published with a rele
   the deck
 - Today the command is refused without the setting, and says to name a Dockerfile
 
+### Rule: What an area keeps is listed by `list`
+
+themathmagician, 2026-12-14: the commands are consistent. `archie adr list` and `archie jira list` are there, and
+the decks follow.
+
+- `archie slidev list` prints the decks of the folder, a line each, its name and its title, by name, and asks
+  Docker nothing
+- The title of a deck is the `title` of its first lines, between the two `---`, or else its first `# ` line
+- A folder without a deck says so, as `archie slidev up` does
+
 **Questions**
 
 1. Slidev and its theme are externals of the image, each proposed with its security review before it enters.
@@ -242,14 +252,29 @@ colleague needs, so that no drawing is kept by hand twice.
 
 ### Rule: Every source under the folder is generated
 
+- A drawing carries the mark of what drew it, on its last line: the SHA-256 of its source and the images of
+  Kroki that drew it, under Archie's glasses, `[0]-[0]`.
+- `archie diagrams generate` draws a source whose drawing does not carry its mark, and leaves the others: a
+  second run with no source changed writes nothing and asks Kroki nothing.
+- `archie diagrams status` says what a `generate` changes, a line per drawing, `A` not drawn and `M` its source
+  or Kroki changed, with nothing written and without Docker.
+- `archie confluence push` refuses a page that names a drawing whose mark is not its source's, and
+  `push --force` sends it.
+- A drawing takes the style of the repository: `archie diagrams generate` writes the file the setting
+  `diagrams.style` names, `docs/diagrams/diagrams.css`, into each SVG as its `<style>`, and the mark names the
+  SHA-256 of that file, so a change of the style makes every drawing `M`. Without the file a drawing is as Kroki
+  drew it.
+- `archie init diagrams` writes the style the tool brings, to change as your own: paper under a drawing, so its
+  lines show on a dark page. One that is there stays as it is.
+
 What is open:
 
-- a second run with no source changed: nothing is written
 - a source that cannot be drawn: the command names the file and the line, writes the others, and ends red
 
 **Questions**
 
 1. A fence of Mermaid or PlantUML in a page: a push draws it and attaches the SVG, or a page names a drawing as
-   an image only, as today?
+   an image only, as today? A page names a drawing as an image, 2026-12-14: a drawing is reused between a deck,
+   a page of Confluence, and a file on GitHub.
 2. `architecture-discovery` moves into `solution-architecture-tools` and becomes `archie architecture`, or
    stays where it is, as drawn?

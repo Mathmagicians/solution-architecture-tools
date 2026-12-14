@@ -213,6 +213,28 @@ class SlidevTest {
     }
 
     @Test
+    void listPrintsTheDecksByNameALineEachWithItsTitleAndAsksDockerNothing() throws IOException {
+        Files.writeString(
+                folder.resolve(DECKS + "/guide.md"),
+                "---\ntheme: default\ntitle: \"archie, the user guide\"\n---\n\n# archie\n");
+
+        run(null, "list");
+
+        assertEquals("guide\tarchie, the user guide\njourney\tThe journey\n", printed());
+        assertEquals(List.of(), commands);
+    }
+
+    @Test
+    void listInAFolderWithoutDecksSaysSoAndIsNotRed() throws IOException {
+        Files.delete(folder.resolve(JOURNEY));
+        Files.delete(folder.resolve(DECKS + "/guide.md"));
+
+        run(null, "list");
+
+        assertEquals("no deck in " + DECKS + ": a .md file is one\n", printed());
+    }
+
+    @Test
     void upWithoutADeckInAFolderWithoutDecksSaysSoAndIsNotRed() throws IOException {
         Files.delete(folder.resolve(JOURNEY));
         Files.delete(folder.resolve(DECKS + "/guide.md"));

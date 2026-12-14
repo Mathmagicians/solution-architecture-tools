@@ -21,6 +21,7 @@ class InitTest {
     @TempDir Path repository;
 
     private static final String SETTINGS = "archie.yaml";
+    private static final String STYLE = "docs/diagrams/diagrams.css";
     private static final String SETTINGS_THAT_ARE_THERE = "host: https://example.atlassian.net\n";
     private static final String APPROVER = "ADR_APPROVER";
 
@@ -279,6 +280,20 @@ class InitTest {
         init(asked("brief"));
 
         assertEquals("our own brief\n", Files.readString(skill));
+    }
+
+    @Test
+    void initOfTheDrawingsWritesTheStyleAndLeavesOneThatIsThere() throws IOException {
+        init(asked("diagrams"));
+
+        Path style = repository.resolve(STYLE);
+        assertEquals(Diagrams.seed(), Files.readString(style));
+        assertEquals(List.of(SETTINGS, STYLE), printed(out).lines().toList());
+
+        Files.writeString(style, "our own style\n");
+        init(asked("diagrams"));
+
+        assertEquals("our own style\n", Files.readString(style));
     }
 
     @Test

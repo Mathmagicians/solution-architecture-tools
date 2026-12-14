@@ -1,7 +1,7 @@
 ---
 theme: default
 title: archie, the user guide
-info: The areas of archie, a slide each, with the commands to type.
+info: The areas of archie, with the commands to type, and how a record is decided.
 transition: slide-left
 layout: cover
 ---
@@ -84,6 +84,36 @@ archie adr update 1 we dig sideways   # back in review, with a line in its chang
 
 ---
 
+# 📜 A record is decided in a pull request
+
+<div class="text-sm mt-6">
+
+<!-- nugget: README.md#adr-review -->
+
+</div>
+
+---
+
+# 📜 An approval is a commit
+
+<v-clicks>
+
+<!-- nugget: README.md#adr-approval -->
+
+</v-clicks>
+
+---
+
+# 📜 A decision that changes is decided again
+
+<div class="text-sm mt-6">
+
+<!-- nugget: README.md#adr-update -->
+
+</div>
+
+---
+
 # 💎 Nuggets: `archie nugget`
 
 A nugget is a named part of a file, small enough for a slide.
@@ -135,6 +165,7 @@ when you type them.
 # 🎤 Slideware: `archie slidev`
 
 ```bash
+archie slidev list                # the decks, a line each with its title
 archie slidev up user-guide       # this deck, in your browser, with live reload
 archie slidev check               # what is up, and where
 archie slidev down                # stop it

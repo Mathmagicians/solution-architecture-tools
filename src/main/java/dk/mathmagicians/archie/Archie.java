@@ -99,8 +99,8 @@ public final class Archie {
               nugget:      Dig a named part out of a file, for a page and a slide to share
               confluence:  Mirror the pages of Confluence: render, status, diff, pull, push
               jira:        Mirror the issues of Jira: render, status, push, and an issue by its key
-              slidev:      Present, export, and publish a talk written as Markdown: up, check, down, export, build
-              diagrams:    Draw the diagrams written as text, PlantUML and Mermaid, as SVG: generate, up, check, down
+              slidev:      Present, export, and publish a talk written as Markdown: list, up, check, down, export, build
+              diagrams:    Draw the diagrams written as text, PlantUML and Mermaid, as SVG: generate, status, up, check, down
               brief:       Ask for an architecture brief of what you name
               ----
               up:          Start what archie runs in Docker: the deck that was changed last, and Kroki
@@ -465,7 +465,7 @@ public final class Archie {
                     out.print(Diagrams.HELP);
                 } else {
                     Settings.ofOrDefaults(folder, account).needs(Diagrams.SECTION);
-                    Diagrams.run(folder, out, docker, rest);
+                    Diagrams.run(folder, out, err, docker, Diagrams::overHttp, rest);
                 }
             }
             case "adr" -> {
@@ -475,6 +475,7 @@ public final class Archie {
                     Adr.run(
                             folder,
                             out,
+                            err,
                             LocalDate.now(),
                             account,
                             Archie::githubUser,
@@ -524,7 +525,9 @@ public final class Archie {
             sections.put(Jira.COMMAND, () -> Jira.check(folder, account, out));
         }
         sections.put(Slidev.SECTION, () -> Slidev.run(folder, out, docker, base, word));
-        sections.put(Diagrams.SECTION, () -> Diagrams.run(folder, out, docker, word));
+        sections.put(
+                Diagrams.SECTION,
+                () -> Diagrams.run(folder, out, err, docker, Diagrams::overHttp, word));
         if (check) {
             sections.put(Brief.SECTION, () -> Brief.check(folder, docker, out));
         }

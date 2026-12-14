@@ -24,11 +24,11 @@ final class Adr {
 
     static final String HELP =
             """
-            Architecture decision records (ADRs): one Markdown file per decision, in docs/adr.
-            Archie numbers them, tracks their status, and keeps their changelog. The deciding is
-            yours.
+            I keep your architecture decision records (ADRs): one Markdown file per decision, in
+            docs/adr. I number them, track their status, and keep their changelog. The deciding
+            is yours.
 
-            A record has a status, written in the file itself:
+            A record says its status in the file itself, and a command moves it on:
 
               Draft  ->  In review  ->  Decided  ->  In review  ->  Decided
               add        review         decide       update         decide
@@ -42,42 +42,43 @@ final class Adr {
               archie adr diff [<commit> [<commit>]] [--] [<number>...]   show what changed
 
             COMMANDS
-              list     One line per record: number, status, date, title, tab separated.
+              list     I print one line per record: number, status, date, title, tab separated.
 
-              add      Creates a record from the template, with the status Draft. You give the
-                       title, Archie picks the next free number and signs it with your name:
+              add      I write a new record from the template, as a Draft. You give the title, I
+                       pick the next free number and sign it with your name:
                          archie adr add API blueprint   ->   docs/adr/adr003-api-blueprint.md
 
-              review   Changes the status from Draft to In review. Run it and commit before you
-                       open a pull request: the pipeline fails on a record that is still Draft.
+              review   I move a Draft to In review. Run it and commit before you open a pull
+                       request: the pipeline fails on a record that is still Draft.
 
-              decide   Changes the status to Decided, writes your name into "Approved by", and
-                       adds a line to the changelog. In a pull request the pipeline does this
-                       when someone approves.
+              decide   I move a record to Decided, write your name into "Approved by", and add
+                       a line to the changelog. In a pull request the pipeline calls me for
+                       this, when someone approves.
 
-              update   Run it after you changed a decided record in your editor. The record
-                       goes back to In review, "Approved by" to Pending, and the changelog gets
-                       a line: the day, your name, your summary, and the command that shows
+              update   Run it after you changed a decided record in your editor. I move it back
+                       to In review, set "Approved by" to Pending, and add a line to the
+                       changelog: the day, your name, your summary, and the command that shows
                        the change. The next approval decides it again.
 
-              diff     Shows what changed in a record since it was last decided. It reads as
+              diff     I show what changed in a record since it was last decided. It reads as
                        git diff does: commits first, records after --.
                          archie adr diff 2                        since its last decision
                          archie adr diff cb45b6a -- 2             since that commit
                          archie adr diff cb45b6a 9d0e1f2 -- 2     between two commits
 
               edit <number> --approver <name>
-                       Writes who approved a record into "Approved by", by hand.
+                       You name who approved a record, and I write it into "Approved by".
 
               Without a number, review, decide, and diff take every record. review, decide,
-              and update print the files they changed.
+              and update print the files I changed, a line each, so a script can read them.
+              A record you name that is there already gets a word from me, and stays as it is.
 
             FLAGS
-                  --ai-summary        With update: claude writes the summary from the diff.
-                                      It needs the briefs on: archie init brief
-                  --approver <name>   The name written into "Approved by"; repeat it for more
-                                      than one. Default: ADR_APPROVER in your .archie, else
-                                      your GitHub user, as @<user>
+                  --ai-summary        With update: I ask claude to write the summary from the
+                                      diff. It needs the briefs on: archie init brief
+                  --approver <name>   The name I write into "Approved by"; repeat it for more
+                                      than one. Without it I take ADR_APPROVER of your .archie,
+                                      else your GitHub user, as @<user>
               -h, --help              Show this help
 
             FILES
@@ -88,7 +89,7 @@ final class Adr {
                                                 Your prompt for --ai-summary. archie init adr
                                                 writes it; adr.ai-prompt names another file.
 
-            The table at the top of a record and its changelog are kept by Archie, and carry her
+            The table at the top of a record and its changelog are mine to keep, and carry my
             glasses: [0]-[0]. The rest of the record is yours.
 
             EXAMPLES
@@ -166,19 +167,29 @@ final class Adr {
     private static final String AI_PROMPT = "adr.ai-prompt";
     private static final String NO_DECISION = "git holds no commit in which the record %s says %s";
     private static final String AS_DECIDED =
-            "the record %1$s is as it was decided at %2$s: change its file, then archie adr"
-                    + " update %1$s";
+            "Record %1$s is as it was decided at %2$s, every comma in place. Change its file, then"
+                    + " call me: archie adr update %1$s";
+
+    /// What a record that is named, and is where the command would bring it, gets said: its number,
+    /// and who approved it.
+    private static final String IN_REVIEW_ALREADY =
+            "Record %1$s is in review already. I will look for work elsewhere.";
+
+    private static final String DECIDED_ALREADY =
+            "Record %1$s is decided already, approved by %2$s. I will go and dig for lost bits and"
+                    + " bytes under the terminal.";
     private static final Pattern APPROVAL = row(APPROVED_BY);
 
     private static final String TITLE = "# ";
     private static final Pattern TITLE_NUMBER = Pattern.compile("^ADR\\d+: ");
 
     private static final String NO_APPROVER =
-            "no approver: name one with --approver, or with a line %s=<name> in %s";
+            "I need a name to stamp. Whisper it: --approver @you, or %s=@you in %s";
     private static final String NO_ROW = "%s has no row | %s | to write the approvers into";
     private static final String NO_TEMPLATE = "%s: %s: %s";
     private static final String NO_NUMBER = "%s is no number of a record";
-    private static final String NO_RECORD = "no record has the number %s";
+    private static final String NO_RECORD =
+            "I looked under every hat and found no record %s. The ones I keep: archie adr list";
 
     private static Pattern row(String names) {
         return Pattern.compile(ROW_NAMED.formatted(names));
@@ -203,10 +214,12 @@ final class Adr {
     }
 
     /// Runs the subcommand the words name. A record that is added is dated `today`; `machine` runs
-    /// git, and the program that writes a summary.
+    /// git, and the program that writes a summary. What the command changed is printed to `out`,
+    /// and a line about a record it left to `err`.
     static void run(
             Path folder,
             PrintStream out,
+            PrintStream err,
             LocalDate today,
             Account account,
             Supplier<String> githubUser,
@@ -221,20 +234,24 @@ final class Adr {
             move(
                     folder,
                     out,
+                    err,
                     today,
                     rest,
                     List.of(settings.value(DRAFT)),
                     settings.value(IN_REVIEW),
+                    IN_REVIEW_ALREADY,
                     List.of());
         } else if (subcommand.equals("decide")) {
             Settings settings = Settings.ofOrDefaults(folder);
             move(
                     folder,
                     out,
+                    err,
                     today,
                     rest,
                     List.of(settings.value(DRAFT), settings.value(IN_REVIEW)),
                     settings.value(DECIDED),
+                    DECIDED_ALREADY,
                     approvers.isEmpty() ? List.of(approver(account, githubUser)) : approvers);
         } else if (subcommand.equals("list") && rest.isEmpty()) {
             list(records(folder), out);
@@ -513,14 +530,17 @@ final class Adr {
 
     /// Moves the records from one of the statuses to another, the numbered ones or else every
     /// record, and prints the file of each record it moved. With approvers, a record it moves gets
-    /// them too, and its changelog the line of the decision.
+    /// them too, and its changelog the line of the decision. A numbered record that is there
+    /// already, with nothing to add, gets the line `already` on `err`.
     private static void move(
             Path folder,
             PrintStream out,
+            PrintStream err,
             LocalDate today,
             List<String> numbers,
             List<String> from,
             String to,
+            String already,
             List<String> approvers) {
         Path records = records(folder);
         List<Path> files =
@@ -545,6 +565,9 @@ final class Adr {
                         if (!added.isEmpty()) {
                             log(file, DECIDED_BY.formatted(today, String.join(", ", added)));
                             out.println(file);
+                        } else {
+                            String approved = valueOf(lines, APPROVED_BY);
+                            err.println(Archie.said(already.formatted(number(file), approved)));
                         }
                     }
                     break;
