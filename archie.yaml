@@ -82,11 +82,11 @@ jira:
 # The talks, for archie slidev, which plays a deck with Slidev. It needs Docker on this machine
 slidev:
   # Whether a deck is played, exported, and built, true or false
-  enabled: false
+  enabled: true
   # The folder of the decks, from this file: a .md file is a deck. Leave it out for docs/slides
   # decks: docs/slides
   # Your own Dockerfile for Slidev, a file from this file, built and played in place of the tool's image
-  # dockerfile:
+  dockerfile: docs/slides/Dockerfile
   # The one port archie slidev up plays a deck on: one deck plays at a time
   # port: 3333
 

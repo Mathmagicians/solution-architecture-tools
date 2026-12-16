@@ -31,6 +31,7 @@ public final class Jira {
               retype:       An issue of Jira to another issue type, and parent
               append:       A paragraph at the end of the description of an issue of Jira
               replace:      A text of the description of an issue of Jira, replaced
+              comment:      The Markdown of a file, or a text, as a comment on an issue of Jira
 
             FLAGS
               -h, --help   Show help for a command
@@ -65,12 +66,13 @@ public final class Jira {
                    archie jira move <key> <status>
                    archie jira retype <key> <type> [<parent key>]
                    archie jira append <key> <text>
-                   archie jira replace <key> <text> <new text>""";
+                   archie jira replace <key> <text> <new text>
+                   archie jira comment <key> <file.md | text>""";
 
     private static final List<String> OF_THE_SITE =
             List.of(
                     "status", "push", "show", "list", "types", "move", "retype", "append",
-                    "replace");
+                    "replace", "comment");
 
     /// an issue edited in Jira is not seen yet: a push writes over it
     private static final List<String> NOT_YET = List.of("diff", "pull");
@@ -92,6 +94,7 @@ public final class Jira {
                         settings.path(ISSUES),
                         settings.value(PROJECT),
                         Confluence.people(folder),
+                        settings.value(HOST),
                         out);
         int given = rest.size();
         switch (args[0]) {
@@ -123,6 +126,10 @@ public final class Jira {
             case "append" -> {
                 need(given == 2);
                 issues.append(rest.get(0), rest.get(1));
+            }
+            case "comment" -> {
+                need(given == 2);
+                issues.comment(rest.get(0), folder, rest.get(1));
             }
             default -> {
                 need(given == 3);

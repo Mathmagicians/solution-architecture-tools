@@ -136,6 +136,12 @@ final class Init {
     /// A section needs a program or a setting; the other is null.
     private record Needs(String section, Function<Settings, String> program, String setting) {}
 
+    /// the skill claude keeps the pages of Confluence by
+    static final String PAGES = "archie-confluence";
+
+    /// the skill claude keeps one home per fact by
+    static final String DRY = "archie-dry";
+
     private static final List<Needs> SECTIONS =
             List.of(
                     new Needs(Confluence.COMMAND, null, Confluence.HOST),
@@ -235,6 +241,10 @@ final class Init {
         Settings settings = Settings.of(folder);
         if (settings.on(Brief.SECTION)) {
             needed(folder, folder.resolve(Brief.SKILL), Brief.seed(), false, out, err);
+            skill(folder, DRY, out, err);
+        }
+        if (settings.on(Brief.SECTION) && settings.on(Confluence.COMMAND)) {
+            skill(folder, PAGES, out, err);
         }
         if (settings.on(Diagrams.SECTION)) {
             needed(folder, Diagrams.style(folder), Diagrams.seed(), false, out, err);
@@ -372,6 +382,12 @@ final class Init {
         }
         lines.add(at + 1, line);
         return String.join("\n", lines);
+    }
+
+    /// A skill the tool brings, by its name, written where the repository has none of that name.
+    private static void skill(Path folder, String name, PrintStream out, PrintStream err) {
+        Path file = folder.resolve(Brief.skill(name));
+        needed(folder, file, Brief.seed(Brief.packed(name)), false, out, err);
     }
 
     /// A file that is there is said only where it was `asked` for by name.

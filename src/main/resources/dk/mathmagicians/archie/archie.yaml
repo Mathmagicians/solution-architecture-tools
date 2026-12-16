@@ -111,7 +111,9 @@ diagrams:
 
 # The briefs, for archie brief, which asks for an architecture brief of what you name. It needs claude, the
 # command line of Claude Code, on this machine and logged in: archie passes it no token. archie init brief
-# also writes the prompt, the skill .claude/skills/archie-brief/SKILL.md, to change as your own
+# also writes the prompt, the skill .claude/skills/archie-brief/SKILL.md, to change as your own, the skill
+# claude keeps one home per fact by, .claude/skills/archie-dry/SKILL.md, and with confluence on, the skill
+# claude keeps your pages by, .claude/skills/archie-confluence/SKILL.md
 brief:
   # Whether a brief is asked for, true or false
   enabled: false

@@ -66,7 +66,7 @@ class IssuesTest {
     }
 
     private Issues tool() {
-        return new Issues(jira, issues, PROJECT, people, out.stream());
+        return new Issues(jira, issues, PROJECT, people, Trench.SITE, out.stream());
     }
 
     private Path issue(String name, String content) throws IOException {
@@ -659,6 +659,33 @@ class IssuesTest {
 
         assertEquals(Issues.NOT_HELD.formatted(key(2), "yards"), refused.getMessage());
         assertEquals(List.of(), jira.sent);
+    }
+
+    @Test
+    void aCommentIsTheMarkdownOfAFileAndTheIssueStaysAsItIs() throws IOException {
+        String name = "answer" + Pages.MD;
+        Path answer = issue(name, "Mind the **water**, @Greta.Gnome.\n\n1. Dig.\n2. Climb.\n");
+
+        tool().comment(key(2), issues, name);
+
+        theIssueGotTheComment(Wiki.render(answer));
+    }
+
+    @Test
+    void aCommentThatNamesNoFileOfMarkdownIsTheTextAsItIsWritten() {
+        String text = "Mind the *water*.";
+
+        tool().comment(key(2), issues, text);
+
+        theIssueGotTheComment(text);
+    }
+
+    /// One comment, nothing else written, and the line of the issue with its link.
+    private void theIssueGotTheComment(String body) {
+        String comments = Issues.COMMENTS.formatted(key(2));
+        assertEquals(List.of(sent(POST, comments, Map.of("body", body))), jira.sent);
+        String link = Issues.LINK.formatted(Trench.SITE, key(2));
+        assertEquals(printed(Issues.UPDATE.formatted(key(2), link)), out.text());
     }
 
     /// An issue as it is asked for its type and its parent.

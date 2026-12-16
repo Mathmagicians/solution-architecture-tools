@@ -453,7 +453,7 @@ final class FromStorage {
             print(Markdown.SUMMARY.formatted(unescaped(value)));
             print("");
         } else if (macro.equals("jira") && paramName.equals("key")) {
-            buf.append("[%s](%s/browse/%s)".formatted(value, host, value));
+            buf.append("[%s](%s)".formatted(value, Issues.LINK.formatted(host, value)));
         } else if (macro.equals("jira") && paramName.equals("jqlQuery")) {
             flush();
             print("```jira");

@@ -2,7 +2,7 @@
 
 | **Version** | **Date** | **Updated** | **Branch** |
 |---|---|---|---|
-| 0.2.0 | 2026-12-12 | 2026-12-14 | not started |
+| 0.2.0 | 2026-12-12 | 2026-12-16 | not started |
 
 The tool runs in the pipeline of a GitOps repository: a change to the architecture decision records is mirrored to
 Confluence with the status of the change, Draft, in review for a pull request, Decided for a push to `main`.
@@ -10,6 +10,13 @@ Confluence with the status of the change, Draft, in review for a pull request, D
 | Feature | Issue | State | Examples agreed | Spec signed | Spec green | Map |
 |---|---|---|---|---|---|---|
 | The decision records are mirrored from a pipeline, with the status of the change | | Discovery | | | | [map](discovery.md#the-decision-records-are-mirrored-from-a-pipeline-with-the-status-of-the-change) |
+| archie confluence, two columns, the picture beside its text | | Discovery | | | | [map](discovery.md#archie-confluence-two-columns-the-picture-beside-its-text) |
+| archie confluence, a diff after a push is empty | | Discovery | | | | [map](discovery.md#archie-confluence-a-diff-after-a-push-is-empty) |
+| archie confluence and jira, the help says what a command takes | | Discovery | | | | [map](discovery.md#archie-confluence-and-jira-the-help-says-what-a-command-takes) |
+| archie confluence, a pull keeps what the file holds | | Discovery | | | | [map](discovery.md#archie-confluence-a-pull-keeps-what-the-file-holds) |
+| archie init, a skill for the pages of Confluence | | Discovery | | | | [map](discovery.md#archie-init-a-skill-for-the-pages-of-confluence) |
+| archie init, a skill for one home per fact | | Discovery | | | | [map](discovery.md#archie-init-a-skill-for-one-home-per-fact) |
+| archie jira, a comment on an issue | | Discovery | | | | [map](discovery.md#archie-jira-a-comment-on-an-issue) |
 
 It follows 0.1.2, the cut. The features parked there, the push and pull workflow, the slides, and the drawings,
 wait for the release themathmagician names for each.
@@ -36,3 +43,12 @@ What 0.1.2 left open, each with the fact it rests on.
 | Archie's voice | the line of a section that is off, each with its own wink | the lines of `archie adr` have it |
 | | the help of `init`, `check`, `confluence`, `jira`, `slidev`, `brief`, `nugget`, `wrapper`, and `lint`, and the lines of `archie adr` that are still plain | the help of `archie adr` and of `archie diagrams` is hers |
 | | `archie adr review` of a record that is decided says how it is opened again, `archie adr update` | |
+| archie confluence, what a push keeps | a comment on words that carry bold, a link, or code stays on them where their line changes | a comment is carried over where its words hold no tag, `Kept.java:22`; `KeptTest` |
+| | a comment on words of a page and a comment under a page, played on the test site | proven on a stand-in of a page, `KeptTest`; a comment under a page is no part of the body a push writes, and is not played |
+| | a changed item of a list is written alone, and the element under the line `Updated` stays as Confluence holds it | a part a push keeps or writes is an element of the page, so a list is written whole, and the line `Updated` goes with the element under it, `Kept.java` |
+| | a fence that mirrors a file, inside a fold | not played |
+| archie confluence | a page left out of the sync by a line of its header or a setting | a bare `archie confluence pull` and `push` take every page of the folder; `confluence-sync: children` leaves the page of a folder as it is, and takes its children. Found on a repository that takes the tool, 2026-12-16 |
+| | a title of several parts in a cell of a table, its ` \| ` written as `\|`, is one link to that page | found there: each part that names a page is a link of its own. Not checked in the code |
+| archie slidev | the first slide of `archies-journey` is whole in its PDF | `zoom: 0.85`, `docs/slides/archies-journey.md:9`: the export of 2026-12-16 leaves out the last rows of its table and its button |
+| | a make target that exports the decks | `docs/generated/slides` is committed, and no target of the `Makefile` writes it |
+| archie diagrams | a mirror for the registry the images of Kroki come from, as `MCR` of `.archie` is one for the image of the decks, `Slidev.java:123` | the settings `diagrams.image` and `diagrams.mermaid-image` name an image whole; an image named with a mirror is not played |

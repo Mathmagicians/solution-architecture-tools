@@ -38,11 +38,15 @@ final class Brief {
 
     static final String SECTION = "brief";
 
-    /// where Claude Code looks for a skill of a repository
-    static final String SKILL = ".claude/skills/archie-brief/SKILL.md";
+    /// where Claude Code looks for a skill of a repository, by its name
+    private static final String SKILL_OF = ".claude/skills/%s/SKILL.md";
 
-    /// the build packs the skill of this repository under this name
-    private static final String SEED = "archie-brief.md";
+    /// the build packs a skill of this repository under this name
+    private static final String PACKED = "%s.md";
+
+    private static final String NAME = "archie-brief";
+    static final String SKILL = skill(NAME);
+    private static final String SEED = packed(NAME);
 
     static final String PROGRAM = "brief.program";
 
@@ -175,6 +179,14 @@ final class Brief {
 
     static String seed() {
         return seed(SEED);
+    }
+
+    static String skill(String name) {
+        return SKILL_OF.formatted(name);
+    }
+
+    static String packed(String name) {
+        return PACKED.formatted(name);
     }
 
     /// A prompt the tool brings, by the name the build packs it under.

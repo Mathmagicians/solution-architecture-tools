@@ -353,7 +353,8 @@ class ArchieTest {
                 "jira move TRENCH-1",
                 "jira retype TRENCH-1",
                 "jira append TRENCH-1",
-                "jira replace TRENCH-1 five"
+                "jira replace TRENCH-1 five",
+                "jira comment TRENCH-1"
             })
     void aFormACommandOfTheSiteDoesNotTakeIsAnsweredWithItsUsageBeforeTheSiteIsAsked(String line)
             throws IOException {

@@ -50,6 +50,7 @@ archie jira move <key> <status>
 archie jira retype <key> <type> [<parent key>]
 archie jira append <key> <text>
 archie jira replace <key> <text> <new text>
+archie jira comment <key> <file.md | text>
 archie slidev list
 archie slidev up [<deck>]
 archie slidev check
@@ -177,6 +178,11 @@ The jar and a Java 25 are all `archie help`, `archie init`, `archie nugget`, and
      for an approval out of `.archie`.
    - A command of a section that is off does nothing, and names the `archie init` that turns it on. `render`
      reads a file only, and works where its section is off.
+   - With `brief` on, `archie init` writes the skill `.claude/skills/archie-dry/SKILL.md` too: the rule
+     `claude` writes by, every fact has one home, to change as your own.
+   - With `brief` and `confluence` both on, `archie init` writes the skill
+     `.claude/skills/archie-confluence/SKILL.md` too: the rules and the process `claude` keeps your pages by,
+     to change as your own.
 
 4. Turn a section on or off for yourself, where your machine differs from the repository: a private computer
    without Jira, a laptop without Docker. The line is written into your own `.archie`, and `archie.yaml` stays
@@ -443,6 +449,7 @@ An issue of Jira that no file holds is read and changed by its key:
 | `archie jira retype <key> <type> [<parent key>]` | the issue with that issue type, under that parent |
 | `archie jira append <key> <text>` | the text as a paragraph at the end of its description |
 | `archie jira replace <key> <text> <new text>` | the new text where the text stands in its description |
+| `archie jira comment <key> <file.md \| text>` | the Markdown of the file, or the text as it is written, as a comment on the issue, which stays as it is; it prints the link of the issue |
 
 ### Slideware
 

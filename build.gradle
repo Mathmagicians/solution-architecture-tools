@@ -85,15 +85,14 @@ tasks.named('processResources') {
     filesMatching('**/build.properties') {
         expand(version: built)
     }
-    // the skill is the prompt of archie brief, and this file is its one home
-    from('.claude/skills/archie-brief/SKILL.md') {
-        into 'dk/mathmagicians/archie'
-        rename { 'archie-brief.md' }
-    }
-    // the skill is the prompt of archie adr update --ai-summary, and this file is its one home
-    from('.claude/skills/archie-adr-summary/SKILL.md') {
-        into 'dk/mathmagicians/archie'
-        rename { 'archie-adr-summary.md' }
+    // a skill the tool brings has its one home here: the prompt of archie brief, the prompt of archie adr
+    // update --ai-summary, and what archie init gives a repository that works with claude; the code names each
+    // by the same name, and InitTest fails on one that is not packed
+    ['archie-brief', 'archie-adr-summary', 'archie-confluence', 'archie-dry'].each { skill ->
+        from(".claude/skills/${skill}/SKILL.md") {
+            into 'dk/mathmagicians/archie'
+            rename { "${skill}.md" }
+        }
     }
     // the README is the manual archie man prints, and this file is its one home
     from('README.md') {

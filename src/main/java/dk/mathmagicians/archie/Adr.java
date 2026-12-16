@@ -132,11 +132,9 @@ final class Adr {
     /// The name, in a person's `.archie`, of how their name is spelled in an approval.
     static final String APPROVER = "ADR_APPROVER";
 
-    /// where Claude Code looks for a skill of a repository
-    static final String SKILL = ".claude/skills/archie-adr-summary/SKILL.md";
-
-    /// the build packs the skill of this repository under this name
-    private static final String SEED = "archie-adr-summary.md";
+    private static final String NAME = "archie-adr-summary";
+    static final String SKILL = Brief.skill(NAME);
+    private static final String SEED = Brief.packed(NAME);
 
     static String seed() {
         return Brief.seed(SEED);

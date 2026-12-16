@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dk.mathmagicians.archie.atlassian.Confluence;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -275,12 +276,43 @@ class InitTest {
 
         Path skill = repository.resolve(Brief.SKILL);
         assertEquals(Brief.seed(), Files.readString(skill));
-        assertEquals(List.of(SETTINGS, Brief.SKILL), out.portable().lines().toList());
+        assertEquals(
+                List.of(SETTINGS, Brief.SKILL, Brief.skill(Init.DRY)),
+                out.portable().lines().toList());
 
         Files.writeString(skill, "our own brief\n");
         init(asked("brief"));
 
         assertEquals("our own brief\n", Files.readString(skill));
+    }
+
+    @Test
+    void initOfTheBriefsWritesTheSkillOfOneHomePerFact() throws IOException {
+        init(asked(Brief.SECTION));
+
+        theSkillIsWritten(Init.DRY);
+    }
+
+    @Test
+    void initWritesTheSkillOfThePagesWhereTheBriefsAndConfluenceAreOn() throws IOException {
+        init(asked(Brief.SECTION, Confluence.COMMAND));
+
+        theSkillIsWritten(Init.PAGES);
+    }
+
+    /// A skill the tool brings is in the repository as the tool packs it, and its line is printed.
+    private void theSkillIsWritten(String name) throws IOException {
+        String skill = Brief.skill(name);
+        assertEquals(Brief.seed(Brief.packed(name)), Files.readString(repository.resolve(skill)));
+        assertTrue(out.portable().lines().toList().contains(skill), out.portable());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {Brief.SECTION, Confluence.COMMAND})
+    void oneOfTheTwoSectionsAloneWritesNoSkillOfThePages(String section) {
+        init(asked(section));
+
+        assertFalse(Files.exists(repository.resolve(Brief.skill(Init.PAGES))));
     }
 
     @Test

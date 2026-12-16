@@ -46,6 +46,7 @@ final class Issues {
     static final String OF_KEY = ISSUE + "/%s";
     static final String PROPERTY = OF_KEY + "/properties/" + HASH;
     static final String TRANSITIONS = OF_KEY + "/transitions";
+    static final String COMMENTS = OF_KEY + "/comment";
     static final String PROJECT = "/rest/api/2/project/%s";
     static final String SEARCH =
             "/rest/api/2/search/jql?jql=%s&maxResults=100&fields=summary,issuetype,status,"
@@ -68,6 +69,9 @@ final class Issues {
     static final String CREATED = "  %s";
     static final String UPDATE = "M %s %s";
     static final String CHANGED = "M %s";
+
+    /// where a browser shows an issue: the host, and its key
+    static final String LINK = "%s/browse/%s";
 
     /// what `show` prints of an issue, a line each, and `retype` in one
     static final String ISSUE_LINE = "%s  %s  %s";
@@ -103,13 +107,16 @@ final class Issues {
     private final Path folder;
     private final String project;
     private final Path people;
+    private final String host;
     private final PrintStream out;
 
-    Issues(Site site, Path folder, String project, Path people, PrintStream out) {
+    /// The host is where an issue is linked.
+    Issues(Site site, Path folder, String project, Path people, String host, PrintStream out) {
         this.site = site;
         this.folder = folder;
         this.project = project;
         this.people = people;
+        this.host = host;
         this.out = out;
     }
 
@@ -341,6 +348,15 @@ final class Issues {
             throw new Refused(NOT_HELD, key, text);
         }
         describe(key, description.replace(text, newText));
+    }
+
+    /// Sends a comment of an issue, which stays as it is: the Markdown of a file of the folder, or
+    /// else the text, Jira wiki markup. A name of a file is told by its ending, so one that is
+    /// mistyped is refused and never sent.
+    void comment(String key, Path from, String said) {
+        String body = said.endsWith(Pages.MD) ? Wiki.render(from.resolve(said)) : said;
+        site.send(Site.POST, COMMENTS.formatted(key), Map.of("body", body));
+        out.println(UPDATE.formatted(key, LINK.formatted(host, key)));
     }
 
     private String description(String key) {
