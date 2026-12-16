@@ -5,12 +5,15 @@ import static dk.mathmagicians.archie.atlassian.JsonFixtures.numbered;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.object;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.results;
 
+import dk.mathmagicians.archie.atlassian.Storage.Name;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /// Confluence as a test says it is: the pages it has, with the answers of the stand-in for each,
 /// its body, its properties, its status, and the children of its parent; and the storage format of
@@ -79,6 +82,10 @@ final class ConfluenceFixtures {
         return "<h2>%s</h2>\n".formatted(text);
     }
 
+    static String strong(String text) {
+        return "<strong>%s</strong>".formatted(text);
+    }
+
     static String mention(String account) {
         return "<ac:link><ri:user ri:account-id=\"%s\"/></ac:link>".formatted(account);
     }
@@ -91,6 +98,64 @@ final class ConfluenceFixtures {
     static String image(String alt, String file) {
         return "<ac:image ac:alt=\"%s\"><ri:attachment ri:filename=\"%s\"/></ac:image>"
                 .formatted(alt, file);
+    }
+
+    /// A fold: the macro with its title, none for a fold without one, around the elements of its
+    /// body.
+    static String expand(String title, String... elements) {
+        return StorageFixtures.macro(
+                        Name.EXPAND,
+                        title.isEmpty() ? "" : StorageFixtures.parameter(Name.TITLE, title),
+                        StorageFixtures.richText("\n" + String.join("", elements)))
+                + "\n";
+    }
+
+    /// Words a colleague put a comment on.
+    static String commented(String words) {
+        return "<ac:inline-comment-marker ac:ref=\"held\">%s</ac:inline-comment-marker>"
+                .formatted(words);
+    }
+
+    /// The text with the addition before the first place the mark stands.
+    private static String before(String mark, String text, String addition) {
+        int at = text.indexOf(mark);
+        return text.substring(0, at) + addition + text.substring(at);
+    }
+
+    /// The elements as Confluence holds them: on one line, without the breaks between them.
+    static String asHeld(String... elements) {
+        return String.join("", elements).replace(">\n", ">");
+    }
+
+    /// What a push writes of the parts: a part a line.
+    static String written(String... parts) {
+        return Stream.of(parts)
+                .map(part -> part.endsWith("\n") ? part : part + "\n")
+                .collect(Collectors.joining());
+    }
+
+    /// The empty paragraph Confluence holds where a colleague left a line open.
+    static String emptyLine() {
+        return "<p local-id=\"held\" />\n";
+    }
+
+    /// The table as Confluence holds it after a colleague widened it: on one line, with its layout
+    /// and the width of a column, which no file writes.
+    static String widenedTable(String table) {
+        String widened = before(">", asHeld(table), " data-layout=\"wide\"");
+        return before("<tbody>", widened, "<colgroup><col style=\"width: 90px;\" /></colgroup>")
+                + "\n";
+    }
+
+    /// The fold as Confluence holds it after a colleague widened it: with the id of its macro and
+    /// its width, which no file writes.
+    static String widenedFold(String fold) {
+        String widened =
+                before(
+                        ">",
+                        fold,
+                        " ac:schema-version=\"1\" data-layout=\"wide\" ac:macro-id=\"held\"");
+        return before(Kept.BODY, widened, StorageFixtures.parameter("breakoutWidth", "1011"));
     }
 
     /// A parameter of the macro of draw.io, typed where its value is a number.
@@ -149,14 +214,34 @@ final class ConfluenceFixtures {
 
     /// The macro of draw.io that shows the drawing of the name, as far as a pull reads it.
     static String drawing(String name) {
-        return ("<ac:adf-extension><ac:adf-node type=\"extension\"><ac:adf-attribute"
-                        + " key=\"parameters\">%s</ac:adf-attribute></ac:adf-node>"
-                        + "</ac:adf-extension>")
-                .formatted(parameter("diagram-name", "", name));
+        return extension(parameter("diagram-name", "", name));
+    }
+
+    /// The macro of a drawing a push drew from a file of the checksum: its id opens with the
+    /// checksum.
+    static String drawnFrom(String name, String checksum) {
+        return extension(
+                parameter("diagram-name", "", name)
+                        + parameter(
+                                "local-id", "", Push.drawnFrom(checksum) + "%012d".formatted(1)));
+    }
+
+    private static String extension(String parameters) {
+        return "<ac:adf-extension><ac:adf-node type=\"extension\">%s</ac:adf-node></ac:adf-extension>"
+                .formatted(attribute("parameters", parameters));
     }
 
     static String table(String... rows) {
         return Plan.TABLE + "\n" + String.join("", rows) + Plan.TABLE_END + "\n";
+    }
+
+    /// The row that heads a table: a header a cell.
+    static String headerRow(String... cells) {
+        return "<tr>%s</tr>\n"
+                .formatted(
+                        Stream.of(cells)
+                                .map(cell -> "<%1$s>%2$s</%1$s>".formatted(TH, cell))
+                                .collect(Collectors.joining()));
     }
 
     /// A row of two cells, the first one a `TH` or a `TD`.

@@ -18,12 +18,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class SettingsTest {
 
-    private static final String SETTINGS = "archie.yaml";
-
     @TempDir Path folder;
 
     private Settings settings(String yaml) throws IOException {
-        Files.writeString(folder.resolve(SETTINGS), yaml);
+        Files.writeString(folder.resolve(Init.SETTINGS), yaml);
         return Settings.of(folder);
     }
 
@@ -70,12 +68,12 @@ class SettingsTest {
 
         Refused refused = assertThrows(Refused.class, () -> settings.needs("slidev"));
 
-        assertEquals("slidev is off: archie init slidev turns it on", refused.getMessage());
+        assertEquals(Settings.OFF.formatted("slidev"), refused.getMessage());
     }
 
     /// The line goes into `.archie` of the invented home folder.
     private Settings settings(String yaml, String line) throws IOException {
-        Files.writeString(folder.resolve(SETTINGS), yaml);
+        Files.writeString(folder.resolve(Init.SETTINGS), yaml);
         AccountTest.own(Files.createDirectories(AccountTest.home(folder)), line);
         return Settings.of(folder, AccountTest.of(folder));
     }
@@ -85,7 +83,9 @@ class SettingsTest {
         Settings settings = settings("jira:\n  enabled: true\n", "JIRA_ENABLED=false\n");
 
         assertFalse(settings.on("jira"));
-        assertEquals("JIRA_ENABLED=false in ~/.archie", settings.person("jira"));
+        assertEquals(
+                Settings.LINE.formatted("JIRA_ENABLED", "false", Account.OF_THE_HOME_FOLDER),
+                settings.person("jira"));
     }
 
     @Test
@@ -111,7 +111,10 @@ class SettingsTest {
         Refused refused = assertThrows(Refused.class, () -> settings.needs("jira"));
 
         assertEquals(
-                "jira is off on this machine: JIRA_ENABLED=false in ~/.archie",
+                Settings.OFF_HERE.formatted(
+                        "jira",
+                        Settings.LINE.formatted(
+                                "JIRA_ENABLED", "false", Account.OF_THE_HOME_FOLDER)),
                 refused.getMessage());
     }
 }

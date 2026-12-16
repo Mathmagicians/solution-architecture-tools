@@ -10,8 +10,6 @@ import tools.jackson.databind.JsonNode;
 
 class CheckTest {
 
-    private static final String HOST = "https://your-site.atlassian.net";
-
     private final Printed out = new Printed();
     private final List<String> asked = new ArrayList<>();
 
@@ -39,11 +37,12 @@ class CheckTest {
 
     @Test
     void confluenceAnswersWithThePageThePagesHangUnder() {
-        Confluence.check(answering("{\"title\": \"The trench\"}"), HOST, "1000001", out.stream());
+        Confluence.check(
+                answering("{\"title\": \"The trench\"}"), Trench.SITE, "1000001", out.stream());
 
         assertEquals(List.of("/wiki/api/v2/pages/1000001"), asked);
         assertEquals(
-                "Confluence answers at " + HOST + ": the pages hang under The trench\n",
+                "Confluence answers at " + Trench.SITE + ": the pages hang under The trench\n",
                 out.portable());
     }
 
@@ -51,13 +50,13 @@ class CheckTest {
     void jiraAnswersWithTheIssueTypesOfTheProject() {
         Jira.check(
                 answering("{\"issueTypes\": [{\"name\": \"Epic\"}, {\"name\": \"Story\"}]}"),
-                HOST,
+                Trench.SITE,
                 "TRENCH",
                 out.stream());
 
         assertEquals(List.of("/rest/api/2/project/TRENCH"), asked);
         assertEquals(
-                "Jira answers at " + HOST + ": the project TRENCH has 2 issue types\n",
+                "Jira answers at " + Trench.SITE + ": the project TRENCH has 2 issue types\n",
                 out.portable());
     }
 }

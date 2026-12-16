@@ -32,10 +32,10 @@ public final class Account {
     private final Path home;
     private final UnaryOperator<String> environment;
 
-    private static final String TRACKED =
+    static final String TRACKED =
             "%1$s is tracked by git, so what it holds is in the repository: git rm --cached %1$s,"
                     + " a line %2$s in .gitignore, and new tokens";
-    private static final String READ_BY_OTHERS =
+    static final String READ_BY_OTHERS =
             "%1$s can be read by others on this machine: chmod 600 %1$s";
 
     private final Predicate<Path> tracked;

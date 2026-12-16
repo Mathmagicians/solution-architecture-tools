@@ -15,10 +15,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class WrapperTest {
 
-    private static final String SCRIPT = "archiew";
-    private static final String FOR_WINDOWS = "archiew.bat";
-    private static final String PROPERTIES = "archiew.properties";
-
     @TempDir Path folder;
 
     private final Printed out = new Printed();
@@ -32,15 +28,17 @@ class WrapperTest {
     void theWrapperWritesTheScriptItsTwinForWindowsAndTheProperties() {
         Wrapper.run(folder, out.stream());
 
-        assertEquals(List.of(SCRIPT, FOR_WINDOWS, PROPERTIES), out.text().lines().toList());
-        for (String file : List.of(SCRIPT, FOR_WINDOWS, PROPERTIES)) {
+        assertEquals(
+                List.of(Wrapper.SCRIPT, Wrapper.FOR_WINDOWS, Wrapper.PROPERTIES),
+                out.text().lines().toList());
+        for (String file : List.of(Wrapper.SCRIPT, Wrapper.FOR_WINDOWS, Wrapper.PROPERTIES)) {
             assertTrue(Files.isRegularFile(folder.resolve(file)), file);
         }
     }
 
     @Test
     void theTwinForWindowsEndsEveryLineAsCmdReadsIt() throws IOException {
-        String twin = written(FOR_WINDOWS);
+        String twin = written(Wrapper.FOR_WINDOWS);
 
         assertTrue(twin.contains("\r\n"), "no line ends with a carriage return and a line feed");
         assertFalse(twin.replace("\r\n", "").contains("\n"), "a line ends with a line feed only");
@@ -48,7 +46,7 @@ class WrapperTest {
 
     @Test
     void theScriptOfAShellEndsNoLineWithACarriageReturn() throws IOException {
-        assertFalse(written(SCRIPT).contains("\r"));
+        assertFalse(written(Wrapper.SCRIPT).contains("\r"));
     }
 
     // the twin is a copy in another language: what the two share is proven here, to see a drift
@@ -66,13 +64,15 @@ class WrapperTest {
                 "JAVA_HOME"
             })
     void theScriptAndItsTwinShareWhatTheyReadAndWhatTheySay(String shared) throws IOException {
-        assertTrue(written(SCRIPT).contains(shared), SCRIPT + " has no: " + shared);
-        assertTrue(written(FOR_WINDOWS).contains(shared), FOR_WINDOWS + " has no: " + shared);
+        assertTrue(written(Wrapper.SCRIPT).contains(shared), Wrapper.SCRIPT + " has no: " + shared);
+        assertTrue(
+                written(Wrapper.FOR_WINDOWS).contains(shared),
+                Wrapper.FOR_WINDOWS + " has no: " + shared);
     }
 
     @Test
     void theScriptAndItsTwinKeepTheJarInTheSameFolderOfThePerson() throws IOException {
-        assertTrue(written(SCRIPT).contains("$HOME/.cache/archiew"));
-        assertTrue(written(FOR_WINDOWS).contains("%USERPROFILE%\\.cache\\archiew"));
+        assertTrue(written(Wrapper.SCRIPT).contains("$HOME/.cache/archiew"));
+        assertTrue(written(Wrapper.FOR_WINDOWS).contains("%USERPROFILE%\\.cache\\archiew"));
     }
 }

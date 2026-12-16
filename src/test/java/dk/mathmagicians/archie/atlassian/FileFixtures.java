@@ -5,8 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /// The files a test writes, built from their parts in the words the code reads them by: the
-/// Markdown of a page or an issue, its header, its title, a comment, a fence, a row, an image, a
-/// status label, and the file of the people. A nugget is built by `NuggetFixtures`.
+/// Markdown of a page or an issue, its header, its title, a heading, a comment, a fence, a list, a
+/// row, a link, an image, a status label, and the file of the people. A nugget is built by
+/// `NuggetFixtures`, and what Jira gets by `WikiFixtures`.
 public final class FileFixtures {
 
     private FileFixtures() {}
@@ -59,10 +60,48 @@ public final class FileFixtures {
                 Markdown.OURS_MARK, ours, Markdown.BETWEEN_MARK, theirs, Markdown.THEIRS_MARK);
     }
 
+    /// A heading under the title.
+    static String heading(String text) {
+        return "## " + text;
+    }
+
+    /// An item of a list.
+    static String item(String text) {
+        return "- " + text;
+    }
+
+    /// An item under an item, two spaces a level.
+    static String nested(String text) {
+        return "  " + item(text);
+    }
+
+    /// An item of a numbered list.
+    static String numbered(String text) {
+        return "1. " + text;
+    }
+
+    static String bold(String text) {
+        return "**%s**".formatted(text);
+    }
+
+    /// Text as code, within a line.
+    static String code(String text) {
+        return "`%s`".formatted(text);
+    }
+
+    static String link(String label, String address) {
+        return "[%s](%s)".formatted(label, address);
+    }
+
     /// A row of a table, a cell each.
     static String row(String... cells) {
         String between = " %s ".formatted(Markdown.BAR);
         return "%s %s %s".formatted(Markdown.BAR, String.join(between, cells), Markdown.BAR);
+    }
+
+    /// The line under the first row of a table, for that many columns.
+    static String separator(int columns) {
+        return Markdown.BAR + ("---" + Markdown.BAR).repeat(columns);
     }
 
     static String image(String alt, String path) {

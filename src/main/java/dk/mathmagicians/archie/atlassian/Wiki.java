@@ -16,8 +16,8 @@ import java.util.regex.Pattern;
 /// summary, are no part of it.
 final class Wiki {
 
-    private static final String CODE = "{code}";
-    private static final String CODE_IN = "{code:%s}";
+    static final String CODE = "{code}";
+    static final String CODE_IN = "{code:%s}";
     private static final Pattern HIGHLIGHTED = Pattern.compile("^(bash|java|xml|yaml|sql|json)$");
 
     private final StringBuilder out = new StringBuilder();

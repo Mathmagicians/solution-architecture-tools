@@ -665,6 +665,26 @@ class PlanTest {
         assertFalse(written.contains("One is loose."), written);
     }
 
+    @Test
+    void forcedAPushWritesOverWhatAColleagueWroteAndLeavesTheRestAsConfluenceHoldsIt()
+            throws IOException {
+        String fourHold = withAnId(paragraph("Four hold."));
+        String theirs = "A colleague was here.";
+        There page =
+                theLadderHolds(
+                        withAnId(paragraph(FIVE_RUNGS)), fourHold, withAnId(paragraph(theirs)));
+        page.version = "7";
+        inConfluence();
+        Files.writeString(ladder, file(fiveRungs(), "", "Four hold."));
+
+        plan(push(), true).print(null);
+
+        assertEquals(printed(line(Sign.UPDATE, THE_LADDER)), out.text());
+        String written = confluence.sent.get(0).body().path("body").path("value").asString();
+        assertTrue(written.endsWith(fourHold), written);
+        assertFalse(written.contains(theirs), written);
+    }
+
     /// The ladder shows the hat. Confluence holds the page with the text, and the hat as an
     /// attachment that was sent from a file of the checksum.
     private void theLadderShowsTheHat(String held, String checksum) throws IOException {

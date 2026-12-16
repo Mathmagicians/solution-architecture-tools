@@ -93,7 +93,7 @@ public final class Nugget {
                                     .map(c -> "%-26s%s".formatted(c.written(OPENING), c.in()))
                                     .collect(Collectors.joining("\n  ")));
 
-    private static final String USAGE = "archie nugget <file>[#<nugget>]";
+    static final String USAGE = "archie nugget <file>[#<nugget>]";
 
     /// between a file and the name of its nugget, in an address
     private static final char OF = '#';
@@ -115,9 +115,9 @@ public final class Nugget {
     private static final Pattern EMBEDS = HIDDEN.comment().lineOf("nugget:\\s*(\\S+)" + OF + NAME);
 
     private static final String FENCE = "```";
-    private static final String NOT_THERE = "%s is not there";
-    private static final String NO_NUGGET = "%s has no nugget %s%s";
-    private static final String NOT_CLOSED = "%s, line %d: the nugget %s is not closed with %s";
+    static final String NOT_THERE = "%s is not there";
+    static final String NO_NUGGET = "%s has no nugget %s%s";
+    static final String NOT_CLOSED = "%s, line %d: the nugget %s is not closed with %s";
 
     private Nugget() {}
 

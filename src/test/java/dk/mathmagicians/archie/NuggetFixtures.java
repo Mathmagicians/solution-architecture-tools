@@ -17,6 +17,11 @@ public final class NuggetFixtures {
         return ofMarkdown().written(Nugget.OPENING.replace(Nugget.NAMED, name));
     }
 
+    /// The line of a deck that takes the nugget of an address, `<file>#<nugget>`.
+    public static String takes(String address) {
+        return opens(address);
+    }
+
     /// The line that closes a nugget.
     public static String closes() {
         return ofMarkdown().written(Nugget.CLOSING);

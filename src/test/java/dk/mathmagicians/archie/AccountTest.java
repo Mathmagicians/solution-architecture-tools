@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie;
 
+import static dk.mathmagicians.archie.atlassian.Jira.USER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -23,10 +24,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 /// What is a person's own, read from `.archie` of the folder and of the home folder, and from the
 /// environment.
 class AccountTest {
-
-    private static final String NAME = "ADR_APPROVER";
-    private static final String USER = "JIRA_USER";
-    private static final String OTHER = "other";
 
     @TempDir Path folder;
     @TempDir Path home;
@@ -58,27 +55,37 @@ class AccountTest {
     }
 
     /// A name, what the environment, the file of the folder, and the file of the home folder hold,
-    /// and the value the account gives for the name; `other` where no place has one.
+    /// the other value, and the value the account gives for the name: the other one where no place
+    /// has one.
     static Stream<Arguments> aNameAndWhereItsValueComesFrom() {
-        String inFolder = NAME + "=@Folder\n";
-        String inHome = NAME + "=@Home\n" + USER + "=greta\n";
+        String inFolder = Adr.APPROVER + "=@Folder\n";
+        String inHome = Adr.APPROVER + "=@Home\n" + USER + "=greta\n";
+        String other = "other";
         return Stream.of(
                 Arguments.of(
                         "a value is read from the file of the folder, past comments and empty"
                                 + " lines",
-                        NAME,
+                        Adr.APPROVER,
                         Map.of(),
                         "# the approver\n\n" + inFolder,
                         "",
+                        other,
                         "@Folder"),
                 Arguments.of(
-                        "a name without a value has none", USER, Map.of(), USER + "=\n", "", OTHER),
+                        "a name without a value has none",
+                        USER,
+                        Map.of(),
+                        USER + "=\n",
+                        "",
+                        other,
+                        other),
                 Arguments.of(
                         "the file of the folder wins over the one of the home folder",
-                        NAME,
+                        Adr.APPROVER,
                         Map.of(),
                         inFolder,
                         inHome,
+                        other,
                         "@Folder"),
                 Arguments.of(
                         "the file of the home folder gives what the one of the folder has not",
@@ -86,21 +93,24 @@ class AccountTest {
                         Map.of(),
                         inFolder,
                         inHome,
+                        other,
                         "greta"),
                 Arguments.of(
                         "a variable of the environment wins over both files",
-                        NAME,
-                        Map.of(NAME, "@Pipeline"),
+                        Adr.APPROVER,
+                        Map.of(Adr.APPROVER, "@Pipeline"),
                         inFolder,
                         inHome,
+                        other,
                         "@Pipeline"),
                 Arguments.of(
                         "a name no place has gives the other value",
-                        NAME,
+                        Adr.APPROVER,
                         Map.of(),
                         "",
                         "",
-                        OTHER));
+                        other,
+                        other));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -111,6 +121,7 @@ class AccountTest {
             Map<String, String> environment,
             String ofTheFolder,
             String ofTheHomeFolder,
+            String other,
             String value)
             throws IOException {
         if (!ofTheFolder.isEmpty()) {
@@ -120,18 +131,18 @@ class AccountTest {
             own(home, ofTheHomeFolder);
         }
 
-        assertEquals(value, account(environment).valueOr(name, OTHER));
+        assertEquals(value, account(environment).valueOr(name, other));
     }
 
     @Test
     void thePlaceThatGivesANameItsValueIsNamed() throws IOException {
         own(folder, USER + "=greta\n");
-        own(home, NAME + "=@Home\n");
+        own(home, Adr.APPROVER + "=@Home\n");
         Account account = account(Map.of("JIRA_ENABLED", "false"));
 
         assertEquals("the environment", account.placeOf("JIRA_ENABLED"));
         assertEquals(".archie", account.placeOf(USER));
-        assertEquals("~/.archie", account.placeOf(NAME));
+        assertEquals("~/.archie", account.placeOf(Adr.APPROVER));
         assertNull(account.placeOf("JIRA_API_TOKEN"));
     }
 
@@ -169,31 +180,32 @@ class AccountTest {
 
     @Test
     void aLineIsTakenOutOfTheFileOfTheHomeFolderToo() throws IOException {
-        Path file = own(home, "JIRA_ENABLED=false\n" + NAME + "=@Home\n");
+        Path file = own(home, "JIRA_ENABLED=false\n" + Adr.APPROVER + "=@Home\n");
 
         assertTrue(account(Map.of()).forget(true, "JIRA_ENABLED"));
 
-        assertEquals(NAME + "=@Home\n", Files.readString(file));
+        assertEquals(Adr.APPROVER + "=@Home\n", Files.readString(file));
     }
 
     @Test
     void aFileGitTracksIsRefusedSinceItIsInTheRepository() throws IOException {
-        Path file = own(folder, NAME + "=@Folder\n");
+        Path file = own(folder, Adr.APPROVER + "=@Folder\n");
         Account tracked = new Account(folder, home, name -> null, file::equals);
 
-        Refused refused = assertThrows(Refused.class, () -> tracked.valueOr(NAME, null));
+        Refused refused = assertThrows(Refused.class, () -> tracked.valueOr(Adr.APPROVER, null));
 
-        assertTrue(refused.getMessage().contains("git rm --cached"), refused.getMessage());
+        assertEquals(Account.TRACKED.formatted(file, Account.FILE), refused.getMessage());
     }
 
     @Test
     void aFileOthersOnTheMachineCanReadIsRefused() throws IOException {
-        Path file = own(folder, NAME + "=@Folder\n");
+        Path file = own(folder, Adr.APPROVER + "=@Folder\n");
         assumeTrue(Files.getFileAttributeView(file, PosixFileAttributeView.class) != null);
         Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-r--r--"));
 
-        Refused refused = assertThrows(Refused.class, () -> account(Map.of()).valueOr(NAME, null));
+        Refused refused =
+                assertThrows(Refused.class, () -> account(Map.of()).valueOr(Adr.APPROVER, null));
 
-        assertTrue(refused.getMessage().contains("chmod 600"), refused.getMessage());
+        assertEquals(Account.READ_BY_OTHERS.formatted(file), refused.getMessage());
     }
 }

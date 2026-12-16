@@ -40,9 +40,9 @@ final class Wrapper {
               > archiew.bat confluence status
             """;
 
-    private static final String SCRIPT = "archiew";
-    private static final String FOR_WINDOWS = "archiew.bat";
-    private static final String PROPERTIES = "archiew.properties";
+    static final String SCRIPT = "archiew";
+    static final String FOR_WINDOWS = "archiew.bat";
+    static final String PROPERTIES = "archiew.properties";
     private static final String RUNS = "rwxr-xr-x";
     private static final String VERSIONED =
             """

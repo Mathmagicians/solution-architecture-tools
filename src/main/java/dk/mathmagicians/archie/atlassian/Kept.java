@@ -13,7 +13,7 @@ final class Kept {
 
     private static final String MACRO = "<ac:structured-macro";
     private static final String EXPAND = "ac:name=\"expand\"";
-    private static final String BODY = "<ac:rich-text-body>";
+    static final String BODY = "<ac:rich-text-body>";
     private static final String BODY_END = "</ac:rich-text-body>";
     private static final String CDATA = "<![CDATA[";
     private static final String CDATA_END = "]]>";
