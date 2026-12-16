@@ -54,4 +54,60 @@ class FromStorageTest {
     void anImageIsPulledWithTheNameOfItsSize(String rule, String width, String line) {
         assertEquals(line, pulled(IMAGE.formatted(width)));
     }
+
+    private static final String FOLD =
+            "<ac:structured-macro ac:name=\"expand\" ac:schema-version=\"1\" data-layout=\"wide\">"
+                    + "<ac:parameter ac:name=\"title\">Click to see the ladder</ac:parameter>"
+                    + "<ac:parameter ac:name=\"breakoutWidth\">1011</ac:parameter>"
+                    + "<ac:rich-text-body>%s</ac:rich-text-body></ac:structured-macro>";
+    private static final String CODE =
+            "<ac:structured-macro ac:name=\"code\"><ac:parameter ac:name=\"language\">bash"
+                    + "</ac:parameter><ac:plain-text-body><![CDATA[dig up]]></ac:plain-text-body>"
+                    + "</ac:structured-macro>";
+
+    static Stream<Arguments> aFoldOfConfluenceAndItsBlock() {
+        return Stream.of(
+                Arguments.of(
+                        "a fold comes as the block a browser folds, its title the summary",
+                        FOLD.formatted("<p>We dig upwards.</p>"),
+                        """
+                        <details>
+                        <summary>Click to see the ladder</summary>
+
+                        We dig upwards.
+
+                        </details>"""),
+                Arguments.of(
+                        "the title of a fold comes with its characters as they are read",
+                        FOLD.formatted("<p>Up.</p>").replace("Click to see", "Dig &amp; climb"),
+                        """
+                        <details>
+                        <summary>Dig & climb the ladder</summary>
+
+                        Up.
+
+                        </details>"""),
+                Arguments.of(
+                        "a code block in a fold ends itself, and the fold ends after what follows it",
+                        FOLD.formatted(CODE + "<p>The way out is up.</p>") + "<p>Above ground.</p>",
+                        """
+                        <details>
+                        <summary>Click to see the ladder</summary>
+
+                        ```bash
+                        dig up
+                        ```
+
+                        The way out is up.
+
+                        </details>
+
+                        Above ground."""));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("aFoldOfConfluenceAndItsBlock")
+    void aFoldIsPulledAsABlockWithItsTitleAndItsBody(String rule, String storage, String block) {
+        assertEquals(block, pulled(storage));
+    }
 }

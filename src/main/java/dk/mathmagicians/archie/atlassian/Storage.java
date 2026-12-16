@@ -10,6 +10,7 @@ import dk.mathmagicians.archie.Refused;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -166,6 +167,12 @@ final class Storage {
         return new Page(file).render(lines);
     }
 
+    /// What a push writes of a page: the storage format of its file, with each element the page
+    /// holds that says the same left as Confluence holds it.
+    String kept(String held, String rendered) {
+        return Kept.of(held, rendered, sizes);
+    }
+
     /// The paths the page names its images by, as written; an image named by its URL is none.
     static List<String> namedImages(List<String> lines) {
         List<String> paths = new ArrayList<>();
@@ -231,9 +238,23 @@ final class Storage {
             boolean mirrored = false;
             boolean inJira = false;
             boolean inDrawing = false;
+            boolean opening = false;
             int number = 0;
             for (String line : lines) {
                 number++;
+                if (opening) {
+                    // the macro names its title before its body, and the title is the next line
+                    opening = false;
+                    Matcher summary = Markdown.SUMMARY_OF.matcher(line);
+                    boolean named = summary.matches();
+                    print(
+                            macro("expand")
+                                    + (named ? parameter("title", escape(summary.group(1))) : "")
+                                    + "<ac:rich-text-body>");
+                    if (named) {
+                        continue;
+                    }
+                }
                 if (number == 1 && line.equals("---")) {
                     header = true;
                 } else if (header) {
@@ -250,6 +271,15 @@ final class Storage {
                     closeAll();
                     drawing(line.substring(11));
                     inDrawing = true;
+                } else if (!inCode && line.startsWith(FromStorage.DRAWIO)) {
+                    closeAll();
+                    String name = line.substring(FromStorage.DRAWIO.length());
+                    if (beside(name)) {
+                        drawing(name);
+                    } else {
+                        print("@@DRAWIO@@\t" + name);
+                    }
+                    inDrawing = true;
                 } else if (!inCode && line.equals("```jira")) {
                     closeAll();
                     inJira = true;
@@ -265,6 +295,12 @@ final class Storage {
                     closeAll();
                     mirrored = fence(line.substring(3));
                     inCode = true;
+                } else if (line.equals(Markdown.FOLD)) {
+                    closeAll();
+                    opening = true;
+                } else if (line.equals(Markdown.FOLD_END)) {
+                    closeAll();
+                    print("</ac:rich-text-body>" + MACRO_END);
                 } else if (line.startsWith("# ") && !titled) {
                     titled = true;
                     ownFull = line.substring(2);
@@ -347,7 +383,7 @@ final class Storage {
             out.append(macro("code"));
             if (language.equals("mermaid")) {
                 out.append(parameter("title", language));
-            } else if (language.matches("^(bash|java|xml|yaml|sql)$")) {
+            } else if (language.matches("^(bash|java|json|xml|yaml|sql)$")) {
                 out.append(parameter("language", language));
             }
             if (!path.isEmpty()) {
@@ -412,6 +448,15 @@ final class Storage {
                     " · GENERATED @@GENERATED@@ · DO NOT EDIT"
                             + " HERE</strong></p></ac:rich-text-body></ac:structured-macro>");
             return content;
+        }
+
+        /// Whether the file of a drawing is beside the page: one that is on the page only has none.
+        private boolean beside(String name) {
+            try {
+                return Files.isRegularFile(folder.resolve(name));
+            } catch (InvalidPathException e) {
+                return false;
+            }
         }
 
         /// The line a push turns into the macro of draw.io: the file, its checksum, and the width

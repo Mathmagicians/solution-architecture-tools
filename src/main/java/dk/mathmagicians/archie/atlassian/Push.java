@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie.atlassian;
 
+import dk.mathmagicians.archie.Refused;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -25,7 +26,8 @@ final class Push {
 
     private static final String CURRENT = "current";
     private static final String STORAGE = "storage";
-    private static final String DRAWING = "@@DRAWIO@@";
+    static final String DRAWING = "@@DRAWIO@@";
+    private static final String NO_DRAWING = "%s: the drawing %s has no file beside the page";
     private static final String DRAWING_TYPE = "application/vnd.jgraph.mxfile";
     private static final String HEADER = "---";
     private static final String ID_LINE = Pages.ID + ": ";
@@ -114,15 +116,17 @@ final class Push {
         site.send("PUT", PAGE.formatted(id), page);
     }
 
-    /// Each image as an attachment of the page; an attachment of that name gets a new version.
-    private void attach(String id, List<Path> images) {
+    /// Each image as an attachment of the page, with the checksum of its file as its comment; an
+    /// attachment of that name gets a new version.
+    void attach(String id, List<Path> images) {
         for (Path image : images) {
+            byte[] bytes = bytes(image);
             site.attach(
                     ATTACH.formatted(id),
                     image.getFileName().toString(),
-                    bytes(image),
+                    bytes,
                     type(image),
-                    null);
+                    String.valueOf(Checksum.of(bytes)));
         }
     }
 
@@ -155,6 +159,7 @@ final class Push {
         if (body.lines().noneMatch(line -> line.startsWith(DRAWING))) {
             return body;
         }
+        drawable(file, body);
         JsonNode attachments = site.get(ATTACHMENTS.formatted(id)).path("results");
         Path beside = file.toAbsolutePath().getParent();
         List<String> lines = new ArrayList<>();
@@ -195,6 +200,47 @@ final class Push {
         return String.join("\n", lines) + "\n";
     }
 
+    /// Refuses a line that names a drawing without its file: the page does not hold that drawing,
+    /// and no file is beside it to draw it from.
+    static void drawable(Path file, String body) {
+        for (String line : body.lines().toList()) {
+            String[] drawing = line.split("\t");
+            if (line.startsWith(DRAWING) && drawing.length < 3) {
+                throw new Refused(NO_DRAWING, file, drawing[1]);
+            }
+        }
+    }
+
+    /// The images the page does not hold as their files are: an attachment says the checksum of the
+    /// file it was sent from in its comment.
+    static List<Path> unsent(Site site, String id, List<Path> images) {
+        if (images.isEmpty()) {
+            return images;
+        }
+        JsonNode attachments = site.get(ATTACHMENTS.formatted(id)).path("results");
+        List<Path> unsent = new ArrayList<>();
+        for (Path image : images) {
+            String name = image.getFileName().toString();
+            String sum = String.valueOf(Checksum.of(bytes(image)));
+            boolean held = false;
+            for (JsonNode attachment : attachments) {
+                held |=
+                        Site.text(attachment.path("title")).equals(name)
+                                && Site.text(attachment.path("comment")).equals(sum);
+            }
+            if (!held) {
+                unsent.add(image);
+            }
+        }
+        return unsent;
+    }
+
+    /// How the id of a macro of draw.io opens: with the checksum of the file it was drawn from, so
+    /// a page says which file its drawing is.
+    static String drawnFrom(String sum) {
+        return "%08x-0000-4000-8000-".formatted(Long.parseLong(sum));
+    }
+
     private String macro(
             String page,
             String name,
@@ -203,7 +249,7 @@ final class Push {
             String height,
             String revision,
             int count) {
-        String local = "%08x-0000-4000-8000-%012d".formatted(Long.parseLong(sum), count);
+        String local = drawnFrom(sum) + "%012d".formatted(count);
         String node =
                 "<ac:adf-node type=\"extension\"><ac:adf-attribute key=\"extension-key\">"
                         + drawioMacro

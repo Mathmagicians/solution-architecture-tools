@@ -289,11 +289,30 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
   ours: it is left as it is, and no line says it.
 - A push is all or nothing: with a page marked `U`, nothing is pushed. `pull` brings the edit into its file, and
   `push --force` writes over it.
+- A push writes what changed and leaves the rest: an element of the page that says what its file says stays as
+  Confluence holds it, with the width and the layout a colleague gave it. A page that says what its file says
+  has no line and gets no version, and its line `Updated` keeps its day.
+- An image that is on the page as its file is, is not attached again.
 - `status`, `diff`, `pull`, and `push` take a `<file>`, after `--` where its name starts with a dash, and handle
   that page only.
 - An image names its size in its title, `![the ladder](ladder.svg "sm")`, and the setting `confluence.sizes`
   says how wide a name is, in one place: the tool brings `sm`, `md`, and `lg`. Only the width is set, so a
   picture keeps its ratio, and one file is a thumbnail in a table and a drawing under a heading.
+- A fold is written as a browser folds it, a block of `<details>` with its title in `<summary>`. On the page it
+  is the macro `expand`, and a pull reads it back as the block:
+
+  ```markdown
+  <details>
+  <summary>The way out, step by step</summary>
+
+  We dig upwards, because the way out is up.
+
+  </details>
+  ```
+
+- A drawing a colleague drew on the page with draw.io is pulled as a fence with its name,
+  `` ```drawio the-ladder.drawio ``, and stays theirs: a push leaves it on the page, and no Mermaid is made of
+  it.
 
 ### Jira
 

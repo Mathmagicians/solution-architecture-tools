@@ -1,7 +1,9 @@
 package dk.mathmagicians.archie.atlassian;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -9,12 +11,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /// The storage format of a page of Confluence as Markdown, the way back of [Storage]: a heading, a
-/// paragraph wrapped at the width of a line, a table, a list, a code block, a panel, a status, a
-/// mention, a link, an image, and the macro of draw.io as the fence that names its drawing.
+/// paragraph wrapped at the width of a line, a table, a list, a code block, a panel, a fold, a
+/// status, a mention, a link, an image, and the macro of draw.io as the fence that names its
+/// drawing.
 final class FromStorage {
 
     /// the line that stands for the text of a drawing: Confluence holds the drawing only
     static final String DRAWN = "@@MERMAID@@ ";
+
+    /// how the fence of a drawing of draw.io opens, before its name
+    static final String DRAWIO = Markdown.FENCE + "drawio ";
 
     private static final int WIDTH = 115;
     private static final Pattern ISSUE = Pattern.compile("/browse/[A-Z][A-Z0-9]+-[0-9]+$");
@@ -62,6 +68,10 @@ final class FromStorage {
     private String statusColour = "";
     private String diagram = "";
     private boolean inFallback;
+    private int macros;
+
+    /// how deep each fold that is open stands in the macros: a macro in its body ends before it
+    private final Deque<Integer> folds = new ArrayDeque<>();
 
     /// The people by their account id, the paths the file names its images by, the host an issue is
     /// linked at, and the width of an image by the name of its size.
@@ -82,10 +92,25 @@ final class FromStorage {
             List<String> images,
             String host,
             Map<String, Integer> sizes) {
+        return of(storage, who, images, host, sizes, false);
+    }
+
+    /// The Markdown of the storage format, the line that says when the page was updated included.
+    static String dated(String storage, Map<String, Integer> sizes) {
+        return of(storage, Map.of(), List.of(), "", sizes, true);
+    }
+
+    private static String of(
+            String storage,
+            Map<String, String> who,
+            List<String> images,
+            String host,
+            Map<String, Integer> sizes,
+            boolean dated) {
         FromStorage markdown = new FromStorage(who, images, host, sizes);
         markdown.read(storage);
         StringBuilder text = new StringBuilder();
-        boolean stamped = false;
+        boolean stamped = dated;
         boolean blank = false;
         boolean seen = false;
         for (String line : markdown.printed) {
@@ -240,7 +265,7 @@ final class FromStorage {
                 diagram = "";
             } else {
                 if (!diagram.isEmpty()) {
-                    print("```mermaid " + diagram);
+                    print(DRAWIO + diagram);
                     print(DRAWN + diagram);
                     print("```");
                     print("");
@@ -342,7 +367,15 @@ final class FromStorage {
     private void macro(String tag, boolean closing) {
         if (!closing) {
             macro = attribute(tag, "ac:name");
+            if (!tag.endsWith("/")) {
+                macros++;
+            }
             switch (macro) {
+                case "expand" -> {
+                    flush();
+                    print(Markdown.FOLD);
+                    folds.push(macros);
+                }
                 case "code" -> {
                     flush();
                     lang = "";
@@ -359,6 +392,15 @@ final class FromStorage {
                 }
                 default -> {}
             }
+            return;
+        }
+        int closed = macros--;
+        if (!folds.isEmpty() && folds.peek() == closed) {
+            folds.pop();
+            flush();
+            print(Markdown.FOLD_END);
+            print("");
+            macro = "";
             return;
         }
         switch (macro) {
@@ -407,6 +449,9 @@ final class FromStorage {
             statusTitle = value;
         } else if (macro.equals("status") && paramName.equals("colour")) {
             statusColour = value;
+        } else if (macro.equals("expand") && paramName.equals("title")) {
+            print(Markdown.SUMMARY.formatted(unescaped(value)));
+            print("");
         } else if (macro.equals("jira") && paramName.equals("key")) {
             buf.append("[%s](%s/browse/%s)".formatted(value, host, value));
         } else if (macro.equals("jira") && paramName.equals("jqlQuery")) {

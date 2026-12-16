@@ -20,10 +20,14 @@ import tools.jackson.databind.JsonNode;
 /// the two as git shows one.
 final class Pull {
 
-    private static final String PAGE = "/wiki/api/v2/pages/%s?body-format=storage";
+    private static final String PAGE = Plan.STORAGE_OF;
     private static final String USERS = "/wiki/api/v2/users-bulk";
     private static final Pattern ACCOUNT = Pattern.compile("ri:account-id=\"([^\"]*)\"");
     private static final Pattern DRAWING_FENCE = Pattern.compile("^```mermaid ([^ ]+\\.drawio)$");
+
+    /// how the fence of a drawing opens where the file has its Mermaid
+    private static final String OF_MERMAID = Markdown.FENCE + "mermaid ";
+
     private static final String NOT_LETTERS = "[^A-Za-z]";
 
     /// the two sides of a difference, as the lines of git name them
@@ -48,7 +52,8 @@ final class Pull {
 
     /// The page as Markdown, its title the first line, its images by the paths the file names them
     /// by. A fence that names a drawing holds the text the file has in its fence of that name:
-    /// Confluence holds the drawing only.
+    /// Confluence holds the drawing only. A drawing the file has no Mermaid of is a fence of
+    /// draw.io, and no Mermaid is made of it.
     String markdown(String id, Path file) {
         JsonNode page = site.get(PAGE.formatted(id));
         String storage = Site.text(page.path("body").path("storage").path("value"));
@@ -76,7 +81,12 @@ final class Pull {
                         host,
                         sizes);
         for (String line : pulled.lines().toList()) {
-            if (line.startsWith(FromStorage.DRAWN)) {
+            if (line.startsWith(FromStorage.DRAWIO)
+                    && fences.containsKey(line.substring(FromStorage.DRAWIO.length()))) {
+                markdown.append(OF_MERMAID)
+                        .append(line.substring(FromStorage.DRAWIO.length()))
+                        .append('\n');
+            } else if (line.startsWith(FromStorage.DRAWN)) {
                 markdown.append(
                         fences.getOrDefault(
                                 line.substring(FromStorage.DRAWN.length()), new StringBuilder()));

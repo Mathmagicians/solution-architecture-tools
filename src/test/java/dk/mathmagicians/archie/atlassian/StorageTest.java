@@ -85,6 +85,31 @@ class StorageTest {
                         "<ac:structured-macro ac:name=\"info\"><ac:rich-text-body><p>Read this"
                                 + " first</p></ac:rich-text-body></ac:structured-macro>\n"),
                 Arguments.of(
+                        "a fold is the expand macro, its summary the title and its lines the body",
+                        "<details>\n<summary>Dig & climb</summary>\n\nWe dig upwards.\n\n"
+                                + "```bash\ndig up\n```\n\n</details>\n\nAbove ground.\n",
+                        "<ac:structured-macro ac:name=\"expand\"><ac:parameter"
+                                + " ac:name=\"title\">Dig &amp; climb</ac:parameter>"
+                                + "<ac:rich-text-body>\n<p>We dig upwards.</p>\n"
+                                + "<ac:structured-macro ac:name=\"code\"><ac:parameter"
+                                + " ac:name=\"language\">bash</ac:parameter><ac:plain-text-body>"
+                                + "<![CDATA[dig up\n]]></ac:plain-text-body>"
+                                + "</ac:structured-macro>\n"
+                                + "</ac:rich-text-body></ac:structured-macro>\n"
+                                + "<p>Above ground.</p>\n"),
+                Arguments.of(
+                        "a fold without a summary has no title",
+                        "<details>\n\nWe dig upwards.\n\n</details>\n",
+                        "<ac:structured-macro ac:name=\"expand\"><ac:rich-text-body>\n"
+                                + "<p>We dig upwards.</p>\n"
+                                + "</ac:rich-text-body></ac:structured-macro>\n"),
+                Arguments.of(
+                        "the lines of a fold in a fence are code",
+                        "```html\n<details>\n</details>\n```\n",
+                        "<ac:structured-macro ac:name=\"code\"><ac:plain-text-body>"
+                                + "<![CDATA[<details>\n</details>\n]]></ac:plain-text-body>"
+                                + "</ac:structured-macro>\n"),
+                Arguments.of(
                         "a person the people name is mentioned, and another stays text",
                         "@Archie.Diagnome and @Nobody.Here\n",
                         "<p><ac:link><ri:user ri:account-id=\"42:abc-def\"/></ac:link> and"
@@ -117,6 +142,13 @@ class StorageTest {
                         "<ac:structured-macro ac:name=\"code\"><ac:parameter"
                                 + " ac:name=\"language\">bash</ac:parameter><ac:plain-text-body>"
                                 + "<![CDATA[make check\n]]></ac:plain-text-body>"
+                                + "</ac:structured-macro>\n"),
+                Arguments.of(
+                        "a fence of JSON keeps its language, as a page of Confluence has it",
+                        "```json\n{}\n```\n",
+                        "<ac:structured-macro ac:name=\"code\"><ac:parameter"
+                                + " ac:name=\"language\">json</ac:parameter><ac:plain-text-body>"
+                                + "<![CDATA[{}\n]]></ac:plain-text-body>"
                                 + "</ac:structured-macro>\n"),
                 Arguments.of(
                         "an image is shown from its attachment",
@@ -231,6 +263,25 @@ class StorageTest {
                         + Checksum.of(drawn.getBytes(StandardCharsets.UTF_8))
                         + "\t102\t52\n",
                 rendered("```mermaid burrow.drawio\nflowchart LR\n```\n"));
+    }
+
+    @Test
+    void aDrawingOfDrawioBesideThePageIsALineAsOneWithItsMermaidIs() throws IOException {
+        String drawn =
+                "<mxGeometry x=\"10\" y=\"20\" width=\"100\" height=\"50\" as=\"geometry\"/>\n";
+        Files.writeString(pages.resolve("burrow.drawio"), drawn);
+        assertEquals(
+                "@@DRAWIO@@\tburrow.drawio\t"
+                        + Checksum.of(drawn.getBytes(StandardCharsets.UTF_8))
+                        + "\t102\t52\n",
+                rendered("```drawio burrow.drawio\n```\n"));
+    }
+
+    @Test
+    void aDrawingOfDrawioThatIsOnThePageOnlyIsALineWithItsName() throws IOException {
+        assertEquals(
+                "@@DRAWIO@@\tThe ladder-17.drawio\n",
+                rendered("```drawio The ladder-17.drawio\n```\n"));
     }
 
     @Test

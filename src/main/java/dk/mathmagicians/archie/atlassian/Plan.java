@@ -77,6 +77,7 @@ final class Plan {
             "%s: its parent %s is not in Confluence, push it first: %s";
 
     static final String PAGE = "/wiki/api/v2/pages/%s";
+    static final String STORAGE_OF = PAGE + "?body-format=storage";
     private static final String CHILDREN = PAGE + "/direct-children?limit=250";
     private static final String PROPERTY = PAGE + "/properties?key=%s";
     private static final String STATE = "/wiki/rest/api/content/%s/state";
@@ -293,10 +294,12 @@ final class Plan {
         if (id.isEmpty()) {
             say(Sign.CREATE, title);
             attached(title, images);
+            String body = dated(file);
+            Push.drawable(file, body);
             id =
                     push == null
                             ? NEW + title
-                            : push.create(spaceId, parentId, title, file, dated(file), images);
+                            : push.create(spaceId, parentId, title, file, body, images);
         } else {
             kept.add(id);
             Remote there = remote.get(id);
@@ -340,26 +343,36 @@ final class Plan {
             }
             state = Site.text(site.get(STATE.formatted(id)).path("contentState").path("name"));
 
-            Sign change = Sign.SAME;
-            if (!Site.text(hashed.path("value")).equals(hash) || !there.title().equals(title)) {
-                change = Sign.UPDATE;
+            // the hash says the file changed since the last push, and the page whether a push
+            // writes
+            boolean differs = !Site.text(hashed.path("value")).equals(hash);
+            boolean named = !there.title().equals(title);
+            boolean moved = !there.parent().equals(parentId);
+            String held = "";
+            String body = "";
+            List<Path> unsent = List.of();
+            if (differs || named || moved) {
+                held =
+                        Site.text(
+                                site.get(STORAGE_OF.formatted(id))
+                                        .path("body")
+                                        .path("storage")
+                                        .path("value"));
+                body = differs ? storage.kept(held, dated(file)) : held;
+                Push.drawable(file, body);
+                unsent = differs ? Push.unsent(site, id, images) : unsent;
             }
-            if (!there.parent().equals(parentId)) {
+            boolean rewritten = !body.equals(held) || named || moved;
+            Sign change = rewritten || !unsent.isEmpty() ? Sign.UPDATE : Sign.SAME;
+            if (moved) {
                 change = Sign.MOVE;
             }
             say(change, title);
-            if (change != Sign.SAME) {
-                attached(title, images);
-                if (push != null) {
-                    push.update(
-                            id,
-                            parentId,
-                            title,
-                            file,
-                            dated(file),
-                            images,
-                            Long.parseLong(version));
-                }
+            attached(title, unsent);
+            if (push != null && rewritten) {
+                push.update(id, parentId, title, file, body, unsent, Long.parseLong(version));
+            } else if (push != null) {
+                push.attach(id, unsent);
             }
         }
         ids.put(file, id);

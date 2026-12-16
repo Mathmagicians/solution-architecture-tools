@@ -17,6 +17,13 @@ final class Markdown {
     static final String FENCE = "```";
     static final String BAR = "|";
 
+    /// a fold, as a browser folds it: its first and its last line, and the line of its title
+    static final String FOLD = "<details>";
+
+    static final String FOLD_END = "</details>";
+    static final String SUMMARY = "<summary>%s</summary>";
+    static final Pattern SUMMARY_OF = Pattern.compile("^<summary>(.*)</summary>$");
+
     /// stands in for `\|`, a bar a cell holds, while a row is split at its bars
     static final String ESCAPED_BAR = "\u001c";
 
