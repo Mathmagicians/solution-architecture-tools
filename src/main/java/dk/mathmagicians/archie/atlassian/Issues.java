@@ -31,51 +31,70 @@ final class Issues {
     private static final String HASH = "sync-hash";
 
     /// the keys of the header of a file
-    private static final String KEY = "jira-key";
+    static final String KEY = "jira-key";
 
-    private static final String TYPE = "type";
-    private static final String LABELS = "labels";
-    private static final String PRIORITY = "priority";
-    private static final String ASSIGNEE = "assignee";
-    private static final String SYNC = "jira-sync";
-
-    /// what `jira-sync` says of an issue of Jira the children hang on: the issue stays as it is
-    private static final String CHILDREN = "children";
+    static final String TYPE = "type";
+    static final String LABELS = "labels";
+    static final String PRIORITY = "priority";
+    static final String ASSIGNEE = "assignee";
+    static final String SYNC = "jira-sync";
 
     /// the type of an issue whose file names none
-    private static final String TASK = "Task";
+    static final String TASK = "Task";
 
-    private static final String MD = ".md";
-    private static final String HEADER = "---";
-    private static final String SUMMARY = "# ";
-    private static final String NEW = "new:";
-
-    private static final String ISSUE = "/rest/api/2/issue";
-    private static final String OF_KEY = ISSUE + "/%s";
-    private static final String PROPERTY = OF_KEY + "/properties/" + HASH;
-    private static final String TRANSITIONS = OF_KEY + "/transitions";
+    static final String ISSUE = "/rest/api/2/issue";
+    static final String OF_KEY = ISSUE + "/%s";
+    static final String PROPERTY = OF_KEY + "/properties/" + HASH;
+    static final String TRANSITIONS = OF_KEY + "/transitions";
     static final String PROJECT = "/rest/api/2/project/%s";
-    private static final String SEARCH =
+    static final String SEARCH =
             "/rest/api/2/search/jql?jql=%s&maxResults=100&fields=summary,issuetype,status,"
                     + "assignee,parent,labels,priority,updated";
-    private static final String MOVE = "/rest/api/3/bulk/issues/move";
-    private static final String QUEUE = "/rest/api/3/bulk/queue/%s";
+    static final String NEXT = "&nextPageToken=%s";
+    static final String MOVE = "/rest/api/3/bulk/issues/move";
+    static final String QUEUE = "/rest/api/3/bulk/queue/%s";
 
-    private static final String CREATE = "A %s: %s";
-    private static final String CREATED = "  %s";
-    private static final String UPDATE = "M %s %s";
-    private static final String NOTHING = "nothing to push, the issues are as the files";
-    private static final String NO_ISSUE = "%s has no issue: %s is missing";
-    private static final String NO_SUMMARY =
+    /// an issue with the fields a command reads: to show it, to describe it, and to retype it
+    static final String SHOWN =
+            OF_KEY + "?fields=summary,description,issuetype,status,parent,labels,assignee";
+
+    static final String DESCRIBED = OF_KEY + "?fields=description";
+    static final String TYPED = OF_KEY + "?fields=issuetype,parent";
+
+    /// the issues `list` asks for, where no JQL is given
+    static final String OF_THE_PROJECT = "project = %s ORDER BY key";
+
+    static final String CREATE = "A %s: %s";
+    static final String CREATED = "  %s";
+    static final String UPDATE = "M %s %s";
+    static final String CHANGED = "M %s";
+
+    /// what `show` prints of an issue, a line each, and `retype` in one
+    static final String ISSUE_LINE = "%s  %s  %s";
+
+    static final String PARENT_LINE = "parent: %s";
+    static final String LABELS_LINE = "labels: %s";
+    static final String ASSIGNEE_LINE = "assignee: %s  %s";
+    static final String RETYPED = "%s  %s  " + PARENT_LINE;
+
+    /// in place of what an issue has none of, between the fields of a line of `list` and `types`,
+    /// and what `types` says of a type under an issue
+    static final String NONE = "-";
+
+    static final String BETWEEN = "\t";
+    static final String SUB_TASK = "sub-task";
+    static final String NOTHING = "nothing to push, the issues are as the files";
+    static final String NO_ISSUE = "%s has no issue: %s is missing";
+    static final String NO_SUMMARY =
             "no summary, a first line after the header starting with '# ': %s";
-    private static final String NO_ISSUE_OF = "%s is no issue of %s";
-    private static final String NO_ASSIGNEE = "%s: assignee %s is not in %s";
-    private static final String HANGS_ON_NO_ISSUE = "%s: jira-sync: children needs jira-key";
-    private static final String PARENT_FIRST = "%s: its parent is not in Jira, push it first: %s";
-    private static final String NO_TRANSITION = "%s: no transition to %s; it can go to: %s";
-    private static final String NO_TYPE = "%s has no issue type %s";
-    private static final String NOT_HELD = "%s: its description does not hold: %s";
-    private static final String MOVE_FAILED = "%s is not moved to %s: %s";
+    static final String NO_ISSUE_OF = "%s is no issue of %s";
+    static final String NO_ASSIGNEE = "%s: assignee %s is not in %s";
+    static final String HANGS_ON_NO_ISSUE = "%s: jira-sync: children needs jira-key";
+    static final String PARENT_FIRST = "%s: its parent is not in Jira, push it first: %s";
+    static final String NO_TRANSITION = "%s: no transition to %s; it can go to: %s";
+    static final String NO_TYPE = "%s has no issue type %s";
+    static final String NOT_HELD = "%s: its description does not hold: %s";
+    static final String MOVE_FAILED = "%s is not moved to %s: %s";
 
     /// An issue of the folder: its file, and the file of its parent, none at the top.
     private record Issue(Path file, Path parent) {}
@@ -98,18 +117,18 @@ final class Issues {
     /// each line is carried out as it is printed.
     void plan(Path only, boolean push) {
         List<Issue> issues = new ArrayList<>();
-        for (Path file : files(folder)) {
-            if (isIssue(file)) {
+        for (Path file : Pages.files(folder)) {
+            if (Pages.isPage(file)) {
                 issues.add(new Issue(file, null));
             }
         }
-        for (Path sub : files(folder)) {
+        for (Path sub : Pages.files(folder)) {
             if (Files.isDirectory(sub)) {
                 walk(sub, null, issues);
             }
         }
         for (Issue issue : issues) {
-            if (summary(issue.file()).isEmpty()) {
+            if (Pages.title(issue.file()).isEmpty()) {
                 throw new Refused(NO_SUMMARY, issue.file());
             }
         }
@@ -134,7 +153,7 @@ final class Issues {
     /// The lines the issue has in the plan, one or none.
     private int plan(Issue issue, Map<Path, String> keys, boolean push) {
         Path file = issue.file();
-        String summary = summary(file);
+        String summary = Pages.title(file);
         String type = header(file, TYPE).isEmpty() ? TASK : header(file, TYPE);
         String labels = header(file, LABELS);
         String priority = header(file, PRIORITY);
@@ -147,7 +166,7 @@ final class Issues {
                 throw new Refused(NO_ASSIGNEE, file, assignee, people);
             }
         }
-        if (CHILDREN.equals(header(file, SYNC))) {
+        if (Pages.CHILDREN.equals(header(file, SYNC))) {
             if (key.isEmpty()) {
                 throw new Refused(HANGS_ON_NO_ISSUE, file);
             }
@@ -180,7 +199,7 @@ final class Issues {
         if (!assigneeId.isEmpty()) {
             fields.put("assignee", Map.of("accountId", assigneeId));
         }
-        if (!parentKey.isEmpty() && !parentKey.startsWith(NEW)) {
+        if (!parentKey.isEmpty() && !parentKey.startsWith(Pages.NEW)) {
             fields.put("parent", Map.of("key", parentKey));
         }
 
@@ -191,11 +210,12 @@ final class Issues {
             if (push) {
                 fields.put("project", Map.of("key", project));
                 fields.put("issuetype", Map.of("name", type));
-                key = Site.text(site.send("POST", ISSUE, Map.of("fields", fields)).path("key"));
-                nameTheIssue(file, key);
+                key = Site.text(site.send(Site.POST, ISSUE, Map.of("fields", fields)).path("key"));
+                // so the file keeps its issue when its summary, its name, or its folder changes
+                Pages.name(file, KEY, key);
                 out.println(CREATED.formatted(key));
             } else {
-                key = NEW + summary;
+                key = Pages.NEW + summary;
             }
         } else {
             try {
@@ -209,40 +229,33 @@ final class Issues {
             } else {
                 out.println(UPDATE.formatted(key, summary));
                 if (push) {
-                    site.send("PUT", OF_KEY.formatted(key), Map.of("fields", fields));
+                    site.send(Site.PUT, OF_KEY.formatted(key), Map.of("fields", fields));
                 }
             }
         }
         keys.put(file, key);
         if (push && !remoteHash.equals(hash)) {
-            site.send("PUT", PROPERTY.formatted(key), hash);
+            site.send(Site.PUT, PROPERTY.formatted(key), hash);
         }
         return said;
     }
 
     /// An issue of Jira: its type, status, parent, labels, assignee, summary, and description.
     void show(String key) {
-        JsonNode fields =
-                site.get(
-                                OF_KEY.formatted(key)
-                                        + "?fields=summary,description,issuetype,status,parent,"
-                                        + "labels,assignee")
-                        .path("fields");
+        JsonNode fields = site.get(SHOWN.formatted(key)).path("fields");
         out.println(
-                "%s  %s  %s"
-                        .formatted(
-                                key,
-                                Site.text(fields.path("issuetype").path("name")),
-                                Site.text(fields.path("status").path("name"))));
-        out.println("parent: " + or(Site.text(fields.path("parent").path("key"))));
-        out.println("labels: " + joined(fields.path("labels"), " "));
+                ISSUE_LINE.formatted(
+                        key,
+                        Site.text(fields.path("issuetype").path("name")),
+                        Site.text(fields.path("status").path("name"))));
+        out.println(PARENT_LINE.formatted(or(Site.text(fields.path("parent").path("key")))));
+        out.println(LABELS_LINE.formatted(joined(fields.path("labels"), " ")));
         out.println(
-                "assignee: %s  %s"
-                        .formatted(
-                                or(Site.text(fields.path("assignee").path("displayName"))),
-                                Site.text(fields.path("assignee").path("accountId"))));
+                ASSIGNEE_LINE.formatted(
+                        or(Site.text(fields.path("assignee").path("displayName"))),
+                        Site.text(fields.path("assignee").path("accountId"))));
         out.println();
-        out.println("# " + Site.text(fields.path("summary")));
+        out.println(Pages.TITLE + Site.text(fields.path("summary")));
         out.println();
         out.println(Site.text(fields.path("description")));
     }
@@ -252,21 +265,20 @@ final class Issues {
     void list(String jql) {
         String query =
                 URLEncoder.encode(
-                                jql == null ? "project = " + project + " ORDER BY key" : jql,
+                                jql == null ? OF_THE_PROJECT.formatted(project) : jql,
                                 StandardCharsets.UTF_8)
                         .replace("+", "%20");
         String next = "";
         do {
             JsonNode page =
                     site.get(
-                            SEARCH.formatted(query)
-                                    + (next.isEmpty() ? "" : "&nextPageToken=" + next));
+                            SEARCH.formatted(query) + (next.isEmpty() ? "" : NEXT.formatted(next)));
             for (JsonNode issue : page.path("issues")) {
                 JsonNode fields = issue.path("fields");
                 String updated = Site.text(fields.path("updated"));
                 out.println(
                         String.join(
-                                "\t",
+                                BETWEEN,
                                 Site.text(issue.path("key")),
                                 Site.text(fields.path("issuetype").path("name")),
                                 Site.text(fields.path("status").path("name")),
@@ -289,11 +301,11 @@ final class Issues {
         for (JsonNode type : types) {
             out.println(
                     String.join(
-                            "\t",
+                            BETWEEN,
                             Site.text(type.path("hierarchyLevel")),
                             Site.text(type.path("id")),
                             Site.text(type.path("name")),
-                            type.path("subtask").asBoolean() ? "sub-task" : ""));
+                            type.path("subtask").asBoolean() ? SUB_TASK : ""));
         }
     }
 
@@ -306,10 +318,10 @@ final class Issues {
             reached.add(to);
             if (to.equalsIgnoreCase(status)) {
                 site.send(
-                        "POST",
+                        Site.POST,
                         TRANSITIONS.formatted(key),
                         Map.of("transition", Map.of("id", Site.text(transition.path("id")))));
-                out.println("M %s %s".formatted(key, status));
+                out.println(UPDATE.formatted(key, status));
                 return;
             }
         }
@@ -332,16 +344,15 @@ final class Issues {
     }
 
     private String description(String key) {
-        return Site.text(
-                site.get(OF_KEY.formatted(key) + "?fields=description")
-                        .path("fields")
-                        .path("description"));
+        return Site.text(site.get(DESCRIBED.formatted(key)).path("fields").path("description"));
     }
 
     private void describe(String key, String description) {
         site.send(
-                "PUT", OF_KEY.formatted(key), Map.of("fields", Map.of("description", description)));
-        out.println("M " + key);
+                Site.PUT,
+                OF_KEY.formatted(key),
+                Map.of("fields", Map.of("description", description)));
+        out.println(CHANGED.formatted(key));
     }
 
     /// Gives an issue of Jira another issue type, and the parent named. It is a move, since an
@@ -357,7 +368,7 @@ final class Issues {
         if (typeId.isEmpty()) {
             throw new Refused(NO_TYPE, ofProject, type);
         }
-        String typed = OF_KEY.formatted(key) + "?fields=issuetype,parent";
+        String typed = TYPED.formatted(key);
         if (!Site.text(site.get(typed).path("fields").path("issuetype").path("name"))
                 .equals(type)) {
             Map<String, Object> sources = new LinkedHashMap<>();
@@ -369,7 +380,7 @@ final class Issues {
             Map<String, Object> move = new LinkedHashMap<>();
             move.put("sendBulkNotification", true);
             move.put("targetToSourcesMapping", Map.of(ofProject + "," + typeId, sources));
-            String task = Site.text(site.send("POST", MOVE, move).path("taskId"));
+            String task = Site.text(site.send(Site.POST, MOVE, move).path("taskId"));
             while (true) {
                 JsonNode queued = site.get(QUEUE.formatted(task));
                 String status = Site.text(queued.path("status"));
@@ -392,21 +403,20 @@ final class Issues {
         }
         if (parent != null) {
             site.send(
-                    "PUT",
+                    Site.PUT,
                     OF_KEY.formatted(key),
                     Map.of("fields", Map.of("parent", Map.of("key", parent))));
         }
         JsonNode fields = site.get(typed).path("fields");
         out.println(
-                "%s  %s  parent: %s"
-                        .formatted(
-                                key,
-                                Site.text(fields.path("issuetype").path("name")),
-                                or(Site.text(fields.path("parent").path("key")))));
+                RETYPED.formatted(
+                        key,
+                        Site.text(fields.path("issuetype").path("name")),
+                        or(Site.text(fields.path("parent").path("key")))));
     }
 
     private static String or(String value) {
-        return value.isEmpty() ? "-" : value;
+        return value.isEmpty() ? NONE : value;
     }
 
     private static String joined(JsonNode values, String with) {
@@ -416,14 +426,14 @@ final class Issues {
     }
 
     private static void walk(Path folder, Path parent, List<Issue> issues) {
-        Path issue = folder.resolve(folder.getFileName() + MD);
+        Path issue = Pages.pageOf(folder);
         if (!Files.isRegularFile(issue)) {
             throw new Refused(NO_ISSUE, folder, issue.getFileName());
         }
         issues.add(new Issue(issue, parent));
-        List<Path> files = files(folder);
+        List<Path> files = Pages.files(folder);
         for (Path file : files) {
-            if (isIssue(file) && !file.equals(issue)) {
+            if (Pages.isPage(file) && !file.equals(issue)) {
                 issues.add(new Issue(file, issue));
             }
         }
@@ -434,34 +444,12 @@ final class Issues {
         }
     }
 
-    private static boolean isIssue(Path file) {
-        return file.getFileName().toString().endsWith(MD) && Files.isRegularFile(file);
-    }
-
-    private static List<Path> files(Path folder) {
-        try (Stream<Path> files = Files.list(folder)) {
-            return files.filter(file -> !file.getFileName().toString().startsWith("."))
-                    .sorted(Comparator.comparing(file -> file.getFileName().toString()))
-                    .toList();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
     private static boolean same(Path a, Path b) {
         try {
             return Files.exists(b) && Files.isSameFile(a, b);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-    }
-
-    private static String summary(Path file) {
-        List<String> lines = Text.lines(file);
-        int at = Pages.body(lines);
-        return at < lines.size() && lines.get(at).startsWith(SUMMARY)
-                ? lines.get(at).substring(SUMMARY.length())
-                : "";
     }
 
     /// The value the header of a file gives a key, the rest of its line; empty where it gives none.
@@ -476,41 +464,9 @@ final class Issues {
         return "";
     }
 
-    /// The header of the file names the issue, so the file keeps its issue when its summary, its
-    /// name, or its folder changes.
-    private static void nameTheIssue(Path file, String key) {
-        List<String> lines = Text.lines(file);
-        List<String> named = new ArrayList<>();
-        if (lines.isEmpty() || !lines.get(0).equals(HEADER)) {
-            named.addAll(List.of(HEADER, KEY + ": " + key, HEADER));
-            named.addAll(lines);
-        } else {
-            int end = Pages.body(lines);
-            named.add(HEADER);
-            named.add(KEY + ": " + key);
-            for (int at = 1; at < lines.size(); at++) {
-                if (at < end && lines.get(at).startsWith(KEY + ":")) {
-                    continue;
-                }
-                named.add(lines.get(at));
-            }
-        }
-        try {
-            Files.writeString(file, String.join("\n", named) + "\n");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
     /// The account id the file of the people gives a name, `@First.Last`.
     private String accountOf(String name) {
-        for (String line : Text.linesOrNone(people)) {
-            String[] fields = line.split("\t");
-            if (fields.length == 2 && fields[0].equals(name)) {
-                return fields[1];
-            }
-        }
-        return "";
+        return People.of(people).getOrDefault(name, "");
     }
 
     private static String sha256(String text) {

@@ -19,6 +19,11 @@ interface Site {
 
     ObjectMapper JSON = new ObjectMapper();
 
+    /// the methods JSON is sent with
+    String POST = "POST";
+
+    String PUT = "PUT";
+
     /// What the site answers a GET of the path.
     JsonNode get(String path);
 

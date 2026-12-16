@@ -168,7 +168,7 @@ final class Kept {
 
     /// The line that names a drawing says what a pull reads from the macro of that drawing.
     private static Part drawing(String line) {
-        String[] named = line.split("\t");
+        String[] named = line.split(Push.BETWEEN);
         String fence =
                 said(
                         FromStorage.DRAWIO

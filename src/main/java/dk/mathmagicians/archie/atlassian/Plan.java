@@ -53,41 +53,43 @@ final class Plan {
         PULLED('<'),
         ATTACH('+');
 
-        private final char sign;
+        final char sign;
 
         Sign(char sign) {
             this.sign = sign;
         }
     }
 
-    private static final String LINE = "%s %s";
-    private static final String OF_A_PAGE = "%s: %s";
-    private static final String SEEN = "%s: version %s of %s in Confluence, page id %s";
-    private static final String NOTHING = "nothing to push, the pages are as the files";
-    private static final String NOTHING_TO_PULL =
-            "nothing to pull, no page was edited in Confluence";
-    private static final String NEW = "new:";
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd-MM-yyyy");
-    private static final String NO_SUCH_PAGE =
+    static final String LINE = "%s %s";
+    static final String OF_A_PAGE = "%s: %s";
+    static final String SEEN = "%s: version %s of %s in Confluence, page id %s";
+    static final String NOTHING = "nothing to push, the pages are as the files";
+    static final String NOTHING_TO_PULL = "nothing to pull, no page was edited in Confluence";
+    static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+    static final String NO_SUCH_PAGE =
             "%s: confluence-id %s is no page under the root; a page that is gone leaves the header";
-    private static final String HANGS_ON_NO_PAGE =
+    static final String HANGS_ON_NO_PAGE =
             "%s: a tree hangs on the page its header names with confluence-id";
-    private static final String NO_PAGE_OF = "%s is no page of %s";
-    private static final String PARENT_FIRST =
-            "%s: its parent %s is not in Confluence, push it first: %s";
+    static final String NO_PAGE_OF = "%s is no page of %s";
+    static final String PARENT_FIRST = "%s: its parent %s is not in Confluence, push it first: %s";
 
-    static final String PAGE = "/wiki/api/v2/pages/%s";
+    static final String PAGES = "/wiki/api/v2/pages";
+    static final String PAGE = PAGES + "/%s";
     static final String STORAGE_OF = PAGE + "?body-format=storage";
-    private static final String CHILDREN = PAGE + "/direct-children?limit=250";
-    private static final String PROPERTY = PAGE + "/properties?key=%s";
-    private static final String STATE = "/wiki/rest/api/content/%s/state";
+    static final String CHILDREN = PAGE + "/direct-children?limit=250";
+    static final String PROPERTIES = PAGE + "/properties";
 
-    private static final String TABLE = "<table><tbody>";
-    private static final String TABLE_END = "</tbody></table>";
+    /// the property of a page that has the key
+    static final String PROPERTY = PROPERTIES + "?key=%s";
+
+    static final String STATE = "/wiki/rest/api/content/%s/state";
+
+    static final String TABLE = "<table><tbody>";
+    static final String TABLE_END = "</tbody></table>";
     private static final Pattern HEADED = Pattern.compile("^<tr><th>.*<td>.*");
-    private static final String UPDATED_LINE = "<p>Updated: %s</p>";
-    private static final String UPDATED_ROW = "<tr><%1$s>Updated</%1$s><td>%2$s</td></tr>";
-    private static final String GENERATED = "@@GENERATED@@";
+    static final String UPDATED_LINE = "<p>Updated: %s</p>";
+    static final String UPDATED_ROW = "<tr><%1$s>Updated</%1$s><td>%2$s</td></tr>";
+    static final String GENERATED = "@@GENERATED@@";
 
     private static final Pattern STATUS_ROW =
             Pattern.compile("^\\| *status *\\|([^|]*)", Pattern.CASE_INSENSITIVE);
@@ -288,7 +290,7 @@ final class Plan {
                         folder.toAbsolutePath().relativize(file.toAbsolutePath()),
                         sideBySide);
             }
-            ids.put(file, id.isEmpty() ? NEW + title : id);
+            ids.put(file, id.isEmpty() ? Pages.NEW + title : id);
             return;
         }
         if (id.isEmpty()) {
@@ -298,7 +300,7 @@ final class Plan {
             Push.drawable(file, body);
             id =
                     push == null
-                            ? NEW + title
+                            ? Pages.NEW + title
                             : push.create(spaceId, parentId, title, file, body, images);
         } else {
             kept.add(id);
@@ -315,7 +317,8 @@ final class Plan {
                     written = version;
                 }
             }
-            if (!version.equals(written) && !force) {
+            boolean editedThere = !version.equals(written);
+            if (editedThere && !force) {
                 String at = Site.text(asItIs.path("createdAt"));
                 String day =
                         at.length() < 10
@@ -344,8 +347,8 @@ final class Plan {
             state = Site.text(site.get(STATE.formatted(id)).path("contentState").path("name"));
 
             // the hash says the file changed since the last push, and the page whether a push
-            // writes
-            boolean differs = !Site.text(hashed.path("value")).equals(hash);
+            // writes; forced, a page that was edited in Confluence is held to its file too
+            boolean differs = editedThere || !Site.text(hashed.path("value")).equals(hash);
             boolean named = !there.title().equals(title);
             boolean moved = !there.parent().equals(parentId);
             String held = "";
@@ -455,10 +458,16 @@ final class Plan {
     }
 
     /// The storage format with the day it is written: the last row of the table a page opens with,
-    /// or its first line, and where a mirrored file says when it was generated.
+    /// or its first line, and where a mirrored file says when it was generated. A page in a layout
+    /// opens in its first cell.
     static String stamped(String storage, String day) {
-        List<String> lines = Text.lines(storage);
+        List<String> all = Text.lines(storage);
         StringBuilder stamped = new StringBuilder();
+        int top = 0;
+        while (top < all.size() && all.get(top).startsWith(Storage.LAYOUT_OPENS)) {
+            stamped.append(all.get(top++)).append('\n');
+        }
+        List<String> lines = all.subList(top, all.size());
         boolean open = !lines.isEmpty() && lines.get(0).equals(TABLE);
         if (!lines.isEmpty() && !open) {
             stamped.append(UPDATED_LINE.formatted(day)).append('\n');

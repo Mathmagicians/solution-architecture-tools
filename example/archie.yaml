@@ -1,7 +1,7 @@
 # The settings of the example: the pages and the issues of the Trench team, an invented team whose IT project is
 # stuck in a trench, and Archie Diagnome, who is busy digging it out. Every id here is invented.
 
-host: https://your-site.atlassian.net
+atlassian-host: https://your-site.atlassian.net
 
 confluence:
   enabled: true

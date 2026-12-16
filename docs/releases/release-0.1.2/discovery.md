@@ -44,14 +44,11 @@ open:
 
 ### Rule: The README says how to set the tool up and how a page is written
 
-The account, the file of settings, and the workflow are in the README. What is open:
+The account, the file of settings, and the workflow are in the README, and so are the conventions of a page and
+an issue, under How a page is written: the tree, the header, and the text, each line with what GitHub shows and
+what Confluence gets. What is open:
 
 - Each scope of a token with the command that needs it
-- The conventions of a page's Markdown, each with a snippet from `example/`: the title and the folders as the
-  tree of pages, the header that names a page's id, the status row, an info panel, a mention and `people.tsv`,
-  small text and a status label, a table with its first column as the header, the heading `Pages`, a link to
-  another page, a link to Jira and a fence of JQL, a fence that mirrors a file, a drawing of draw.io, an image
-- The conventions of an issue's Markdown, the same way
 
 **Questions**
 
@@ -156,6 +153,16 @@ Decided 2026-12-12. `jira status` and `jira push` are built. What is open:
   is, and `--force` writes over it
 - `archie jira diff <file>`: what a push would change on that issue
 
+A push of pages, as the rule has it:
+
+- `archie confluence push`, with a page edited in Confluence since the last push: nothing is pushed, no other
+  page either, and the refusal names the page and the two ways on, `pull` and `push --force`
+- `archie confluence push --force`: the page is written over, also where its file is as the last push left it
+- `archie confluence status --force`: answered with the usage, since only a push is forced
+- `archie jira push --force`, and `archie adr list --all`: refused as a flag the tool does not know, since a
+  flag is of its command, and another command does not take it
+- `archie confluence status -- -ladder.md`: a file whose name starts with a dash is the file, after `--`
+
 **Questions**
 
 1. A page edited in Confluence and in its file since the last pull: the pull stops and names it, as drawn, or
@@ -207,6 +214,14 @@ themathmagician, 2026-12-12: the pages of Confluence look as they should.
 - the same file without the two lines, rendered: the same page, so naming a nugget changes no page and its
   checksum stays
 - a pull of that page: the two lines stay in the file, where they were
+- a pull of a page whose text between the two lines was edited in Confluence: the two lines stay around the
+  new text, and a line added before or after them stays outside
+- a pull keeps every comment of the file, since a page never holds one: a comment within a line stays in the
+  line the page still has, and stands on a line of its own after the text where that line was edited
+- a comment of any kind, `<!-- a note -->`, on a line of its own, within a line, or over several lines: no
+  text of the page, as a reader of the Markdown sees none
+- a comment in a fence or in `code` is an example, and stays
+- an issue of Jira the same: its description holds no comment
 
 **Questions**
 
@@ -295,8 +310,8 @@ without it the first of the list is taken.
   the last one of that folder, whatever the numbers of the first
 - `archie adr list`: the records of the first, a line each as today; `archie adr list --records guild`: the
   records of the guild
-- `review`, `decide`, `update`, `diff`, and `edit` with `--records guild` and a number: the record of that
-  number in the guild's folder, and the one of the same number in the first stays as it is
+- `review`, `decide`, `update`, and `diff` with `--records guild` and a number: the record of that number in
+  the guild's folder, and the one of the same number in the first stays as it is
 - `--records gnomes`, a name the settings do not hold: the command is refused, and names the entries there are
 - `adr.records: docs/adr`, one folder as it is written today: every command works as today, and `--records`
   with a name is refused, since the folder has none
@@ -304,13 +319,35 @@ without it the first of the list is taken.
 - `archie init adr` writes the template into the folder of each entry, and leaves one that is there
   (themathmagician, 2026-12-14: consistency)
 
-**Questions**
+### Rule: A set of records says its status in words of its own, in its entry
 
-1. The words of a status, `adr.draft`, `adr.in-review`, and `adr.decided`, are one for the repository. Two sets
-   that write their status in different words are moved by `review` and `decide` in one of them only. A status
-   per entry, or one for all, as drawn?
-2. The make targets of the pipeline, `adr-check`, `adr-decide`, and `adr-approve`, name `docs/adr`, as drawn.
-   Or the folder of an entry, by a variable?
+themathmagician, 2026-12-14: the words are per entry, since otherwise the words of a set have no home.
+
+- an entry is a name and a folder, `guild: docs/guild/adr`, or a name with its `folder` and the words of its
+  own, `draft`, `in-review`, and `decided`
+- `guild` with `in-review: PROPOSED` and `decided: ACCEPTED`: `archie adr review 1 --records guild` writes
+  PROPOSED, and `decide` ACCEPTED; `update` and `diff` read ACCEPTED as the decision
+- a word an entry leaves out is the repository's, `adr.draft`, `adr.in-review`, `adr.decided`, and the tool's
+  where the repository names none
+- the first set of the same file, a name and a folder, keeps the words of the repository
+- an entry with words and no `folder` is refused, by `adr.records.<name>.folder`
+
+### Rule: A new record says the word for a draft, and the pipeline looks for that word
+
+themathmagician, 2026-12-14: nobody thinks of the words unless they change ours, and one who does changes
+them in one place for the command line.
+
+- `adr.draft: Proposed`, and `archie adr add <title>`: the record says Proposed, whatever its template says,
+  and `archie adr review` moves it
+- a set with a `draft` of its own, and `archie adr add <title> --records guild`: the word of the set
+- without the setting: Draft, as the template of the tool says
+- `make adr-check ADR_DRAFT=Proposed`: red on a record of the pull request that says Proposed; without the
+  variable it looks for Draft
+
+**Answered**
+
+- The make targets of the pipeline name the folder of the records once, by the variable `ADR_RECORDS`
+  (themathmagician, 2026-12-14).
 
 ## archie adr decide, who approved
 
@@ -377,6 +414,41 @@ picture.
 
 - What does a site show for an SVG with a width, in a cell of a table? Not checked: it is seen on the first
   push.
+
+## archie confluence, two columns
+
+**Goal:** a page of Confluence shows an explanation and its code side by side, and its Markdown reads as plain
+Markdown, top to bottom, on GitHub and in an editor.
+
+**Story:** Archie wants to show a drawing with its caption beside the code it explains, on the page her
+colleagues read, so that they see both at once, and she writes nothing into the text for it.
+
+### Rule: The header of a page asks for two columns, and the text says nothing of them
+
+themathmagician, 2026-12-14: the Markdown reads natural and pretty, unaware of a render to Confluence; and
+`o181 y` on the form.
+
+- the line `confluence-columns: code-right` in the header of a page, and a section with a paragraph and a
+  code block: Confluence gets a layout, `ac:layout`, with the heading as wide as the page, and under it a
+  section of two equal cells, the paragraph left and the code right
+- what stands before a code block is the left column: a paragraph, a list, a table, an image, as many as there
+  are since the heading or the code block before
+- code blocks that follow each other are the right column together; a fence that mirrors a file is code, with
+  its panel
+- what no code block follows is as wide as the page: a heading, a section without code, the text after the
+  last code block, and a code block right under a heading
+- a page with the line and no such pair is written as without the line, with no layout
+- a page without the line is written as today
+- another word than `code-right` refuses the page, and the refusal names the word there is
+- a push writes the day into the first cell of the layout: the row of the table the page opens with, or else
+  its first line
+- a pull of a page in a layout gives the Markdown top to bottom, as it was written
+
+### Questions
+
+- What does a site show for a code block in a cell of a layout? Not documented: the page of the storage
+  format names `<p>` and `<table>` as what a cell takes, and is written for Data Center. It is seen on the
+  first push.
 
 ## archie diagrams
 

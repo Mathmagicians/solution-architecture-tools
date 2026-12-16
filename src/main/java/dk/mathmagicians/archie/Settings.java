@@ -29,6 +29,9 @@ public final class Settings {
 
     static final String ENABLED = "enabled";
 
+    /// the folder of an entry that says more than its folder
+    private static final String FOLDER = "folder";
+
     private static final String OF = ".";
     private static final String OFF = "%1$s is off: " + Archie.NAME + " init %1$s turns it on";
     private static final String OFF_HERE = "%s is off on this machine: %s";
@@ -174,17 +177,24 @@ public final class Settings {
         return value == null ? other : folder.resolve(value);
     }
 
-    /// The folders a setting names, each under its name, in the order of the file. None where the
-    /// setting names one folder, which has no name.
+    /// The folders a setting names, each under its name, in the order of the file: an entry is a
+    /// folder, or holds its `folder` beside what else it says. None where the setting names one
+    /// folder, which has no name.
     public Map<String, Path> named(String setting) {
         Object own = at(values, setting);
         Map<String, Path> named = new LinkedHashMap<>();
         if ((own != null ? own : at(Defaults.VALUES, setting)) instanceof Map<?, ?> entries) {
             for (Map.Entry<?, ?> entry : entries.entrySet()) {
-                if (entry.getValue() == null) {
-                    throw new Refused(NO_VALUE, Init.SETTINGS, setting + OF + entry.getKey());
+                String name = setting + OF + entry.getKey();
+                Object where = entry.getValue();
+                if (where instanceof Map<?, ?> says) {
+                    name += OF + FOLDER;
+                    where = says.get(FOLDER);
                 }
-                named.put(entry.getKey().toString(), folder.resolve(entry.getValue().toString()));
+                if (where == null) {
+                    throw new Refused(NO_VALUE, Init.SETTINGS, name);
+                }
+                named.put(entry.getKey().toString(), folder.resolve(where.toString()));
             }
         }
         return named;

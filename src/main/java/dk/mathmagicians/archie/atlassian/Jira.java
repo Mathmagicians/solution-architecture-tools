@@ -54,10 +54,6 @@ public final class Jira {
     private static final String USER_OF_CONFLUENCE = "CONFLUENCE_USER";
     private static final String TOKEN = "JIRA_API_TOKEN";
     private static final String CLOUD_ID = "JIRA_CLOUD_ID";
-    private static final String NO_ACCOUNT =
-            "no account: %s and %s are named in .archie, beside archie.yaml or in your home"
-                    + " folder, or in the environment; example/.archie.sample of the tool lists"
-                    + " them, with the scopes the token needs";
 
     private static final String SYNC_USAGE =
             """
@@ -88,9 +84,6 @@ public final class Jira {
             return;
         }
         List<String> rest = List.of(args).subList(1, args.length);
-        if (!rest.isEmpty() && rest.get(0).equals("--")) {
-            rest = rest.subList(1, rest.size());
-        }
         Settings settings = Settings.of(folder, account);
         settings.needs(COMMAND);
         Issues issues =
@@ -157,18 +150,8 @@ public final class Jira {
         }
     }
 
-    /// The site of the settings, asked with the account of `.archie` or of the environment.
     private static Site site(Path folder, Account account) {
-        String user = account.valueOr(USER, account.valueOr(USER_OF_CONFLUENCE, null));
-        String token = account.valueOr(TOKEN, null);
-        if (user == null || token == null) {
-            throw new Refused(NO_ACCOUNT, USER, TOKEN);
-        }
-        return Site.of(
-                COMMAND,
-                Settings.of(folder).value(HOST),
-                user,
-                token,
-                account.valueOr(CLOUD_ID, null));
+        return Atlassian.site(
+                COMMAND, folder, account, List.of(USER, USER_OF_CONFLUENCE), TOKEN, CLOUD_ID);
     }
 }

@@ -1,5 +1,12 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.NuggetFixtures.nugget;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.asWideAsThePage;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.layout;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.sideBySide;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.fence;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,6 +16,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
@@ -38,9 +46,70 @@ class StorageTest {
     }
 
     private String rendered(String markdown) throws IOException {
+        return rendered("", markdown);
+    }
+
+    /// The page of the Markdown, under the header, which is empty or closes with its line `---`.
+    private String rendered(String header, String markdown) throws IOException {
         Path file = pages.resolve("page.md");
-        Files.writeString(file, "# Gnomes | Page\n\n" + markdown);
+        Files.writeString(file, header + "# Gnomes | Page\n\n" + markdown);
         return new Storage(pages, pages.resolve(PEOPLE), JIRA_SERVER, null, SIZES).render(file);
+    }
+
+    private static final String IN_COLUMNS = file(header(Pages.COLUMNS, Storage.CODE_RIGHT));
+    private static final String FENCE = file(fence("bash", "make check"));
+    private static final String CODE =
+            "<ac:structured-macro ac:name=\"code\"><ac:parameter ac:name=\"language\">bash"
+                    + "</ac:parameter><ac:plain-text-body><![CDATA[make check\n"
+                    + "]]></ac:plain-text-body></ac:structured-macro>\n";
+
+    static Stream<Arguments> aPageInColumnsAndItsLayout() {
+        return Stream.of(
+                Arguments.of(
+                        "what stands before a code block is the left column, and the code the right",
+                        "## The ladder\n\nOne command.\n\n- for all\n\n" + FENCE,
+                        asWideAsThePage("<h2>The ladder</h2>\n")
+                                + sideBySide(
+                                        "<p>One command.</p>\n<ul>\n<li>for all\n</li></ul>\n",
+                                        CODE)),
+                Arguments.of(
+                        "what no code block follows is as wide as the page",
+                        "Before.\n\n" + FENCE + "\nAfter.\n\n## No code\n\nText.\n",
+                        sideBySide("<p>Before.</p>\n", CODE)
+                                + asWideAsThePage(
+                                        "<p>After.</p>\n<h2>No code</h2>\n<p>Text.</p>\n")),
+                Arguments.of(
+                        "code blocks that follow each other are the right column together",
+                        "Two.\n\n" + FENCE + "\n" + FENCE,
+                        sideBySide("<p>Two.</p>\n", CODE + CODE)),
+                Arguments.of(
+                        "a code block right under a heading is as wide as the page",
+                        "## Run\n\n" + FENCE + "\nThen.\n\n" + FENCE,
+                        asWideAsThePage("<h2>Run</h2>\n" + CODE)
+                                + sideBySide("<p>Then.</p>\n", CODE)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("aPageInColumnsAndItsLayout")
+    void aPageWhoseHeaderAsksForColumnsIsALayout(String rule, String markdown, String sections)
+            throws IOException {
+        assertEquals(layout(sections), rendered(IN_COLUMNS, markdown));
+    }
+
+    @Test
+    void aPageThatAsksForColumnsAndHasNoCodeBlockIsWrittenWithoutALayout() throws IOException {
+        assertEquals("<p>Text.</p>\n", rendered(IN_COLUMNS, "Text.\n"));
+    }
+
+    @Test
+    void anotherWordForTheColumnsIsRefusedWithTheWordThereIs() {
+        Refused refused =
+                assertThrows(
+                        Refused.class, () -> rendered(file(header(Pages.COLUMNS, "left")), FENCE));
+        assertEquals(
+                Storage.NO_COLUMNS.formatted(
+                        pages.resolve("page.md"), Pages.COLUMNS, "left", Storage.CODE_RIGHT),
+                refused.getMessage());
     }
 
     static Stream<Arguments> aPageAndItsStorageFormat() {
@@ -49,6 +118,10 @@ class StorageTest {
                         "the title line is no part of the page",
                         "Hello & welcome\n",
                         "<p>Hello &amp; welcome</p>\n"),
+                Arguments.of(
+                        "the markers of a nugget are no text of the page",
+                        file(nugget("the-decision", "We dig upwards.")),
+                        "<p>We dig upwards.</p>\n"),
                 Arguments.of(
                         "a heading, a paragraph, and a list are written",
                         "## Why\n\nOne line\nand **bold** and `a < b`\n\n- first\n  - nested\n",
@@ -214,6 +287,14 @@ class StorageTest {
         assertTrue(
                 refused.getMessage().endsWith("the image no-hat.png is no file"),
                 refused.getMessage());
+    }
+
+    @Test
+    void anImageInACommentIsNoImageOfThePage() {
+        assertEquals(
+                List.of("hat.png"),
+                Storage.namedImages(
+                        List.of("<!-- ![No hat](no-hat.png) -->", "![A hat](hat.png)")));
     }
 
     @ParameterizedTest

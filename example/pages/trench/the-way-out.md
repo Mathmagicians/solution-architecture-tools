@@ -1,3 +1,6 @@
+---
+confluence-columns: code-right
+---
 # Trench | The Way Out
 
 > Three steps out of the trench, the first one this sprint.

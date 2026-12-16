@@ -37,7 +37,6 @@ public final class Confluence {
 
     private static final String STATUS = "status";
     private static final String PUSH = "push";
-    private static final String FORCE = "--force";
     private static final String PULL = "pull";
     private static final String DIFF = "diff";
     private static final List<String> SYNC = List.of(STATUS, DIFF, PULL, PUSH);
@@ -50,7 +49,7 @@ public final class Confluence {
                     + "pull brings an edit into its file, and push --force writes over it";
     private static final String DRAWIO_MACRO = "confluence.drawio-macro";
 
-    public static final String HOST = "host";
+    public static final String HOST = "atlassian-host";
 
     private static final String ROOT_PAGE = "confluence.root-page";
     private static final String ANSWERS = "Confluence answers at %s: the pages hang under %s";
@@ -62,10 +61,6 @@ public final class Confluence {
 
     private static final String TOKEN = "CONFLUENCE_API_TOKEN";
     private static final String CLOUD_ID = "CONFLUENCE_CLOUD_ID";
-    private static final String NO_ACCOUNT =
-            "no account: %s and %s are named in .archie, beside archie.yaml or in your home"
-                    + " folder, or in the environment; example/.archie.sample of the tool lists"
-                    + " them, with the scopes the token needs";
 
     public static final String PAGES = "confluence.pages";
     public static final String PEOPLE = "confluence.people";
@@ -73,29 +68,19 @@ public final class Confluence {
     public static final String MIRRORED_FILES = "confluence.mirrored-files";
     public static final String SIZES = "confluence.sizes";
 
-    /// the people of the pages, where no setting names another file
-    private static final String PEOPLE_OF_THE_PAGES = "people.tsv";
-
     private Confluence() {}
 
-    /// Runs the command the arguments name, in the folder of `archie.yaml`.
-    public static void run(Path folder, Account account, PrintStream out, String... args) {
+    /// Runs the command the arguments name, in the folder of `archie.yaml`. The arguments are the
+    /// words of the line, its flags read: a push is forced where the line said `--force`.
+    public static void run(
+            Path folder, Account account, PrintStream out, boolean force, String... args) {
         if (args.length >= 1 && SYNC.contains(args[0])) {
             Settings.of(folder, account).needs(COMMAND);
-            boolean force = false;
-            Path only = null;
-            boolean files = false;
-            for (String arg : List.of(args).subList(1, args.length)) {
-                if (!files && arg.equals("--")) {
-                    files = true;
-                } else if (!files && arg.equals(FORCE) && args[0].equals(PUSH)) {
-                    force = true;
-                } else if (only == null && (files || !arg.startsWith("-"))) {
-                    only = folder.resolve(arg);
-                } else {
-                    throw Refused.usage(SYNC_USAGE);
-                }
+            // one file, and only a push is forced
+            if (args.length > 2 || force && !args[0].equals(PUSH)) {
+                throw Refused.usage(SYNC_USAGE);
             }
+            Path only = args.length == 2 ? folder.resolve(args[1]) : null;
             Site site = site(folder, account);
             if (args[0].equals(STATUS)) {
                 plan(folder, site, out, null, false).print(only);
@@ -106,8 +91,7 @@ public final class Confluence {
                 Pull pull =
                         new Pull(
                                 site,
-                                settings.pathOr(
-                                        PEOPLE, settings.path(PAGES).resolve(PEOPLE_OF_THE_PAGES)),
+                                people(folder),
                                 settings.value(HOST),
                                 Storage.sizes(settings.byName(SIZES)));
                 Plan plan = plan(folder, site, out, null, false);
@@ -169,25 +153,14 @@ public final class Confluence {
                 force);
     }
 
-    /// The site of the settings, asked with the account of `.archie` or of the environment.
     private static Site site(Path folder, Account account) {
-        String user = account.valueOr(USER, null);
-        String token = account.valueOr(TOKEN, null);
-        if (user == null || token == null) {
-            throw new Refused(NO_ACCOUNT, USER, TOKEN);
-        }
-        return Site.of(
-                COMMAND,
-                Settings.of(folder).value(HOST),
-                user,
-                token,
-                account.valueOr(CLOUD_ID, null));
+        return Atlassian.site(COMMAND, folder, account, List.of(USER), TOKEN, CLOUD_ID);
     }
 
     /// The file of the people, of the setting or beside the pages.
     static Path people(Path folder) {
         Settings settings = Settings.of(folder);
-        return settings.pathOr(PEOPLE, settings.path(PAGES).resolve(PEOPLE_OF_THE_PAGES));
+        return settings.pathOr(PEOPLE, settings.path(PAGES).resolve(People.FILE));
     }
 
     private static Storage storage(Path folder) {
@@ -195,7 +168,7 @@ public final class Confluence {
         Path pages = settings.path(PAGES);
         return new Storage(
                 pages,
-                settings.pathOr(PEOPLE, pages.resolve(PEOPLE_OF_THE_PAGES)),
+                people(folder),
                 settings.valueOr(JIRA_SERVER, ""),
                 settings.pathOr(MIRRORED_FILES, null),
                 Storage.sizes(settings.byName(SIZES)));

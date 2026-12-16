@@ -9,8 +9,37 @@
 # machine alone, and wins over this file: archie init <section> --off --local writes it for this repository,
 # and --global, into ~/.archie, for every repository.
 
-# The address of your Atlassian site, as the browser shows it: https://<your-site>.atlassian.net
-host:
+# The architecture decision records, for archie adr. It needs nothing outside the tool, and is always on
+adr:
+  # The folder of the architecture decision records, from this file: archie adr add writes a record there.
+  # Leave it out for docs/adr. Under the folder of the pages, the records are mirrored to Confluence with them
+  # records: docs/adr
+  # More than one set of records, in place of the one folder: a name and a folder each, as
+  #   records:
+  #     burrow: docs/adr
+  #     guild: docs/guild/adr
+  # A command works on the first set, and on another with --records <name>. A set has numbers of its own.
+  # A set that says its status in words of its own names its folder and those words, and a word it leaves
+  # out is the one below:
+  #     guild:
+  #       folder: docs/guild/adr
+  #       decided: Accepted
+  # Your own template for a record, a file from this file; <number>, <title>, <date>, and <author> in it are
+  # filled in. Leave it out for adr-template.md.sample of the folder, which archie init adr writes, or else
+  # the tool's
+  # template:
+  # Your own prompt for the summary of archie adr update --ai-summary, a file from this file. Leave it out for
+  # the skill .claude/skills/archie-adr-summary/SKILL.md, which archie init adr writes, or else the tool's
+  # ai-prompt:
+  # The statuses of a record on its way: written, in a pull request (archie adr review), merged
+  # (archie adr decide). Leave them out for these words
+  # draft: Draft
+  # in-review: In review
+  # decided: Decided
+
+# The address of your Atlassian site, as the browser shows it: https://<your-site>.atlassian.net. The pages
+# and the issues are of this site
+atlassian-host:
 
 # The pages, for archie confluence. It needs your site, and an account with an API token for
 # Confluence in .archie
@@ -25,12 +54,12 @@ confluence:
   people:
   # The status a page gets when its file names none
   default-status: Draft
-  # The id Confluence has for the Jira of your site: the parameter serverId of a Jira macro, in the storage
-  # format of a page that shows an issue
-  jira-server:
-  # The key Confluence has for the macro of draw.io on your site: the attribute extension-key, in the storage
-  # format of a page that shows a drawing of draw.io
-  drawio-macro:
+  # For a page with a fence jira, and no other: the id Confluence has for the Jira of your site, the parameter
+  # serverId of a Jira macro, in the storage format of a page that shows an issue
+  # jira-server:
+  # For a page with a fence mermaid <name>.drawio, and no other: the key Confluence has for the macro of draw.io
+  # on your site, the attribute extension-key, in the storage format of a page that shows a drawing of draw.io
+  # drawio-macro:
   # Where a file a code fence names is found when it is not beside the page: a folder of folders, from this file.
   # Leave it out when your pages mirror no file
   # mirrored-files:
@@ -40,28 +69,15 @@ confluence:
   # sizes:
   #   sm: 48
 
-# The architecture decision records, for archie adr. It needs nothing outside the tool, and is always on
-adr:
-  # The folder of the architecture decision records, from this file: archie adr add writes a record there.
-  # Leave it out for docs/adr. Under the folder of the pages, the records are mirrored to Confluence with them
-  # records: docs/adr
-  # More than one set of records, in place of the one folder: a name and a folder each, as
-  #   records:
-  #     burrow: docs/adr
-  #     guild: docs/guild/adr
-  # A command works on the first set, and on another with --records <name>. A set has numbers of its own
-  # Your own template for a record, a file from this file; <number>, <title>, <date>, and <author> in it are
-  # filled in. Leave it out for adr-template.md.sample of the folder, which archie init adr writes, or else
-  # the tool's
-  # template:
-  # Your own prompt for the summary of archie adr update --ai-summary, a file from this file. Leave it out for
-  # the skill .claude/skills/archie-adr-summary/SKILL.md, which archie init adr writes, or else the tool's
-  # ai-prompt:
-  # The statuses of a record on its way: written, in a pull request (archie adr review), merged
-  # (archie adr decide). Leave them out for these words
-  # draft: Draft
-  # in-review: In review
-  # decided: Decided
+# The issues, for archie jira. It needs your site, and an account with an API token for Jira in
+# .archie
+jira:
+  # Whether the issues are pushed, read, and changed, true or false. Off, an issue is still rendered
+  enabled: false
+  # The key of the Jira project the issues belong to: the letters before the number of an issue
+  project:
+  # The folder of the issues, from this file: a .md file is an issue, a folder an issue with children
+  issues:
 
 # The talks, for archie slidev, which plays a deck with Slidev. It needs Docker on this machine
 slidev:
@@ -92,16 +108,6 @@ diagrams:
   # tag and the digest of that tag, <tag>@sha256:<digest>: the tag says the version, and Docker pulls the digest
   # image: yuzutech/kroki:0.38.0@sha256:9aba2e09c41bffffe211550d361f94f8e040ed0bfdb39e23658a079ded563fc8
   # mermaid-image: yuzutech/kroki-mermaid:0.38.0@sha256:138a25b34406ff50f26499027c0215fec722ff0c65e59aa8d9c820bfe38b2b76
-
-# The issues, for archie jira. It needs your site, and an account with an API token for Jira in
-# .archie
-jira:
-  # Whether the issues are pushed, read, and changed, true or false. Off, an issue is still rendered
-  enabled: false
-  # The key of the Jira project the issues belong to: the letters before the number of an issue
-  project:
-  # The folder of the issues, from this file: a .md file is an issue, a folder an issue with children
-  issues:
 
 # The briefs, for archie brief, which asks for an architecture brief of what you name. It needs claude, the
 # command line of Claude Code, on this machine and logged in: archie passes it no token. archie init brief

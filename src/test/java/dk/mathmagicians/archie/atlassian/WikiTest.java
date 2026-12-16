@@ -1,5 +1,8 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.NuggetFixtures.nugget;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
@@ -27,8 +30,14 @@ class WikiTest {
         return Stream.of(
                 Arguments.of(
                         "the header and the summary are no part of the description",
-                        "---\ntype: Story\n---\n" + SUMMARY + "Archie polishes\nthe hat.\n",
+                        file(header(Issues.TYPE, "Story"))
+                                + SUMMARY
+                                + "Archie polishes\nthe hat.\n",
                         "Archie polishes the hat.\n\n"),
+                Arguments.of(
+                        "the markers of a nugget are no text of the description",
+                        SUMMARY + file(nugget("the-polish", "Archie polishes.")),
+                        "Archie polishes.\n\n"),
                 Arguments.of(
                         "a heading, a list, and marks are wiki markup",
                         SUMMARY

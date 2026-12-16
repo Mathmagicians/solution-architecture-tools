@@ -166,18 +166,20 @@ gh-pages-publish: gh-pages-build   ## publish build/site as the content of the b
 	@echo "GitHub Pages serves it within a minute, at:"
 	@$(MAKE) --no-print-directory gh-pages-check
 
-##@ The decision records in a pull request, with the tool of this checkout; ADR_RECORDS is their folder
+##@ The decision records in a pull request, with the tool of this checkout; ADR_RECORDS is their folder, ADR_DRAFT their word for a draft
 # the folder of the records: the one the setting adr.records of archie.yaml names, or the tool brings
 ADR_RECORDS ?= docs/adr
+# the word a record says as a draft: the one the setting adr.draft of archie.yaml names, or the tool brings
+ADR_DRAFT ?= Draft
 # the branch a pull request goes to, and the numbers of the records the pull request changes
 BASE_REF ?= main
 CHANGED_RECORDS = $(shell git diff --name-only origin/$(BASE_REF)...HEAD -- $(ADR_RECORDS) | sed -nE 's|.*/adr0*([0-9]+)-[^/]*\.md$$|\1|p')
 
-adr-check:   ## red when a record the pull request changes says Draft: its author runs archie adr review, and commits
+adr-check:   ## red when a record the pull request changes says Draft, the word of ADR_DRAFT: its author runs archie adr review, and commits
 	@$(GRADLE) -q installDist
-	@draft=$$($(TOOL) adr list | awk -F'\t' -v changed=" $(CHANGED_RECORDS) " '$$2 == "Draft" && index(changed, " " ($$1 + 0) " ") { print $$1 }'); \
-	  [ -z "$$draft" ] || { for n in $$draft; do echo "the record $$n says Draft: archie adr review $$n, and commit"; done; exit 1; }
-	@echo "the records of the pull request: $(or $(strip $(CHANGED_RECORDS)),none), none says Draft"
+	@draft=$$($(TOOL) adr list | awk -F'\t' -v changed=" $(CHANGED_RECORDS) " -v draft="$(ADR_DRAFT)" '$$2 == draft && index(changed, " " ($$1 + 0) " ") { print $$1 }'); \
+	  [ -z "$$draft" ] || { for n in $$draft; do echo "the record $$n says $(ADR_DRAFT): archie adr review $$n, and commit"; done; exit 1; }
+	@echo "the records of the pull request: $(or $(strip $(CHANGED_RECORDS)),none), none says $(ADR_DRAFT)"
 
 adr-decide:   ## the records the pull request changes become Decided, approved by APPROVER, as @<user>; nothing is committed
 	@$(if $(APPROVER),,$(error APPROVER=@<user>: who approved the pull request))

@@ -22,7 +22,8 @@ class InitTest {
 
     private static final String SETTINGS = "archie.yaml";
     private static final String STYLE = "docs/diagrams/diagrams.css";
-    private static final String SETTINGS_THAT_ARE_THERE = "host: https://example.atlassian.net\n";
+    private static final String SETTINGS_THAT_ARE_THERE =
+            "atlassian-host: https://example.atlassian.net\n";
     private static final String APPROVER = "ADR_APPROVER";
 
     private final Printed out = new Printed();
@@ -58,13 +59,13 @@ class InitTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "host:",
+                "atlassian-host:",
                 "root-page:",
                 "pages:",
                 "people:",
                 "default-status:",
-                "jira-server:",
-                "drawio-macro:",
+                "# jira-server:",
+                "# drawio-macro:",
                 "project:",
                 "issues:"
             })
@@ -382,7 +383,8 @@ class InitTest {
         init(asked("confluence"));
 
         assertTrue(
-                printed(err).contains("confluence is on, and the setting host has no value"),
+                printed(err)
+                        .contains("confluence is on, and the setting atlassian-host has no value"),
                 printed(err));
     }
 
@@ -471,7 +473,7 @@ class InitTest {
                                 "jira is on in archie.yaml, and this machine turns it off:"
                                         + " JIRA_ENABLED=false in ~/.archie"),
                 printed(err));
-        assertFalse(printed(err).contains("the setting host has no value"), printed(err));
+        assertFalse(printed(err).contains("the setting atlassian-host has no value"), printed(err));
     }
 
     /// The tool on the machine of the invented person, so the flags are read as a terminal gives

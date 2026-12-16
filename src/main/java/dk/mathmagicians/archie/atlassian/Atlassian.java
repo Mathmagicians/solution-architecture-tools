@@ -1,9 +1,12 @@
 package dk.mathmagicians.archie.atlassian;
 
+import dk.mathmagicians.archie.Account;
 import dk.mathmagicians.archie.Refused;
+import dk.mathmagicians.archie.Settings;
 import java.io.PrintStream;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -14,8 +17,39 @@ final class Atlassian {
     private static final String RENDER = "render";
     private static final String USAGE = "archie %s " + RENDER + " [--] <file>...";
     private static final String SUBCOMMAND = "archie %s %s";
+    static final String NO_ACCOUNT =
+            "no account: %s and %s are named in .archie, beside archie.yaml or in your home"
+                    + " folder, or in the environment; example/.archie.sample of the tool lists"
+                    + " them, with the scopes the token needs";
 
     private Atlassian() {}
+
+    /// The site of the settings for a command, asked with the account of `.archie` or of the
+    /// environment: the first of the users that is named, its token, and the cloud id.
+    static Site site(
+            String command,
+            Path folder,
+            Account account,
+            List<String> users,
+            String token,
+            String cloudId) {
+        String user =
+                users.stream()
+                        .map(name -> account.valueOr(name, null))
+                        .filter(Objects::nonNull)
+                        .findFirst()
+                        .orElse(null);
+        String secret = account.valueOr(token, null);
+        if (user == null || secret == null) {
+            throw new Refused(NO_ACCOUNT, users.get(0), token);
+        }
+        return Site.of(
+                command,
+                Settings.of(folder).value(Confluence.HOST),
+                user,
+                secret,
+                account.valueOr(cloudId, null));
+    }
 
     static String usage(String command) {
         return USAGE.formatted(command);

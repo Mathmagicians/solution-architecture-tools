@@ -16,18 +16,27 @@ import java.util.stream.Stream;
 /// file opens with a header between two lines `---`, which names the page of Confluence it is.
 final class Pages {
 
-    private static final String MD = ".md";
-    private static final String HEADER = "---";
-    private static final String TITLE = "# ";
+    /// what a file of a page and of an issue is written with: its name, the line that opens and
+    /// closes its header, and the mark of its title
+    static final String MD = ".md";
+
+    static final String HEADER = "---";
+    static final String TITLE = "# ";
+    private static final String SAYS = "%s: %s";
+
+    /// in place of the id of a page, and of the key of an issue, that a push creates
+    static final String NEW = "new:";
 
     /// the keys of the header of a file
     static final String ID = "confluence-id";
 
     static final String WIDTH = "confluence-width";
-    private static final String SYNC = "confluence-sync";
+    static final String COLUMNS = "confluence-columns";
+    static final String SYNC = "confluence-sync";
 
-    /// what `confluence-sync` says of a page a tree of its own hangs on: the page stays as it is
-    private static final String CHILDREN = "children";
+    /// what `confluence-sync` says of a page a tree of its own hangs on, and `jira-sync` of an
+    /// issue: it stays as it is
+    static final String CHILDREN = "children";
 
     private static final String ONE_ROOT = "%s holds one root page, a single .md file";
     private static final String NO_PAGE = "%s has no page: %s is missing";
@@ -92,16 +101,17 @@ final class Pages {
         }
     }
 
-    private static Path pageOf(Path folder) {
+    /// The file of a folder that is a page, or an issue: `<folder>/<folder>.md`.
+    static Path pageOf(Path folder) {
         return folder.resolve(folder.getFileName() + MD);
     }
 
-    private static boolean isPage(Path file) {
+    static boolean isPage(Path file) {
         return file.getFileName().toString().endsWith(MD) && Files.isRegularFile(file);
     }
 
     /// What a folder holds, by name, without what a name hides with a dot.
-    private static List<Path> files(Path folder) {
+    static List<Path> files(Path folder) {
         try (Stream<Path> files = Files.list(folder)) {
             return files.filter(file -> !file.getFileName().toString().startsWith("."))
                     .sorted(
@@ -146,5 +156,32 @@ final class Pages {
             }
         }
         return "";
+    }
+
+    /// The header of the file says the value of the key, in its first line: the id of its page, the
+    /// key of its issue. So a file keeps what it is when its title, its name, or its folder
+    /// changes.
+    static void name(Path file, String key, String value) {
+        List<String> lines = Text.lines(file);
+        List<String> named = new ArrayList<>();
+        named.add(HEADER);
+        named.add(SAYS.formatted(key, value));
+        if (lines.isEmpty() || !lines.get(0).equals(HEADER)) {
+            named.add(HEADER);
+            named.addAll(lines);
+        } else {
+            int end = body(lines);
+            for (int at = 1; at < lines.size(); at++) {
+                if (at < end && lines.get(at).startsWith(key + ":")) {
+                    continue;
+                }
+                named.add(lines.get(at));
+            }
+        }
+        try {
+            Files.writeString(file, String.join("\n", named) + "\n");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }

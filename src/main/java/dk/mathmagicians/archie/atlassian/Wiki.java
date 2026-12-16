@@ -29,7 +29,7 @@ final class Wiki {
 
     /// The description of the issue of the file.
     static String render(Path file) {
-        return new Wiki().render(Text.lines(file));
+        return new Wiki().render(Markdown.shown(Text.lines(file)));
     }
 
     private String render(List<String> lines) {
@@ -39,10 +39,10 @@ final class Wiki {
         int number = 0;
         for (String line : lines) {
             number++;
-            if (number == 1 && line.equals("---")) {
+            if (number == 1 && line.equals(Pages.HEADER)) {
                 header = true;
             } else if (header) {
-                header = !line.equals("---");
+                header = !line.equals(Pages.HEADER);
             } else if (inCode && line.startsWith(FENCE)) {
                 print(CODE);
                 print("");
@@ -54,7 +54,7 @@ final class Wiki {
                 String language = Markdown.language(line.substring(FENCE.length()));
                 print(HIGHLIGHTED.matcher(language).matches() ? CODE_IN.formatted(language) : CODE);
                 inCode = true;
-            } else if (line.startsWith("# ") && !titled) {
+            } else if (line.startsWith(Pages.TITLE) && !titled) {
                 titled = true;
             } else if (HEADING.matcher(line).matches()) {
                 closeAll();

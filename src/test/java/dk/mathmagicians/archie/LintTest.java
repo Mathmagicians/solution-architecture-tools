@@ -45,7 +45,7 @@ class LintTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "host: https://trench.example\n",
+                "atlassian-host: https://trench.example\n",
                 "confluence:\n  enabled: true\n  root-page: 1\n  default-status: Draft\n"
                         + "  jira-server: a\n  drawio-macro: b\n  mirrored-files: .\n",
                 "adr:\n  records: docs/adr\n  draft: Sketch\n  in-review: Asked\n  decided: Done\n",
@@ -102,7 +102,9 @@ class LintTest {
 
     @Test
     void aSettingTheToolDoesNotKnowIsAFindingWithItsLine() throws IOException {
-        assertEquals(REFUSED, lint("host: https://trench.example\nconfluence:\n  pagez: pages\n"));
+        assertEquals(
+                REFUSED,
+                lint("atlassian-host: https://trench.example\nconfluence:\n  pagez: pages\n"));
 
         assertEquals("archie.yaml:3: confluence.pagez: is no setting of archie\n", err.portable());
     }

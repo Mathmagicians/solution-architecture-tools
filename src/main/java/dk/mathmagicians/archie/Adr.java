@@ -97,6 +97,11 @@ final class Adr {
                                                   records:
                                                     burrow: docs/adr
                                                     guild: docs/guild/adr
+                                                A set with words of its own for its statuses
+                                                names its folder and the words:
+                                                    guild:
+                                                      folder: docs/guild/adr
+                                                      decided: Accepted
               docs/adr/adr-template.md.sample   Your template, one per set, in its folder.
                                                 archie init adr writes it where it is missing;
                                                 adr.template names one file for every set.
@@ -269,51 +274,60 @@ final class Adr {
         List<String> rest = words.subList(Math.min(1, words.size()), words.size());
         String named = asked.records();
         if (subcommand.equals("review")) {
-            Settings settings = Settings.ofOrDefaults(folder);
+            Records set = set(folder, named);
             move(
-                    records(settings, named),
+                    set.folder(),
                     out,
                     err,
                     today,
                     rest,
-                    List.of(settings.value(DRAFT)),
-                    settings.value(IN_REVIEW),
+                    List.of(set.draft()),
+                    set.inReview(),
                     IN_REVIEW_ALREADY,
                     List.of());
         } else if (subcommand.equals("decide") && !asked.fixed().isEmpty()) {
             if (rest.isEmpty() || !approvers.isEmpty()) {
                 throw Refused.usage(USAGE);
             }
-            Settings settings = Settings.ofOrDefaults(folder);
-            Path records = records(settings, named);
+            Records set = set(folder, named);
             String stamp = stamp(today, author(account, githubUser));
             for (String number : rest) {
-                Path record = numbered(records, number);
-                fix(record, settings.value(DECIDED), stamp, asked.fixed(), out, err);
+                Path record = numbered(set.folder(), number);
+                fix(record, set.decided(), stamp, asked.fixed(), out, err);
             }
         } else if (subcommand.equals("decide")) {
-            Settings settings = Settings.ofOrDefaults(folder);
+            Records set = set(folder, named);
             move(
-                    records(settings, named),
+                    set.folder(),
                     out,
                     err,
                     today,
                     rest,
-                    List.of(settings.value(DRAFT), settings.value(IN_REVIEW)),
-                    settings.value(DECIDED),
+                    List.of(set.draft(), set.inReview()),
+                    set.decided(),
                     DECIDED_ALREADY,
                     approvers.isEmpty() ? List.of(approver(account, githubUser)) : approvers);
         } else if (subcommand.equals("list") && rest.isEmpty()) {
-            list(records(folder, named), out);
+            list(set(folder, named).folder(), out);
         } else if (subcommand.equals("add") && !rest.isEmpty()) {
             String author = author(account, githubUser);
             out.println(add(folder, named, today, author, String.join(" ", rest)));
         } else if (subcommand.equals("update")
                 && !rest.isEmpty()
                 && (rest.size() == 1 || !asked.aiSummary())) {
-            Path record = numbered(records(folder, named), rest.get(0));
+            Records set = set(folder, named);
+            Path record = numbered(set.folder(), rest.get(0));
             String summary = String.join(" ", rest.subList(1, rest.size()));
-            update(folder, today, account, githubUser, machine, record, summary, asked.aiSummary());
+            update(
+                    folder,
+                    today,
+                    account,
+                    githubUser,
+                    machine,
+                    set,
+                    record,
+                    summary,
+                    asked.aiSummary());
             out.println(record);
         } else if (subcommand.equals("diff")) {
             int numbersFrom = Math.max(1, asked.filesFrom());
@@ -322,7 +336,7 @@ final class Adr {
                 throw Refused.usage(USAGE);
             }
             List<String> numbers = words.subList(numbersFrom, words.size());
-            diff(folder, records(folder, named), out, machine, commits, numbers);
+            diff(folder, set(folder, named), out, machine, commits, numbers);
         } else {
             throw Refused.usage(USAGE);
         }
@@ -364,20 +378,20 @@ final class Adr {
             Account account,
             Supplier<String> githubUser,
             Slidev.Docker machine,
+            Records set,
             Path record,
             String words,
             boolean aiSummary) {
-        Settings settings = Settings.ofOrDefaults(folder, account);
         String author = approver(account, githubUser);
         String stamp = today + ", " + author;
-        if (!settings.value(DECIDED).equals(valueOf(lines(record), STATUS))) {
+        if (!set.decided().equals(valueOf(lines(record), STATUS))) {
             write(record, with(lines(record), UPDATED, stamp, CREATED, DATE, STATUS));
             return;
         }
         int number = number(record);
-        String commit = decidedAt(folder, machine, record, settings.value(DECIDED));
+        String commit = decidedAt(folder, machine, record, set.decided());
         if (commit == null) {
-            throw new Refused(NO_DECISION, number, settings.value(DECIDED));
+            throw new Refused(NO_DECISION, number, set.decided());
         }
         String diff = git(machine, "diff", commit, "--", path(folder, record));
         if (diff.isBlank()) {
@@ -389,7 +403,7 @@ final class Adr {
                         : words;
         summary = summary.strip().replaceAll("\\.$", "");
         List<String> lines = lines(record);
-        lines = with(lines, STATUS, settings.value(IN_REVIEW));
+        lines = with(lines, STATUS, set.inReview());
         lines = with(lines, APPROVED_BY, PENDING);
         lines = with(lines, UPDATED, stamp, CREATED, DATE, STATUS);
         String entry =
@@ -408,12 +422,13 @@ final class Adr {
     /// record that has one.
     private static void diff(
             Path folder,
-            Path records,
+            Records set,
             PrintStream out,
             Slidev.Docker machine,
             List<String> commits,
             List<String> numbers) {
-        String decided = Settings.ofOrDefaults(folder).value(DECIDED);
+        String decided = set.decided();
+        Path records = set.folder();
         List<Path> files =
                 numbers.isEmpty()
                         ? files(records)
@@ -599,26 +614,42 @@ final class Adr {
         return List.of();
     }
 
-    private static Path records(Path folder, String named) {
-        return records(Settings.ofOrDefaults(folder), named);
+    /// A set of records: its folder, and the words its records say their status in.
+    private record Records(Path folder, String draft, String inReview, String decided) {}
+
+    private static Records set(Path folder, String named) {
+        return set(Settings.ofOrDefaults(folder), named);
     }
 
-    /// The folder of the records a command works on: the one the settings hold under that name, or
-    /// the first where no name is given. One folder, as `adr.records: docs/adr` names it, has no
-    /// name.
-    private static Path records(Settings settings, String named) {
+    /// The set of records a command works on: the one the settings hold under that name, or the
+    /// first where no name is given. One folder, as `adr.records: docs/adr` names it, has no name.
+    private static Records set(Settings settings, String named) {
         Map<String, Path> sets = settings.named(RECORDS);
         if (sets.isEmpty() && named == null) {
-            return settings.path(RECORDS);
+            return new Records(
+                    settings.path(RECORDS),
+                    settings.value(DRAFT),
+                    settings.value(IN_REVIEW),
+                    settings.value(DECIDED));
         }
         if (sets.isEmpty()) {
             throw new Refused(NOT_NAMED, settings.value(RECORDS), RECORDS, Init.SETTINGS);
         }
-        Path records = named == null ? sets.values().iterator().next() : sets.get(named);
-        if (records == null) {
+        String name = named == null ? sets.keySet().iterator().next() : named;
+        if (!sets.containsKey(name)) {
             throw new Refused(NO_RECORDS_NAMED, named, String.join(", ", sets.keySet()));
         }
-        return records;
+        return new Records(
+                sets.get(name),
+                word(settings, name, DRAFT),
+                word(settings, name, IN_REVIEW),
+                word(settings, name, DECIDED));
+    }
+
+    /// The word of a status: the one the entry of the set says, else the repository's.
+    private static String word(Settings settings, String set, String status) {
+        String own = RECORDS + "." + set + status.substring(status.lastIndexOf('.'));
+        return settings.valueOr(own, settings.value(status));
     }
 
     /// Moves the records from one of the statuses to another, the numbered ones or else every
@@ -711,7 +742,8 @@ final class Adr {
     private static Path add(
             Path folder, String named, LocalDate today, String author, String title) {
         Settings settings = Settings.ofOrDefaults(folder);
-        Path records = records(settings, named);
+        Records set = set(settings, named);
+        Path records = set.folder();
         List<Path> files = files(records);
         int last = files.isEmpty() ? 0 : number(files.get(files.size() - 1));
         String number = NUMBER.formatted(last + 1);
@@ -720,21 +752,21 @@ final class Adr {
                         .replaceAll("[^a-z0-9]+", "-")
                         .replaceAll("^-|-$", "");
         Path file = records.resolve(NAMED.formatted(last + 1, name));
+        String filled =
+                templateOf(settings, records)
+                        .replace("<number>", number)
+                        .replace("<title>", title)
+                        .replace("<date>", today.toString())
+                        .replace(
+                                author == null ? ", <author>" : "<author>",
+                                author == null ? "" : author);
         try {
             Files.createDirectories(records);
-            Files.writeString(
-                    file,
-                    templateOf(settings, records)
-                            .replace("<number>", number)
-                            .replace("<title>", title)
-                            .replace("<date>", today.toString())
-                            .replace(
-                                    author == null ? ", <author>" : "<author>",
-                                    author == null ? "" : author),
-                    StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        // a template says the tool's word for a draft, and review moves the word of the set
+        write(file, with(new ArrayList<>(Arrays.asList(filled.split("\\R"))), STATUS, set.draft()));
         return file;
     }
 

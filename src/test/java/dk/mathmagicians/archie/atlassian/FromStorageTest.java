@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -47,6 +48,23 @@ class FromStorageTest {
                         "a width that is no whole number comes without a size",
                         " ac:width=\"50%\"",
                         "![A hat](drawings/hat.png)"));
+    }
+
+    @Test
+    void aPageInALayoutIsPulledTopToBottomWithoutTheDayOfItsFirstCell() {
+        assertEquals(
+                "## The ladder\n\nOne command.\n\n```bash\nmake check\n```",
+                pulled(
+                        "<ac:layout>\n<ac:layout-section ac:type=\"single\"><ac:layout-cell>\n"
+                                + "<p>Updated: 2026-12-14</p>\n<h2>The ladder</h2>\n"
+                                + "</ac:layout-cell></ac:layout-section>\n"
+                                + "<ac:layout-section ac:type=\"two_equal\"><ac:layout-cell>\n"
+                                + "<p>One command.</p>\n</ac:layout-cell><ac:layout-cell>\n"
+                                + "<ac:structured-macro ac:name=\"code\"><ac:parameter"
+                                + " ac:name=\"language\">bash</ac:parameter><ac:plain-text-body>"
+                                + "<![CDATA[make check\n]]></ac:plain-text-body>"
+                                + "</ac:structured-macro>\n</ac:layout-cell></ac:layout-section>\n"
+                                + "</ac:layout>\n"));
     }
 
     @ParameterizedTest(name = "{0}")

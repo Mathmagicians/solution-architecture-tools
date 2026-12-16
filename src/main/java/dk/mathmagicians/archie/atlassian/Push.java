@@ -16,30 +16,34 @@ import tools.jackson.databind.JsonNode;
 /// status, and the properties that say what was written. The plan decides, and calls this.
 final class Push {
 
-    private static final String PAGES = "/wiki/api/v2/pages";
-    private static final String PAGE = PAGES + "/%s";
-    private static final String PROPERTIES = PAGE + "/properties";
-    private static final String PROPERTY = PROPERTIES + "/%s";
-    private static final String ATTACHMENTS = PAGE + "/attachments?limit=250";
-    private static final String ATTACH = "/wiki/rest/api/content/%s/child/attachment";
-    private static final String STATE = "/wiki/rest/api/content/%s/state?status=current";
+    /// the property of a page that has the id
+    static final String PROPERTY = Plan.PROPERTIES + "/%s";
 
-    private static final String CURRENT = "current";
-    private static final String STORAGE = "storage";
+    static final String ATTACHMENTS = Plan.PAGE + "/attachments?limit=250";
+    static final String ATTACH = "/wiki/rest/api/content/%s/child/attachment";
+    static final String STATE = Plan.STATE + "?status=current";
+    static final String NO_DRAWING = "%s: the drawing %s has no file beside the page";
+
+    static final String CURRENT = "current";
+    static final String STORAGE = "storage";
+
+    /// the line of a body that names a drawing: this mark, the file, its checksum, and the width
+    /// and the height of what it draws, with a tab between them
     static final String DRAWING = "@@DRAWIO@@";
-    private static final String NO_DRAWING = "%s: the drawing %s has no file beside the page";
-    private static final String DRAWING_TYPE = "application/vnd.jgraph.mxfile";
-    private static final String HEADER = "---";
-    private static final String ID_LINE = Pages.ID + ": ";
 
-    /// the width a page is shown at, where its header names none
-    private static final String FULL = "full";
+    static final String BETWEEN = "\t";
+    static final String DRAWING_TYPE = "application/vnd.jgraph.mxfile";
 
-    private static final List<String> WIDTH_KEYS =
+    /// the width a page is shown at, where its header names none, and how Confluence names a width
+    static final String FULL = "full";
+
+    static final String WIDTH = "%s-width";
+
+    static final List<String> WIDTH_KEYS =
             List.of("content-appearance-published", "content-appearance-draft");
 
     /// the colours Confluence shows a status in: on its way, in review, agreed, and any other
-    private static final Map<String, String> COLOURS =
+    static final Map<String, String> COLOURS =
             Map.of(
                     "Draft", "#FFC400",
                     "Ready for review", "#2684FF",
@@ -48,7 +52,7 @@ final class Push {
                     "Approved", "#57D9A3",
                     "Decided", "#57D9A3");
 
-    private static final String OTHER_COLOUR = "#8777D9";
+    static final String OTHER_COLOUR = "#8777D9";
 
     private final Site site;
     private final String message;
@@ -81,7 +85,7 @@ final class Push {
         page.put("title", title);
         page.put("parentId", parentId);
         page.put("body", Map.of("representation", STORAGE, "value", without));
-        String id = Site.text(site.send("POST", PAGES, page).path("id"));
+        String id = Site.text(site.send(Site.POST, Plan.PAGES, page).path("id"));
         attach(id, images);
         if (!without.equals(body)) {
             write(id, "", title, drawn(id, file, body), 2);
@@ -113,7 +117,7 @@ final class Push {
         if (!parentId.isEmpty()) {
             page.put("parentId", parentId);
         }
-        site.send("PUT", PAGE.formatted(id), page);
+        site.send(Site.PUT, Plan.PAGE.formatted(id), page);
     }
 
     /// Each image as an attachment of the page, with the checksum of its file as its comment; an
@@ -169,7 +173,7 @@ final class Push {
                 lines.add(line);
                 continue;
             }
-            String[] drawing = line.split("\t");
+            String[] drawing = line.split(BETWEEN);
             String name = drawing[1];
             String sum = drawing[2];
             String revision = "";
@@ -204,7 +208,7 @@ final class Push {
     /// and no file is beside it to draw it from.
     static void drawable(Path file, String body) {
         for (String line : body.lines().toList()) {
-            String[] drawing = line.split("\t");
+            String[] drawing = line.split(BETWEEN);
             if (line.startsWith(DRAWING) && drawing.length < 3) {
                 throw new Refused(NO_DRAWING, file, drawing[1]);
             }
@@ -303,33 +307,13 @@ final class Push {
 
     /// The header of the file names the page, so the page is found when its title changes.
     static void nameThePage(Path file, String id) {
-        List<String> lines = Text.lines(file);
-        List<String> named = new ArrayList<>();
-        if (lines.isEmpty() || !lines.get(0).equals(HEADER)) {
-            named.addAll(List.of(HEADER, ID_LINE + id, HEADER));
-            named.addAll(lines);
-        } else {
-            int end = Pages.body(lines);
-            named.add(HEADER);
-            named.add(ID_LINE + id);
-            for (int at = 1; at < lines.size(); at++) {
-                if (at < end && lines.get(at).startsWith(Pages.ID + ":")) {
-                    continue;
-                }
-                named.add(lines.get(at));
-            }
-        }
-        try {
-            Files.writeString(file, String.join("\n", named) + "\n");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        Pages.name(file, Pages.ID, id);
     }
 
     /// The page gets the status, in its colour.
     void status(String id, String status) {
         site.send(
-                "PUT",
+                Site.PUT,
                 STATE.formatted(id),
                 Map.of("name", status, "color", COLOURS.getOrDefault(status, OTHER_COLOUR)));
     }
@@ -339,19 +323,19 @@ final class Push {
     void remember(String id, Path file, String hash, JsonNode hashed, JsonNode written) {
         String width = Pages.header(file, Pages.WIDTH);
         for (String key : WIDTH_KEYS) {
-            keep(id, key, (width.isEmpty() ? FULL : width) + "-width", property(id, key));
+            keep(id, key, WIDTH.formatted(width.isEmpty() ? FULL : width), property(id, key));
         }
         keep(id, Plan.HASH, hash, hashed);
         keep(
                 id,
                 Plan.WRITTEN,
-                Site.text(site.get(PAGE.formatted(id)).path("version").path("number")),
+                Site.text(site.get(Plan.PAGE.formatted(id)).path("version").path("number")),
                 written);
     }
 
     /// The property of a page as Confluence answers it, a missing node where the page has none.
     JsonNode property(String id, String key) {
-        return site.get(PROPERTIES.formatted(id) + "?key=" + key).path("results").path(0);
+        return site.get(Plan.PROPERTY.formatted(id, key)).path("results").path(0);
     }
 
     /// The page has the property with the value.
@@ -363,7 +347,7 @@ final class Push {
     static void keep(Site site, String id, String key, String value, JsonNode property) {
         String propertyId = Site.text(property.path("id"));
         if (propertyId.isEmpty()) {
-            site.send("POST", PROPERTIES.formatted(id), Map.of("key", key, "value", value));
+            site.send(Site.POST, Plan.PROPERTIES.formatted(id), Map.of("key", key, "value", value));
         } else if (!Site.text(property.path("value")).equals(value)) {
             Map<String, Object> next = new LinkedHashMap<>();
             next.put("key", key);
@@ -371,7 +355,7 @@ final class Push {
             next.put(
                     "version",
                     Map.of("number", property.path("version").path("number").asLong() + 1));
-            site.send("PUT", PROPERTY.formatted(id, propertyId), next);
+            site.send(Site.PUT, PROPERTY.formatted(id, propertyId), next);
         }
     }
 }

@@ -294,6 +294,18 @@ class AdrTest {
         assertEquals("Under review, Pending", stamp(HAT));
     }
 
+    @Test
+    void aNewRecordSaysTheWordTheSettingsHaveForADraftAndReviewMovesIt() throws IOException {
+        Files.writeString(
+                folder.resolve(SETTINGS), SETTINGS_OF_THE_RECORDS + "  draft: Proposed\n");
+
+        run("add", HAT_TITLE);
+        assertEquals("Proposed, Pending", stamp(HAT));
+
+        run("review");
+        assertEquals("In review, Pending", stamp(HAT));
+    }
+
     /// Runs the words with the names of `--fix-approver`.
     private void fix(List<String> names, String... words) {
         run(new Adr.Asked(List.of(words), -1, List.of(), false, null, names));
@@ -809,6 +821,76 @@ class AdrTest {
         Refused refused = assertThrows(Refused.class, () -> run("list"));
 
         assertEquals(SETTINGS + ": adr.records.burrow has no value", refused.getMessage());
+    }
+
+    /// The guild says its status in words of its own; the burrow, the first, in the repository's.
+    private void theGuildHasWordsOfItsOwn() throws IOException {
+        Files.writeString(
+                folder.resolve(SETTINGS),
+                ("adr:\n  records:\n    burrow: %s\n    %s:\n      folder: %s\n"
+                                + "      in-review: PROPOSED\n      decided: ACCEPTED\n")
+                        .formatted(RECORDS, GUILD, RECORDS_OF_THE_GUILD));
+    }
+
+    private String statusOfTheGuilds(String name) throws IOException {
+        return Files.readAllLines(ofTheGuild(name)).stream()
+                .map(STAMP::matcher)
+                .filter(Matcher::matches)
+                .map(row -> row.group(1))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @Test
+    void aSetWithWordsOfItsOwnIsMovedInThoseWords() throws IOException {
+        theGuildHasWordsOfItsOwn();
+        runOn(GUILD, "add", PAGES_TITLE);
+
+        runOn(GUILD, "review", "1");
+        assertEquals("PROPOSED", statusOfTheGuilds(PAGES));
+
+        runOn(GUILD, "decide", "1");
+        assertEquals("ACCEPTED", statusOfTheGuilds(PAGES));
+    }
+
+    @Test
+    void theFirstSetKeepsTheWordsOfTheRepositoryBesideASetWithItsOwn() throws IOException {
+        theGuildHasWordsOfItsOwn();
+        run("add", HAT_TITLE);
+
+        run("review", "1");
+
+        assertEquals("In review, Pending", stamp(HAT));
+    }
+
+    @Test
+    void updateReadsTheDecisionOfASetInTheWordOfThatSet() throws IOException {
+        theGuildHasWordsOfItsOwn();
+        runOn(GUILD, "add", PAGES_TITLE);
+        runOn(GUILD, "decide", "1");
+        // git is asked for the word of the set, and holds no commit with it
+        answers.put(
+                "git log --format=%h -S| Status | ACCEPTED | -- "
+                        + RECORDS_OF_THE_GUILD
+                        + "/"
+                        + PAGES,
+                "");
+
+        Refused refused = assertThrows(Refused.class, () -> runOn(GUILD, "update", "1"));
+
+        assertEquals(
+                "git holds no commit in which the record 1 says ACCEPTED", refused.getMessage());
+    }
+
+    @Test
+    void anEntryOfTheRecordsWithWordsAndNoFolderIsRefusedByItsFolder() throws IOException {
+        Files.writeString(
+                folder.resolve(SETTINGS),
+                "adr:\n  records:\n    guild:\n      decided: ACCEPTED\n");
+
+        Refused refused = assertThrows(Refused.class, () -> run("list"));
+
+        assertEquals(SETTINGS + ": adr.records.guild.folder has no value", refused.getMessage());
     }
 
     @Test

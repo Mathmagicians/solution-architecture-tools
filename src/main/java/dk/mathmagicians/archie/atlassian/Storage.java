@@ -38,6 +38,33 @@ final class Storage {
     private static final String NO_SIZE =
             "%s: the image %s names the size %s, which is none of %s: %s";
     private static final String NO_WIDTH = "%s.%s is %s, and a width is a whole number";
+
+    /// what the header of a page says for two columns, its code in the right one
+    static final String CODE_RIGHT = "code-right";
+
+    static final String NO_COLUMNS = "%s: %s is %s, and the word it takes is %s";
+
+    /// what opens a layout, a section of it, and a cell: the lines a page in columns starts with
+    static final String LAYOUT_OPENS = "<ac:layout";
+
+    static final String LAYOUT = "<ac:layout>\n%s</ac:layout>\n";
+    static final String WIDE =
+            "<ac:layout-section ac:type=\"single\"><ac:layout-cell>\n"
+                    + "%s</ac:layout-cell></ac:layout-section>\n";
+    static final String SIDE_BY_SIDE =
+            "<ac:layout-section ac:type=\"two_equal\"><ac:layout-cell>\n"
+                    + "%s</ac:layout-cell><ac:layout-cell>\n"
+                    + "%s</ac:layout-cell></ac:layout-section>\n";
+
+    /// What a part of a page is, for its place in a layout.
+    private enum Kind {
+        HEADING,
+        CODE,
+        TEXT
+    }
+
+    private record Block(Kind kind, StringBuilder text) {}
+
     private static final Pattern TO_JIRA =
             Pattern.compile("^https://[a-z0-9-]+\\.atlassian\\.net/(browse|secure|jira)/");
     private static final Pattern STATUS = Pattern.compile("\\{status:[^}]+\\}");
@@ -91,9 +118,9 @@ final class Storage {
     private final List<String> named = new ArrayList<>();
 
     /// `pagesFolder` holds the pages, each a `.md` file whose first `# ` line is its title.
-    /// `people` names a person per line, the name, a tab, the account id. `mirroredFiles`, which
-    /// may be null, is where a file a fence names is found when it is not beside the page, a folder
-    /// below it. `sizes` holds the width of an image by the name of its size.
+    /// `people` is the file of the people. `mirroredFiles`, which may be null, is where a file a
+    /// fence names is found when it is not beside the page, a folder below it. `sizes` holds the
+    /// width of an image by the name of its size.
     Storage(
             Path pagesFolder,
             Path people,
@@ -103,12 +130,7 @@ final class Storage {
         this.jiraServer = jiraServer;
         this.mirroredFiles = mirroredFiles;
         this.sizes = sizes;
-        for (String line : Text.linesOrNone(people)) {
-            String[] fields = line.split("\t", -1);
-            if (fields.length == 2) {
-                this.people.put(fields[0], fields[1]);
-            }
-        }
+        this.people.putAll(People.of(people));
         for (String full : titles(pagesFolder)) {
             String name = lastPart(full);
             pages.put(name, full);
@@ -145,13 +167,13 @@ final class Storage {
         List<String> titles = new ArrayList<>();
         try (Stream<Path> files = Files.walk(pagesFolder)) {
             for (Path file :
-                    files.filter(f -> f.toString().endsWith(".md") && Files.isRegularFile(f))
+                    files.filter(f -> f.toString().endsWith(Pages.MD) && Files.isRegularFile(f))
                             .sorted()
                             .toList()) {
                 Text.lines(file).stream()
-                        .filter(line -> line.startsWith("# "))
+                        .filter(line -> line.startsWith(Pages.TITLE))
                         .findFirst()
-                        .ifPresent(line -> titles.add(line.substring(2)));
+                        .ifPresent(line -> titles.add(line.substring(Pages.TITLE.length())));
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -164,7 +186,13 @@ final class Storage {
     String render(Path file) {
         List<String> lines = Text.lines(file);
         checkImages(file, lines);
-        return new Page(file).render(lines);
+        String columns = Pages.header(file, Pages.COLUMNS);
+        if (!columns.isEmpty() && !columns.equals(CODE_RIGHT)) {
+            throw new Refused(NO_COLUMNS, file, Pages.COLUMNS, columns, CODE_RIGHT);
+        }
+        Page page = new Page(file);
+        page.render(Markdown.shown(lines));
+        return columns.isEmpty() ? page.topToBottom() : page.inColumns();
     }
 
     /// What a push writes of a page: the storage format of its file, with each element the page
@@ -177,7 +205,7 @@ final class Storage {
     static List<String> namedImages(List<String> lines) {
         List<String> paths = new ArrayList<>();
         boolean inCode = false;
-        for (String line : lines) {
+        for (String line : Markdown.shown(lines)) {
             if (line.startsWith(FENCE)) {
                 inCode = !inCode;
                 continue;
@@ -215,7 +243,12 @@ final class Storage {
 
         private final Path file;
         private final Path folder;
-        private final StringBuilder out = new StringBuilder();
+
+        /// The page in the order it is written: a heading and a code block each a block of its own,
+        /// and what stands between them one block of text. `out` is the block being written.
+        private final List<Block> blocks = new ArrayList<>();
+
+        private StringBuilder out;
         private String own = "";
         private String ownFull = "";
         private boolean noLink;
@@ -229,9 +262,61 @@ final class Storage {
         Page(Path file) {
             this.file = file;
             this.folder = file.toAbsolutePath().getParent();
+            begin(Kind.TEXT);
         }
 
-        String render(List<String> lines) {
+        private void begin(Kind kind) {
+            out = new StringBuilder();
+            blocks.add(new Block(kind, out));
+        }
+
+        /// The page as it is written, one block under the other.
+        String topToBottom() {
+            StringBuilder page = new StringBuilder();
+            blocks.forEach(block -> page.append(block.text()));
+            return page.toString();
+        }
+
+        /// The page in a layout: what stands before a code block is the left of two columns, and
+        /// the code blocks that follow it the right; what no code block follows is as wide as the
+        /// page. A page without such a pair has no layout.
+        String inColumns() {
+            List<Block> written = blocks.stream().filter(block -> !block.text().isEmpty()).toList();
+            StringBuilder sections = new StringBuilder();
+            StringBuilder wide = new StringBuilder();
+            boolean sideBySide = false;
+            int at = 0;
+            while (at < written.size()) {
+                Block block = written.get(at++);
+                boolean explains =
+                        block.kind() == Kind.TEXT
+                                && at < written.size()
+                                && written.get(at).kind() == Kind.CODE;
+                if (!explains) {
+                    wide.append(block.text());
+                    continue;
+                }
+                StringBuilder code = new StringBuilder();
+                while (at < written.size() && written.get(at).kind() == Kind.CODE) {
+                    code.append(written.get(at++).text());
+                }
+                if (!wide.isEmpty()) {
+                    sections.append(WIDE.formatted(wide));
+                    wide.setLength(0);
+                }
+                sections.append(SIDE_BY_SIDE.formatted(block.text(), code));
+                sideBySide = true;
+            }
+            if (!sideBySide) {
+                return topToBottom();
+            }
+            if (!wide.isEmpty()) {
+                sections.append(WIDE.formatted(wide));
+            }
+            return LAYOUT.formatted(sections);
+        }
+
+        void render(List<String> lines) {
             boolean header = false;
             boolean titled = false;
             boolean inCode = false;
@@ -255,10 +340,10 @@ final class Storage {
                         continue;
                     }
                 }
-                if (number == 1 && line.equals("---")) {
+                if (number == 1 && line.equals(Pages.HEADER)) {
                     header = true;
                 } else if (header) {
-                    header = !line.equals("---");
+                    header = !line.equals(Pages.HEADER);
                 } else if (inJira && line.startsWith(FENCE)) {
                     inJira = false;
                 } else if (inJira) {
@@ -277,7 +362,7 @@ final class Storage {
                     if (beside(name)) {
                         drawing(name);
                     } else {
-                        print("@@DRAWIO@@\t" + name);
+                        print(String.join(Push.BETWEEN, Push.DRAWING, name));
                     }
                     inDrawing = true;
                 } else if (!inCode && line.equals("```jira")) {
@@ -285,6 +370,7 @@ final class Storage {
                     inJira = true;
                 } else if (inCode && line.startsWith(FENCE)) {
                     print("]]></ac:plain-text-body></ac:structured-macro>");
+                    begin(Kind.TEXT);
                     inCode = false;
                     mirrored = false;
                 } else if (inCode) {
@@ -301,14 +387,15 @@ final class Storage {
                 } else if (line.equals(Markdown.FOLD_END)) {
                     closeAll();
                     print("</ac:rich-text-body>" + MACRO_END);
-                } else if (line.startsWith("# ") && !titled) {
+                } else if (line.startsWith(Pages.TITLE) && !titled) {
                     titled = true;
-                    ownFull = line.substring(2);
+                    ownFull = line.substring(Pages.TITLE.length());
                     own = lastPart(ownFull);
                 } else if (HEADING.matcher(line).matches()) {
                     closeAll();
                     int level = line.indexOf(' ');
                     noLink = true;
+                    begin(Kind.HEADING);
                     print(
                             "<h"
                                     + level
@@ -318,6 +405,7 @@ final class Storage {
                                     + level
                                     + ">");
                     noLink = false;
+                    begin(Kind.TEXT);
                     if (line.matches("^#+ Pages$")) {
                         print(macro("children") + parameter("all", "true") + MACRO_END);
                     }
@@ -349,7 +437,6 @@ final class Storage {
                 }
             }
             closeAll();
-            return out.toString();
         }
 
         private void print(String line) {
@@ -371,6 +458,7 @@ final class Storage {
         /// Opens the code macro of a fence, and says whether the fence mirrors a file: then the
         /// file's content is the body, and the lines of the fence are left out.
         private boolean fence(String opened) {
+            begin(Kind.CODE);
             String language = opened;
             String path = "";
             Matcher mirrors = MIRRORED.matcher(language);
@@ -445,8 +533,10 @@ final class Storage {
                 out.append(" · STATUS ").append(status.toUpperCase(Locale.ROOT));
             }
             print(
-                    " · GENERATED @@GENERATED@@ · DO NOT EDIT"
-                            + " HERE</strong></p></ac:rich-text-body></ac:structured-macro>");
+                    " · GENERATED "
+                            + Plan.GENERATED
+                            + " · DO NOT EDIT HERE</strong></p></ac:rich-text-body>"
+                            + "</ac:structured-macro>");
             return content;
         }
 
@@ -487,14 +577,13 @@ final class Storage {
                         file + ": " + path + " is missing beside the page, or draws nothing");
             }
             print(
-                    "@@DRAWIO@@\t"
-                            + path
-                            + "\t"
-                            + Checksum.of(drawn)
-                            + "\t"
-                            + (long) (right - left + 2)
-                            + "\t"
-                            + (long) (bottom - top + 2));
+                    String.join(
+                            Push.BETWEEN,
+                            Push.DRAWING,
+                            path,
+                            String.valueOf(Checksum.of(drawn)),
+                            String.valueOf((long) (right - left + 2)),
+                            String.valueOf((long) (bottom - top + 2))));
         }
 
         private static String attribute(String line, String name) {

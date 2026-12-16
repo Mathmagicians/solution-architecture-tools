@@ -48,8 +48,9 @@ public final class Nugget {
                     new Comment("%%", "", "Mermaid"),
                     new Comment("--", "", "SQL"));
 
-    private static final String OPENING = "nugget: <name>";
-    private static final String CLOSING = "/nugget";
+    static final String NAMED = "<name>";
+    static final String OPENING = "nugget: " + NAMED;
+    static final String CLOSING = "/nugget";
 
     static final String HELP =
             """

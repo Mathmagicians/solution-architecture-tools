@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /// The command line as a user runs it: what it prints, where, and the code it ends with.
@@ -106,6 +107,25 @@ class ArchieTest {
 
         assertEquals(Archie.UNKNOWN_COMMAND, code);
         assertTrue(printed(err).startsWith("archie: unknown flag: --fly"), printed(err));
+        assertEquals("", printed(out));
+    }
+
+    /// A flag of another command fails as one the tool does not know: a forced push of issues, a
+    /// flag of `init`, a flag before its `=`, and a short flag with its value.
+    @ParameterizedTest(name = "archie {0} does not take {1}")
+    @CsvSource({
+        "jira push --force, --force",
+        "adr list --all, --all",
+        "nugget README.md --records=guild, --records",
+        "lint -s xs, -s"
+    })
+    void aFlagTheCommandDoesNotTakePrintsTheUsageAsAnErrorAndEndsRed(String line, String flag) {
+        int code = tool.run(line.split(" "));
+
+        assertEquals(Archie.UNKNOWN_COMMAND, code);
+        assertEquals(
+                Archie.said(Archie.UNKNOWN_FLAG.formatted(flag)) + "\n" + Archie.USAGE,
+                printed(err));
         assertEquals("", printed(out));
     }
 
@@ -294,7 +314,8 @@ class ArchieTest {
             })
     void aCommandOfASectionThatIsOffIsRefusedWithTheCommandThatTurnsItOn(String line)
             throws IOException {
-        Files.writeString(folder.resolve(SETTINGS), "host: https://your-site.atlassian.net\n");
+        Files.writeString(
+                folder.resolve(SETTINGS), "atlassian-host: https://your-site.atlassian.net\n");
         String[] words = line.split(" ");
         String section = words[0];
 
@@ -305,6 +326,74 @@ class ArchieTest {
                 "archie: " + section + " is off: archie init " + section + " turns it on\n",
                 printed(err));
         assertEquals(List.of(), asked);
+    }
+
+    private static final String A_SITE =
+            """
+            atlassian-host: https://your-site.atlassian.net
+            confluence:
+              enabled: true
+              pages: pages
+              root-page: "100"
+            jira:
+              enabled: true
+              project: TRENCH
+              issues: issues
+            """;
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "confluence status one.md two.md",
+                "confluence status --force",
+                "jira status one.md two.md",
+                "jira show",
+                "jira list one two",
+                "jira types now",
+                "jira move TRENCH-1",
+                "jira retype TRENCH-1",
+                "jira append TRENCH-1",
+                "jira replace TRENCH-1 five"
+            })
+    void aFormACommandOfTheSiteDoesNotTakeIsAnsweredWithItsUsageBeforeTheSiteIsAsked(String line)
+            throws IOException {
+        Files.writeString(folder.resolve(SETTINGS), A_SITE);
+        String[] words = line.split(" ");
+        Map<String, String> account =
+                Map.of("CONFLUENCE_USER", "greta@example.org", "JIRA_API_TOKEN", "no-token");
+
+        int code = in(folder, account).run(words);
+
+        // the account of Confluence is the one of Jira, where none is named for Jira
+        assertEquals(Archie.REFUSED, code);
+        assertTrue(
+                printed(err).startsWith("archie: usage: archie " + words[0] + " "), printed(err));
+        assertEquals("", printed(out));
+    }
+
+    /// A form the command takes gets as far as the account: a forced push, and a file after `--`
+    /// whose name starts with a dash.
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "confluence status",
+                "confluence push --force",
+                "confluence status -- -ladder.md",
+                "jira list"
+            })
+    void aCommandOfTheSiteWithoutAnAccountNamesTheLinesThatGiveIt(String line) throws IOException {
+        Files.writeString(folder.resolve(SETTINGS), A_SITE);
+        String section = line.split(" ")[0].toUpperCase();
+
+        int code = in(folder).run(line.split(" "));
+
+        assertEquals(Archie.REFUSED, code);
+        assertTrue(
+                printed(err)
+                        .startsWith(
+                                "archie: no account: %1$s_USER and %1$s_API_TOKEN are named in .archie"
+                                        .formatted(section)),
+                printed(err));
     }
 
     @Test
@@ -386,7 +475,9 @@ class ArchieTest {
 
         // the settings name no site: the refusal of Confluence is a line, and claude is asked
         assertEquals(Archie.REFUSED, code);
-        assertTrue(printed(err).startsWith("archie: archie.yaml: host has no value"), printed(err));
+        assertTrue(
+                printed(err).startsWith("archie: archie.yaml: atlassian-host has no value"),
+                printed(err));
         assertEquals(List.of("git --version", "claude --version"), asked);
     }
 

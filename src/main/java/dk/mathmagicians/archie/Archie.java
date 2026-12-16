@@ -42,6 +42,28 @@ public final class Archie {
     private static final String LOCAL = "--local";
     private static final String GLOBAL = "--global";
     private static final String AI_SUMMARY = "--ai-summary";
+    private static final String FORCE = "--force";
+
+    /// The flags a command takes, beside the help and the version, which every command takes. A
+    /// flag of another command is one this command does not know.
+    private static final Map<String, List<String>> TAKES =
+            Map.of(
+                    "init",
+                    List.of(ALL, OFF, RESET, LOCAL, GLOBAL),
+                    Brief.SECTION,
+                    List.of(SIZE.get(0), SIZE.get(1), DETAIL.get(0), DETAIL.get(1)),
+                    Slidev.SECTION,
+                    List.of(BASE),
+                    "up",
+                    List.of(BASE),
+                    "check",
+                    List.of(BASE),
+                    "down",
+                    List.of(BASE),
+                    "adr",
+                    List.of(APPROVER, FIX_APPROVER, RECORDS, AI_SUMMARY),
+                    Confluence.COMMAND,
+                    List.of(FORCE));
 
     /// after it every word is a file
     private static final String FILES_FOLLOW = "--";
@@ -51,7 +73,7 @@ public final class Archie {
 
     private static final String SAID = "%s: %s";
     private static final String VERSIONED = "%s %s";
-    private static final String UNKNOWN_FLAG = "unknown flag: %s";
+    static final String UNKNOWN_FLAG = "unknown flag: %s";
     private static final String NO_COMMAND = "'%s' is no command of %s";
     private static final String DOCKER = "docker";
     private static final String NO_DOCKER =
@@ -86,7 +108,7 @@ public final class Archie {
               archie init <section>   turn on what you use: confluence, jira, slidev, diagrams, brief
             """;
 
-    private static final String USAGE =
+    static final String USAGE =
             """
 
             USAGE
@@ -265,10 +287,16 @@ public final class Archie {
         boolean local = false;
         boolean global = false;
         boolean aiSummary = false;
+        boolean force = false;
         int filesFrom = -1;
         // the flag whose value the next word is
         List<String> valued = null;
+        // the flags as they were typed, each without its value
+        List<String> typed = new ArrayList<>();
         for (String arg : args) {
+            if (valued == null && flags && arg.startsWith("-") && !arg.equals(FILES_FOLLOW)) {
+                typed.add(arg.contains(IS) ? arg.substring(0, arg.indexOf(IS)) : arg);
+            }
             if (valued != null) {
                 valued.add(arg);
                 valued = null;
@@ -280,6 +308,8 @@ public final class Archie {
                 filesFrom = Math.max(0, words.size() - 1);
             } else if (arg.equals(AI_SUMMARY)) {
                 aiSummary = true;
+            } else if (arg.equals(FORCE)) {
+                force = true;
             } else if (arg.equals(APPROVER)) {
                 valued = approvers;
             } else if (arg.startsWith(APPROVER + IS)) {
@@ -321,9 +351,7 @@ public final class Archie {
             } else if (arg.equals(VERSION)) {
                 version = true;
             } else {
-                err.println(said(UNKNOWN_FLAG.formatted(arg)));
-                err.print(USAGE);
-                return UNKNOWN_COMMAND;
+                return unknown(arg);
             }
         }
         if (!words.isEmpty() && words.get(0).equals("help")) {
@@ -331,6 +359,12 @@ public final class Archie {
             words.remove(0);
         }
         String command = words.isEmpty() ? "" : words.get(0);
+        List<String> taken = TAKES.getOrDefault(command, List.of());
+        for (String flag : typed) {
+            if (!taken.contains(flag) && !HELP.contains(flag) && !flag.equals(VERSION)) {
+                return unknown(flag);
+            }
+        }
         List<String> rest = words.subList(Math.min(1, words.size()), words.size());
         Flags given =
                 new Flags(
@@ -348,6 +382,7 @@ public final class Archie {
                         local,
                         global,
                         aiSummary,
+                        force,
                         filesFrom);
         try {
             return run(command, rest, given);
@@ -355,6 +390,13 @@ public final class Archie {
             err.println(said(refused.getMessage()));
             return REFUSED;
         }
+    }
+
+    /// A flag the tool, or the command of the line, does not know: the usage, as an error.
+    private int unknown(String flag) {
+        err.println(said(UNKNOWN_FLAG.formatted(flag)));
+        err.print(USAGE);
+        return UNKNOWN_COMMAND;
     }
 
     /// What the tool has to say, under its name.
@@ -378,6 +420,7 @@ public final class Archie {
             boolean local,
             boolean global,
             boolean aiSummary,
+            boolean force,
             int filesFrom) {}
 
     private static String last(List<String> values) {
@@ -517,7 +560,8 @@ public final class Archie {
                 if (help) {
                     out.print(Confluence.HELP);
                 } else {
-                    Confluence.run(folder, account, out, rest.toArray(String[]::new));
+                    Confluence.run(
+                            folder, account, out, given.force(), rest.toArray(String[]::new));
                 }
             }
             case Jira.COMMAND -> {

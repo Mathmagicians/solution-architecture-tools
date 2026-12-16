@@ -1,0 +1,97 @@
+package dk.mathmagicians.archie.atlassian;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/// The files a test writes, built from their parts in the words the code reads them by: the
+/// Markdown of a page or an issue, its header, its title, a comment, a fence, a row, an image, a
+/// status label, and the file of the people. A nugget is built by `NuggetFixtures`.
+final class FileFixtures {
+
+    private FileFixtures() {}
+
+    /// The header of a file: a key and what it says, and the next key.
+    static List<String> header(String... keysAndValues) {
+        List<String> lines = new ArrayList<>(List.of(Pages.HEADER));
+        for (int at = 0; at < keysAndValues.length; at += 2) {
+            lines.add("%s: %s".formatted(keysAndValues[at], keysAndValues[at + 1]));
+        }
+        lines.add(Pages.HEADER);
+        return lines;
+    }
+
+    /// The line a file names its page or its issue with.
+    static String title(String title) {
+        return Pages.TITLE + title;
+    }
+
+    static String comment(String holds) {
+        return "%s %s %s".formatted(Markdown.COMMENT_OPENS, holds, Markdown.COMMENT_CLOSES);
+    }
+
+    /// A comment over two lines.
+    static List<String> comment(String first, String last) {
+        return List.of(
+                "%s %s".formatted(Markdown.COMMENT_OPENS, first),
+                "%s %s".formatted(last, Markdown.COMMENT_CLOSES));
+    }
+
+    /// A code block: what follows the fence on its line, and the lines it holds.
+    static List<String> fence(String says, String... lines) {
+        return lines(Markdown.FENCE + says, List.of(lines), Markdown.FENCE);
+    }
+
+    /// The fence of a drawing of draw.io that is on its page: it names the drawing, and holds
+    /// nothing.
+    static List<String> drawio(String name) {
+        return List.of(FromStorage.DRAWIO + name, Markdown.FENCE);
+    }
+
+    /// A row of a table, a cell each.
+    static String row(String... cells) {
+        String between = " %s ".formatted(Markdown.BAR);
+        return "%s %s %s".formatted(Markdown.BAR, String.join(between, cells), Markdown.BAR);
+    }
+
+    static String image(String alt, String path) {
+        return "![%s](%s)".formatted(alt, path);
+    }
+
+    /// A status label: its word, in the colour.
+    static String label(String word, String colour) {
+        return "{status:%s:%s}".formatted(word, colour);
+    }
+
+    /// The parts as lines: a part is a line, or lines, or parts again.
+    static List<String> lines(Object... parts) {
+        List<String> lines = new ArrayList<>();
+        for (Object part : parts) {
+            if (part instanceof List<?> many) {
+                lines.addAll(lines(many.toArray()));
+            } else {
+                lines.add(part.toString());
+            }
+        }
+        return lines;
+    }
+
+    /// The parts as the text of a file, each line closed.
+    static String file(Object... parts) {
+        return String.join("\n", lines(parts)) + "\n";
+    }
+
+    /// What a command printed, a line each.
+    static String printed(Object... lines) {
+        return file(lines);
+    }
+
+    /// The cells of a line a command prints with a tab between them.
+    static String tabbed(String... cells) {
+        return String.join(Issues.BETWEEN, cells);
+    }
+
+    /// A line of the file of the people.
+    static String person(String name, String account) {
+        return People.LINE.formatted(name, account);
+    }
+}

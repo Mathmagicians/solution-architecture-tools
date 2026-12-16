@@ -7,7 +7,6 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,8 +19,8 @@ import tools.jackson.databind.JsonNode;
 /// the two as git shows one.
 final class Pull {
 
-    private static final String PAGE = Plan.STORAGE_OF;
-    private static final String USERS = "/wiki/api/v2/users-bulk";
+    static final String PAGE = Plan.STORAGE_OF;
+    static final String USERS = "/wiki/api/v2/users-bulk";
     private static final Pattern ACCOUNT = Pattern.compile("ri:account-id=\"([^\"]*)\"");
     private static final Pattern DRAWING_FENCE = Pattern.compile("^```mermaid ([^ ]+\\.drawio)$");
 
@@ -31,9 +30,9 @@ final class Pull {
     private static final String NOT_LETTERS = "[^A-Za-z]";
 
     /// the two sides of a difference, as the lines of git name them
-    private static final String THEIRS = "confluence";
+    static final String THEIRS = "confluence";
 
-    private static final String OURS = "files";
+    static final String OURS = "files";
     private static final String NO_GIT = "git shows the difference, and did not run: %s";
 
     private final Site site;
@@ -53,7 +52,7 @@ final class Pull {
     /// The page as Markdown, its title the first line, its images by the paths the file names them
     /// by. A fence that names a drawing holds the text the file has in its fence of that name:
     /// Confluence holds the drawing only. A drawing the file has no Mermaid of is a fence of
-    /// draw.io, and no Mermaid is made of it.
+    /// draw.io, and no Mermaid is made of it. A comment of the file stays, since a page holds none.
     String markdown(String id, Path file) {
         JsonNode page = site.get(PAGE.formatted(id));
         String storage = Site.text(page.path("body").path("storage").path("value"));
@@ -72,7 +71,8 @@ final class Pull {
                 fences.put(name, new StringBuilder());
             }
         }
-        StringBuilder markdown = new StringBuilder("# " + Site.text(page.path("title")) + "\n\n");
+        StringBuilder markdown =
+                new StringBuilder(Pages.TITLE + Site.text(page.path("title")) + "\n\n");
         String pulled =
                 FromStorage.of(
                         storage,
@@ -94,7 +94,8 @@ final class Pull {
                 markdown.append(line).append('\n');
             }
         }
-        return markdown.toString();
+        List<String> kept = Markdown.withTheCommentsOf(lines, Text.lines(markdown.toString()));
+        return String.join("\n", kept) + "\n";
     }
 
     /// The file holds the page: its header as it is, and the Markdown of the page after it.
@@ -154,12 +155,7 @@ final class Pull {
     /// The people by their account id, as the file of the people names them.
     private Map<String, String> who() {
         Map<String, String> who = new HashMap<>();
-        for (String line : Text.linesOrNone(people)) {
-            String[] fields = line.split("\t");
-            if (fields.length == 2) {
-                who.put(fields[1], fields[0]);
-            }
-        }
+        People.of(people).forEach((name, account) -> who.put(account, name));
         return who;
     }
 
@@ -177,7 +173,7 @@ final class Pull {
             try {
                 name =
                         Site.text(
-                                site.send("POST", USERS, Map.of("accountIds", List.of(id)))
+                                site.send(Site.POST, USERS, Map.of("accountIds", List.of(id)))
                                         .path("results")
                                         .path(0)
                                         .path("displayName"));
@@ -196,15 +192,7 @@ final class Pull {
                 continue;
             }
             who.put(id, handle);
-            try {
-                Files.writeString(
-                        people,
-                        handle + "\t" + id + "\n",
-                        StandardOpenOption.CREATE,
-                        StandardOpenOption.APPEND);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
+            People.add(people, handle, id);
         }
     }
 }
