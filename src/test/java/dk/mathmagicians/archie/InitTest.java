@@ -275,7 +275,7 @@ class InitTest {
 
         Path skill = repository.resolve(Brief.SKILL);
         assertEquals(Brief.seed(), Files.readString(skill));
-        assertEquals(List.of(SETTINGS, Brief.SKILL), printed(out).lines().toList());
+        assertEquals(List.of(SETTINGS, Brief.SKILL), out.portable().lines().toList());
 
         Files.writeString(skill, "our own brief\n");
         init(asked("brief"));
@@ -289,7 +289,7 @@ class InitTest {
 
         Path style = repository.resolve(STYLE);
         assertEquals(Diagrams.seed(), Files.readString(style));
-        assertEquals(List.of(SETTINGS, STYLE), printed(out).lines().toList());
+        assertEquals(List.of(SETTINGS, STYLE), out.portable().lines().toList());
 
         Files.writeString(style, "our own style\n");
         init(asked("diagrams"));
@@ -314,7 +314,7 @@ class InitTest {
         init(asked("adr"));
 
         assertEquals(Adr.template(), Files.readString(template));
-        assertEquals(repository.relativize(template) + "\n" + Adr.SKILL + "\n", out.portable());
+        assertEquals("records/" + Adr.TEMPLATE + "\n" + Adr.SKILL + "\n", out.portable());
 
         Files.writeString(template, "our own template\n");
         init(asked("adr"));

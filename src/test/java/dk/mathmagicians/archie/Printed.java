@@ -14,14 +14,14 @@ public final class Printed {
         return stream;
     }
 
+    /// The text with a line ending as a line feed, so a test reads the same on every machine.
     public String text() {
-        return bytes.toString(StandardCharsets.UTF_8);
+        return bytes.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 
-    /// The text with the separators of a path as a slash, and a line ending as a line feed, so a
-    /// test reads the same on every machine.
+    /// The text with the separators of a path as a slash too.
     public String portable() {
-        return text().replace("\r\n", "\n").replace('\\', '/');
+        return text().replace('\\', '/');
     }
 
     /// Forgets what was printed so far.

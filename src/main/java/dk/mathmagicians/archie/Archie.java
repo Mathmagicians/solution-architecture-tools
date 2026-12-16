@@ -510,7 +510,7 @@ public final class Archie {
                     out.print(Slidev.HELP);
                 } else {
                     Settings.ofOrDefaults(folder, account).needs(Slidev.SECTION);
-                    Slidev.run(folder, out, docker, base, rest);
+                    Slidev.run(folder, account, out, docker, base, rest);
                 }
             }
             case "up", "check", "down" -> {
@@ -591,7 +591,7 @@ public final class Archie {
             sections.put(Confluence.COMMAND, () -> Confluence.check(folder, account, out));
             sections.put(Jira.COMMAND, () -> Jira.check(folder, account, out));
         }
-        sections.put(Slidev.SECTION, () -> Slidev.run(folder, out, docker, base, word));
+        sections.put(Slidev.SECTION, () -> Slidev.run(folder, account, out, docker, base, word));
         sections.put(
                 Diagrams.SECTION,
                 () -> Diagrams.run(folder, out, err, docker, Diagrams::overHttp, word));

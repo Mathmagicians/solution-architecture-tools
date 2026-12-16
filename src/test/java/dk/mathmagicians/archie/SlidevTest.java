@@ -10,7 +10,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -54,6 +56,9 @@ class SlidevTest {
     private final Printed out = new Printed();
     private final List<String> commands = new ArrayList<>();
 
+    /// what the person names in their environment
+    private final Map<String, String> named = new HashMap<>();
+
     /// what `docker ps` answers: the containers that are up
     private String up = "";
 
@@ -72,12 +77,20 @@ class SlidevTest {
     }
 
     private Slidev.Docker.Answer docker(List<String> command) {
-        commands.add(String.join(" ", command).replace(folder.toAbsolutePath().toString(), "~"));
+        commands.add(
+                String.join(" ", command)
+                        .replace(folder.toAbsolutePath().toString(), "~")
+                        .replace('\\', '/'));
         return new Slidev.Docker.Answer(0, command.get(1).equals("ps") ? up : "");
     }
 
+    /// The person who plays the decks, with no file of their own: what they name is `named`.
+    private Account account() {
+        return new Account(folder, folder.resolve("home"), named::get);
+    }
+
     private void run(String base, String... words) {
-        Slidev.run(folder, out.stream(), this::docker, base, List.of(words));
+        Slidev.run(folder, account(), out.stream(), this::docker, base, List.of(words));
     }
 
     private String printed() {
@@ -104,6 +117,20 @@ class SlidevTest {
                                 + " --base /tool/journey/ --out /site/journey"),
                 commands);
         assertEquals("build/site/journey\n", printed());
+    }
+
+    @Test
+    void theImageTakesItsBaseFromTheMirrorThePersonNamesForTheRegistryOfMicrosoft() {
+        named.put("MCR", "mirror.example/microsoft/");
+
+        run("/tool/", "build", "journey");
+
+        assertEquals(
+                "docker build -q -t archie-slidev --build-arg MCR=mirror.example/microsoft/ -f ~/"
+                        + DOCKERFILE
+                        + " ~/"
+                        + DECKS,
+                commands.get(0));
     }
 
     @Test
@@ -289,6 +316,7 @@ class SlidevTest {
                         () ->
                                 Slidev.run(
                                         folder,
+                                        account(),
                                         out.stream(),
                                         command -> new Slidev.Docker.Answer(1, ""),
                                         null,

@@ -118,6 +118,10 @@ final class Slidev {
     private static final String IN_IMAGE_EXPORTS = "/pdf";
 
     private static final String DOCKER = "docker";
+
+    /// a person's own line: the mirror a machine that may not ask Microsoft's registry asks instead
+    static final String MIRROR = "MCR";
+
     private static final String RUN = "run";
     private static final String ONCE = "--rm";
     private static final String MOUNT = "-v";
@@ -151,8 +155,11 @@ final class Slidev {
     /// the one port a deck plays on
     private final int port;
 
-    private Slidev(Path folder, PrintStream out, Docker docker) {
+    private final Account account;
+
+    private Slidev(Path folder, Account account, PrintStream out, Docker docker) {
         this.folder = folder.toAbsolutePath();
+        this.account = account;
         this.out = out;
         this.docker = docker;
         this.settings = Settings.ofOrDefaults(folder);
@@ -161,10 +168,16 @@ final class Slidev {
     }
 
     /// Runs the subcommand the words name. `base` is the flag `--base`, or nothing.
-    static void run(Path folder, PrintStream out, Docker docker, String base, List<String> words) {
+    static void run(
+            Path folder,
+            Account account,
+            PrintStream out,
+            Docker docker,
+            String base,
+            List<String> words) {
         String subcommand = words.isEmpty() ? "" : words.get(0);
         List<String> named = words.subList(Math.min(1, words.size()), words.size());
-        Slidev slidev = new Slidev(folder, out, docker);
+        Slidev slidev = new Slidev(folder, account, out, docker);
         if (subcommand.equals("list") && named.isEmpty()) {
             slidev.list();
         } else if (subcommand.equals("up") && named.size() <= 1) {
@@ -392,16 +405,13 @@ final class Slidev {
             throw new Refused(NO_IMAGE, DOCKERFILE, Init.SETTINGS);
         }
         Path dockerfile = folder.resolve(named);
-        docker(
-                List.of(
-                        DOCKER,
-                        "build",
-                        "-q",
-                        "-t",
-                        IMAGE,
-                        "-f",
-                        dockerfile.toString(),
-                        dockerfile.getParent().toString()));
+        List<String> build = new ArrayList<>(List.of(DOCKER, "build", "-q", "-t", IMAGE));
+        String mirror = account.valueOr(MIRROR, null);
+        if (mirror != null) {
+            build.addAll(List.of("--build-arg", MIRROR + "=" + mirror));
+        }
+        build.addAll(List.of("-f", dockerfile.toString(), dockerfile.getParent().toString()));
+        docker(build);
         built = true;
     }
 

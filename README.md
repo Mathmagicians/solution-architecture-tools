@@ -398,6 +398,7 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
 - A push writes what changed and leaves the rest: an element of the page that says what its file says stays as
   Confluence holds it, with the width and the layout a colleague gave it. A page that says what its file says
   has no line and gets no version, and its line `Updated` keeps its day.
+- A comment a colleague put on words of the page stays on them, as long as the file has those words.
 - An image that is on the page as its file is, is not attached again.
 - `status`, `diff`, `pull`, and `push` take a `<file>`, after `--` where its name starts with a dash, and handle
   that page only.
@@ -480,6 +481,9 @@ page, a named part of it, and never a copy: the text and the drawing have one ho
 - `archie slidev list` names the decks of the folder, a line each with its title, as `archie adr list` names
   the records.
 - After a change to the deck or to a record, `archie slidev up <deck>` again shows it in the browser.
+- On a machine that may not pull from Microsoft's registry, the line `MCR=<mirror>/` of your `.archie` names a
+  mirror of it, with its trailing slash: the image of the decks takes its base from there. A Dockerfile of your
+  own takes it as `ARG MCR`, as ours does.
 - `archie slidev export` writes each deck as a PDF and a PowerPoint under `docs/generated/slides`, to commit,
   and `archie slidev build` as a site; both put the nuggets in place the same way.
 

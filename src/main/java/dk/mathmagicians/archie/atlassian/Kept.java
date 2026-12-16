@@ -3,6 +3,8 @@ package dk.mathmagicians.archie.atlassian;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /// What a push keeps of a page. An element Confluence holds stays as Confluence holds it, with its
 /// ids and its widths, where a pull reads from it what the file says: a push writes the elements
@@ -15,6 +17,12 @@ final class Kept {
     private static final String BODY_END = "</ac:rich-text-body>";
     private static final String CDATA = "<![CDATA[";
     private static final String CDATA_END = "]]>";
+
+    /// a comment a colleague put on words of the page, around those words
+    private static final Pattern COMMENTED =
+            Pattern.compile(
+                    "<ac:inline-comment-marker ac:ref=\"[^\"]*\">([^<]+)"
+                            + "</ac:inline-comment-marker>");
 
     /// what the two ends of a fold say: its body stands between them, a part each
     private static final String OPENS = "fold: ";
@@ -64,14 +72,23 @@ final class Kept {
             }
         }
         Part[] stays = new Part[given.size()];
+        String[] texts = new String[given.size()];
+        for (int at = 0; at < texts.length; at++) {
+            texts[at] = given.get(at).text;
+        }
         boolean changed = false;
         int h = 0;
         int g = 0;
+        int gap = 0;
+        List<Part> gone = new ArrayList<>();
         while (h < held.size() && g < given.size()) {
             if (given.get(g).saysWhat(held.get(h))) {
+                commented(gone, texts, gap, g);
+                gone.clear();
                 stays[g++] = held.get(h++);
+                gap = g;
             } else if (longest[h + 1][g] >= longest[h][g + 1]) {
-                h++;
+                gone.add(held.get(h++));
                 changed = true;
             } else {
                 g++;
@@ -81,14 +98,68 @@ final class Kept {
         if (!changed && h == held.size() && g == given.size()) {
             return live;
         }
+        gone.addAll(held.subList(h, held.size()));
+        commented(gone, texts, gap, texts.length);
         StringBuilder written = new StringBuilder();
         for (int at = 0; at < given.size(); at++) {
-            Part part = given.get(at);
             Part stayed = stays[at];
-            boolean asHeld = stayed != null && stayed.dated.equals(part.dated);
-            written.append(asHeld ? stayed.text : part.text).append('\n');
+            if (stayed != null && stayed.dated.equals(given.get(at).dated)) {
+                texts[at] = stayed.text;
+            } else if (stayed != null) {
+                commented(List.of(stayed), texts, at, at + 1);
+            }
+            written.append(texts[at]).append('\n');
         }
         return written.toString();
+    }
+
+    /// Puts each comment of the parts that go on its words in the parts written in their place,
+    /// `texts` from `from` to `to`: the words it was put on, counted from the start of its part. A
+    /// comment whose words are not written goes with them.
+    private static void commented(List<Part> gone, String[] texts, int from, int to) {
+        for (Part part : gone) {
+            Matcher comment = COMMENTED.matcher(part.text);
+            while (comment.find()) {
+                String words = comment.group(1);
+                int before = 0;
+                for (int place : places(part.text, words)) {
+                    before += place < comment.start(1) ? 1 : 0;
+                }
+                for (int at = from; at < to; at++) {
+                    List<Integer> places = places(texts[at], words);
+                    if (!texts[at].startsWith(Push.DRAWING) && places.size() > before) {
+                        int place = places.get(before);
+                        texts[at] =
+                                texts[at].substring(0, place)
+                                        + comment.group()
+                                        + texts[at].substring(place + words.length());
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    /// Where the words stand in what a storage format says, outside its tags.
+    private static List<Integer> places(String storage, String words) {
+        List<Integer> places = new ArrayList<>();
+        int at = 0;
+        while (at < storage.length()) {
+            int tag = storage.indexOf('<', at);
+            int said = tag < 0 ? storage.length() : tag;
+            int found = storage.indexOf(words, at);
+            while (found >= 0 && found + words.length() <= said) {
+                places.add(found);
+                found = storage.indexOf(words, found + 1);
+            }
+            if (tag < 0) {
+                break;
+            }
+            boolean code = storage.startsWith(CDATA, tag);
+            int closed = storage.indexOf(code ? CDATA_END : ">", tag);
+            at = closed < 0 ? storage.length() : closed + (code ? CDATA_END.length() : 1);
+        }
+        return places;
     }
 
     /// The parts of a storage format, in their order: an element of the page, the two ends of a

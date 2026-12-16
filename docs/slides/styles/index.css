@@ -1,0 +1,77 @@
+/* The look of every deck of this folder: Slidev reads styles/index.css beside a deck. */
+
+:root {
+  /* the longest line of commands of a deck, 106 characters, fits the slide at this size */
+  --slidev-code-font-size: 13px;
+  --slidev-code-line-height: 1.6;
+  --slidev-code-padding: 14px 16px;
+  --slidev-code-margin: 20px 0;
+  --slidev-code-radius: 8px;
+}
+
+/* a slide that names its own size keeps it */
+.slidev-layout:not([class*="text-"]) {
+  font-size: 1rem;
+}
+
+.slidev-layout h1 {
+  font-size: 1.9rem;
+  line-height: 1.2;
+  margin-bottom: 1.5rem;
+}
+
+/* a title that names its command stays on one line */
+.slidev-layout h1 code {
+  font-size: 0.8em;
+}
+
+.slidev-layout.cover h1 {
+  font-size: 3.6rem;
+}
+
+.slidev-layout h1 + p {
+  margin-top: -0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.slidev-layout :not(pre) > code {
+  font-size: 0.85em;
+  padding: 0.1em 0.4em;
+}
+
+.slidev-layout th {
+  font-weight: 600;
+}
+
+/* The air between the parts of a slide. The page of two columns under a header is full, and keeps the theme's. */
+.slidev-layout:not(.two-cols-header) {
+  padding: 3rem 3.5rem;
+}
+
+.slidev-layout:not(.two-cols-header) h3 {
+  margin-bottom: 0.75rem;
+}
+
+.slidev-layout:not(.two-cols-header) p {
+  line-height: 1.6;
+}
+
+.slidev-layout:not(.two-cols-header) :is(ul, ol, table) {
+  margin: 1.25rem 0;
+}
+
+.slidev-layout:not(.two-cols-header) li {
+  line-height: 1.5;
+}
+
+.slidev-layout:not(.two-cols-header) li + li {
+  margin-top: 0.6rem;
+}
+
+.slidev-layout:not(.two-cols-header) table {
+  font-size: 0.9em;
+}
+
+.slidev-layout:not(.two-cols-header) :is(td, th) {
+  padding: 0.5rem 0.75rem;
+}
