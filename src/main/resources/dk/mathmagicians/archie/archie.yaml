@@ -59,8 +59,8 @@ confluence:
   #     guild:
   #       folder: docs/guild
   #       root-page: 2002
-  # A command takes every set, and status, diff, and pull take one with --pages <name>. A set has titles of
-  # its own
+  # A command takes every set, and status, list, diff, and pull take one with --pages <name>. A set has
+  # titles of its own
   # The file of the people a page mentions, a line per person: @First.Last, a tab, the account id of Atlassian
   people:
   # The status a page gets when its file names none

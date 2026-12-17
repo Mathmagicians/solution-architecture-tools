@@ -126,16 +126,16 @@ class ConfluenceTest {
     }
 
     private void sync(boolean force, String named, String... args) {
-        Confluence.sync(folder, confluence, out.stream(), force, false, named, args);
+        Confluence.sync(folder, confluence, out.stream(), force, named, args);
     }
 
-    /// A status that lists the tree Confluence has: of every set, or of the one named.
+    /// The list of the tree Confluence has: of every set, or of the one named.
     private void listed(String named) {
-        Confluence.sync(folder, confluence, out.stream(), false, true, named, Confluence.STATUS);
+        sync(false, named, Confluence.LIST);
     }
 
     private void render(String file) {
-        Confluence.run(folder, null, out.stream(), false, false, null, Confluence.RENDER, file);
+        Confluence.run(folder, null, out.stream(), false, null, Confluence.RENDER, file);
     }
 
     @Test
@@ -244,8 +244,7 @@ class ConfluenceTest {
     }
 
     @Test
-    void aStatusThatListsTheTreePrintsTheTreeOfEachSetUnderItsNameAndSendsNothing()
-            throws IOException {
+    void aListPrintsTheTreeOfEachSetUnderItsNameAndSendsNothing() throws IOException {
         twoSetsWithAPageToCreateEach();
         // a page of a colleague under the guild, which no file names
         String theCellar = OF_THE_GUILD + " | The Cellar";

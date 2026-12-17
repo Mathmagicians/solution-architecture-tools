@@ -29,15 +29,15 @@ public final class Confluence {
             SUBCOMMANDS
               render:   A page as Confluence gets it, nothing sent
               status:   What a push changes, a line per page, nothing written
+              list:     The tree Confluence has under your pages, a line per page, with the
+                        sign ? on a page no file names, nothing written
               diff:     What a push changes in a page, as git shows a difference
               pull:     Each page edited in Confluence, into its file
               push:     The pages as the files; --force writes over an edit in Confluence
 
             FLAGS
-                  --pages <name>    The one set of pages status, diff, or pull works on
-                  --read-children   With status: the tree Confluence has under your pages, and
-                                    the sign ? on a page no file names. Nothing is written
-              -h, --help            Show help for a command
+                  --pages <name>   The one set of pages status, list, diff, or pull works on
+              -h, --help           Show help for a command
 
             EXAMPLES
               $ archie confluence render -- adr/0001-we-mirror.md
@@ -48,14 +48,14 @@ public final class Confluence {
     public static final String RENDER = Atlassian.RENDER;
 
     public static final String STATUS = "status";
+    public static final String LIST = "list";
     public static final String PUSH = "push";
     public static final String PULL = "pull";
     public static final String DIFF = "diff";
-    private static final List<String> SYNC = List.of(STATUS, DIFF, PULL, PUSH);
+    private static final List<String> SYNC = List.of(STATUS, LIST, DIFF, PULL, PUSH);
     private static final List<String> NOT_YET = List.of();
     private static final String SYNC_USAGE =
-            "archie confluence status|diff|pull [--pages <name> | [--] <file>]\n"
-                    + "       archie confluence status --read-children [--pages <name> | [--] <file>]\n"
+            "archie confluence status|list|diff|pull [--pages <name> | [--] <file>]\n"
                     + "       archie confluence push [--force] [--] [<file>]";
     private static final String EDITED =
             "nothing is pushed: edited in Confluence since the last push\n  %s\n"
@@ -87,9 +87,6 @@ public final class Confluence {
     /// the flag that names one set of pages, for a command that takes every set without it
     public static final String PAGES_FLAG = "--pages";
 
-    /// the flag of a status that lists the tree Confluence has, with the pages no file names
-    public static final String CHILDREN_FLAG = "--read-children";
-
     /// the line the lines of a set stand under, where the pages are sets
     static final String HEADING = "%s:";
 
@@ -114,7 +111,6 @@ public final class Confluence {
             Account account,
             PrintStream out,
             boolean force,
-            boolean children,
             String named,
             String... args) {
         if (args.length >= 1 && SYNC.contains(args[0])) {
@@ -123,15 +119,14 @@ public final class Confluence {
             // writes nothing in Confluence
             boolean pushed = args[0].equals(PUSH);
             if (args.length > 2
-                    || children && !args[0].equals(STATUS)
                     || force && !pushed
                     || named != null && (pushed || args.length == 2)) {
                 throw Refused.usage(SYNC_USAGE);
             }
-            sync(folder, site(folder, account), out, force, children, named, args);
+            sync(folder, site(folder, account), out, force, named, args);
             return;
         }
-        if (named != null || children) {
+        if (named != null) {
             throw Refused.usage(SYNC_USAGE);
         }
         Atlassian.run(COMMAND, NOT_YET, folder, out, args, () -> renderer(folder));
@@ -202,23 +197,17 @@ public final class Confluence {
                 .toList();
     }
 
-    /// What a command of the sync does on the site: the plan of each set, printed, pulled, or
-    /// pushed. A file is of the set whose folder holds it.
+    /// What a command of the sync does on the site: the plan of each set, printed, listed, pulled,
+    /// or pushed. A file is of the set whose folder holds it.
     static void sync(
-            Path folder,
-            Site site,
-            PrintStream out,
-            boolean force,
-            boolean children,
-            String named,
-            String... args) {
+            Path folder, Site site, PrintStream out, boolean force, String named, String... args) {
         Settings settings = Settings.of(folder);
         Path only = args.length == 2 ? folder.resolve(args[1]) : null;
         List<Tree> trees =
                 only == null
                         ? trees(settings, named)
                         : List.of(holding(trees(settings, null), only));
-        if (children) {
+        if (args[0].equals(LIST)) {
             for (Tree tree : trees) {
                 heading(tree, out);
                 plan(folder, tree, site, out, null, false).tree(only);

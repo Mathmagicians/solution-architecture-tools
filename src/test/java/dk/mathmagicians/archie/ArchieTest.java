@@ -448,7 +448,8 @@ class ArchieTest {
                 line(Confluence.COMMAND, Confluence.STATUS, one, two),
                 line(Confluence.COMMAND, Confluence.STATUS, Archie.FORCE),
                 line(Confluence.COMMAND, Confluence.PUSH, Confluence.PAGES_FLAG, GUILD),
-                line(Confluence.COMMAND, Confluence.PULL, Confluence.CHILDREN_FLAG),
+                line(Confluence.COMMAND, Confluence.LIST, Archie.FORCE),
+                line(Confluence.COMMAND, Confluence.LIST, one, two),
                 line(
                         Confluence.COMMAND,
                         Confluence.STATUS,
@@ -491,8 +492,9 @@ class ArchieTest {
                 Arguments.of(
                         line(Confluence.COMMAND, Confluence.PULL, Confluence.PAGES_FLAG, GUILD),
                         ofConfluence),
+                Arguments.of(line(Confluence.COMMAND, Confluence.LIST), ofConfluence),
                 Arguments.of(
-                        line(Confluence.COMMAND, Confluence.STATUS, Confluence.CHILDREN_FLAG),
+                        line(Confluence.COMMAND, Confluence.LIST, Confluence.PAGES_FLAG, GUILD),
                         ofConfluence),
                 Arguments.of(
                         line(

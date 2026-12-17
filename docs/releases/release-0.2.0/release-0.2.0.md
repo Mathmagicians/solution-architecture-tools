@@ -40,7 +40,6 @@ What 0.1.2 left open, each with the fact it rests on.
 | | the options of Kroki as settings, a theme per language | an option reaches Mermaid: the header `Kroki-Diagram-Options-Theme: dark` changed the colours of a drawing, run 2026-12-14 |
 | | one SHA-256 for `Diagrams`, `Wrapper`, `Plan`, and `Issues` | each has its own |
 | | `archie diagrams list`, the diagrams of the folder, a line each | `archie adr list`, `archie jira list`, and `archie slidev list` are there; `status` names only a drawing behind its source |
-| archie confluence | `archie confluence list`, the pages of the folder, a line each | `status` names only what a push changes |
 | archie adr | a record that is a page of Confluence too: its status is written as the label of a page, `{status:<text>:<colour>}`, and in capitals | `archie adr list` prints such a status as it stands, and `review` and `decide` compare a status with the settings `adr.draft`, `adr.in-review`, and `adr.decided` letter for letter, so they do not move such a record; found on a repository that takes the tool, 2026-12-14 |
 | Archie's voice | the line of a section that is off, each with its own wink | the lines of `archie adr` have it |
 | | the help of `init`, `check`, `confluence`, `jira`, `slidev`, `brief`, `nugget`, `wrapper`, and `lint`, and the lines of `archie adr` that are still plain | the help of `archie adr` and of `archie diagrams` is hers |

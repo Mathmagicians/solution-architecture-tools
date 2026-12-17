@@ -36,6 +36,7 @@ archie adr diff [<commit> [<commit>]] [--] [<number>...]
 archie adr update <number> [<summary>...] [--ai-summary]
 archie nugget <file>[#<nugget>]
 archie confluence status
+archie confluence list
 archie confluence diff
 archie confluence pull
 archie confluence render <file>
@@ -397,13 +398,13 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
 | `U` | was edited in Confluence since the last push |
 | `+` | gets an image attached |
 | `<` | was pulled into its file, a line of `pull` |
-| `?` | is in Confluence under your pages, and no file names it, a line of `status --read-children` |
+| `?` | is in Confluence under your pages, and no file names it, a line of `list` |
 
 - A push creates, updates, and moves pages, and removes none. A page of Confluence that no file names is not
   ours: it is left as it is, and no line says it.
-- `archie confluence status --read-children` lists the tree Confluence has under your pages, each page with
-  its id and its title under its parent, and a page no file names with the sign `?`. With a `<file>` it is
-  the tree under that page. It reads, and writes nothing.
+- `archie confluence list` lists the tree Confluence has under your pages, as `archie adr list` lists the
+  records: each page with its id and its title under its parent, and a page no file names with the sign
+  `?`. With a `<file>` it is the tree under that page. It reads, and writes nothing.
 - A push is all or nothing: with a page marked `U`, nothing is pushed. `pull` brings the edit into its file, and
   `push --force` writes over it.
 - A push writes what changed and leaves the rest: an element of the page that says what its file says stays as
@@ -448,8 +449,8 @@ confluence:
 
 - A command takes every set, in the order of `archie.yaml`, and prints the lines of a set under its name,
   `guild:`. A push is all or nothing over all of them.
-- `--pages <name>` names the one set `status`, `diff`, or `pull` works on. A `<file>` is of the set whose
-  folder holds it.
+- `--pages <name>` names the one set `status`, `list`, `diff`, or `pull` works on. A `<file>` is of the set
+  whose folder holds it.
 - A set has titles of its own: a name in a text is a link to a page of its set.
 - One folder, `pages: docs/pages` beside `root-page`, has no name and needs none. Beside sets, `root-page`
   is refused: a set names its own.

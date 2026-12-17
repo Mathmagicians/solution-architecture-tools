@@ -387,7 +387,7 @@ own page of Confluence, and looks at one of them at a time.
 - `archie confluence render docs/guild/guild.md`: the page with the names and the images of its own set
 - `archie check`: a line per set, with the title of its page
 
-### Rule: The flag `--pages` names one set, for `status`, `diff`, and `pull`
+### Rule: The flag `--pages` names one set, for `status`, `list`, `diff`, and `pull`
 
 - `archie confluence status --pages guild`: the lines of `guild`, and none of `burrow`
 - `archie confluence pull --pages guild`: a page of `burrow` edited in Confluence stays as its file has it
@@ -407,8 +407,8 @@ own page of Confluence, and looks at one of them at a time.
 
 1. The name of the setting: `page-roots`, `pages-trees`, or `confluence.pages` taking the entries?
    themathmagician, 2026-12-17: `confluence.pages`, and it is called pages, never roots.
-2. `archie confluence push --pages guild`: answered with the usage, as drawn, since `status`, `diff`, and
-   `pull` are the ones named; or taken, as a push takes a `<file>`?
+2. `archie confluence push --pages guild`: answered with the usage, as drawn, since `status`, `list`, `diff`,
+   and `pull` are the ones named; or taken, as a push takes a `<file>`?
 3. The file of the people, where `confluence.people` is left out: `people.tsv` in the folder of the first
    set, as drawn, as `archie adr` takes the first set; or refused until the setting names it?
 4. A title that stands in two sets: two pages, and a name in a text links to the page of its own set, as

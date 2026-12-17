@@ -82,7 +82,7 @@ public final class Archie {
                     Adr.COMMAND,
                     List.of(APPROVER, FIX_APPROVER, RECORDS, AI_SUMMARY),
                     Confluence.COMMAND,
-                    List.of(FORCE, Confluence.PAGES_FLAG, Confluence.CHILDREN_FLAG));
+                    List.of(FORCE, Confluence.PAGES_FLAG));
 
     /// a word that starts with it is a flag
     private static final String FLAG = "-";
@@ -153,7 +153,7 @@ public final class Archie {
               ----
               adr:         Keep the architecture decision records: list, add, review, decide, update, diff
               nugget:      Dig a named part out of a file, for a page and a slide to share
-              confluence:  Mirror the pages of Confluence: render, status, diff, pull, push
+              confluence:  Mirror the pages of Confluence: render, status, list, diff, pull, push
               jira:        Mirror the issues of Jira: render, status, push, and an issue by its key
               slidev:      Present, export, and publish a talk written as Markdown: list, up, check, down, export, build
               diagrams:    Draw the diagrams written as text, PlantUML and Mermaid, as SVG: generate, status, up, check, down
@@ -328,7 +328,6 @@ public final class Archie {
         boolean global = false;
         boolean aiSummary = false;
         boolean force = false;
-        boolean children = false;
         int filesFrom = -1;
         // the flag whose value the next word is
         List<String> valued = null;
@@ -351,8 +350,6 @@ public final class Archie {
                 aiSummary = true;
             } else if (arg.equals(FORCE)) {
                 force = true;
-            } else if (arg.equals(Confluence.CHILDREN_FLAG)) {
-                children = true;
             } else if (arg.equals(APPROVER)) {
                 valued = approvers;
             } else if (arg.startsWith(APPROVER + IS)) {
@@ -430,7 +427,6 @@ public final class Archie {
                         global,
                         aiSummary,
                         force,
-                        children,
                         last(pages),
                         filesFrom);
         try {
@@ -470,7 +466,6 @@ public final class Archie {
             boolean global,
             boolean aiSummary,
             boolean force,
-            boolean children,
             String pages,
             int filesFrom) {}
 
@@ -616,7 +611,6 @@ public final class Archie {
                             account,
                             out,
                             given.force(),
-                            given.children(),
                             given.pages(),
                             rest.toArray(String[]::new));
                 }
