@@ -1,0 +1,785 @@
+package dk.mathmagicians.archie.atlassian;
+
+import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.printed;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.tabbed;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.comment;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.issueType;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.issues;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.move;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.queuedAs;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.taking;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.task;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.transition;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.transitions;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.types;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.valued;
+import static dk.mathmagicians.archie.atlassian.JsonFixtures.keyed;
+import static dk.mathmagicians.archie.atlassian.JsonFixtures.node;
+import static dk.mathmagicians.archie.atlassian.JsonFixtures.object;
+import static dk.mathmagicians.archie.atlassian.StandInSite.GET;
+import static dk.mathmagicians.archie.atlassian.StandInSite.POST;
+import static dk.mathmagicians.archie.atlassian.StandInSite.PUT;
+import static dk.mathmagicians.archie.atlassian.StandInSite.call;
+import static dk.mathmagicians.archie.atlassian.StandInSite.sent;
+import static dk.mathmagicians.archie.atlassian.Trench.BUILD;
+import static dk.mathmagicians.archie.atlassian.Trench.CUT;
+import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
+import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
+import static dk.mathmagicians.archie.atlassian.Trench.DIG;
+import static dk.mathmagicians.archie.atlassian.Trench.GRETA;
+import static dk.mathmagicians.archie.atlassian.Trench.GRETAS_ACCOUNT;
+import static dk.mathmagicians.archie.atlassian.Trench.GRETA_GNOME;
+import static dk.mathmagicians.archie.atlassian.Trench.HIGH;
+import static dk.mathmagicians.archie.atlassian.Trench.IN_PROGRESS;
+import static dk.mathmagicians.archie.atlassian.Trench.LABELLED;
+import static dk.mathmagicians.archie.atlassian.Trench.LABELS;
+import static dk.mathmagicians.archie.atlassian.Trench.PROJECT;
+import static dk.mathmagicians.archie.atlassian.Trench.PUMP;
+import static dk.mathmagicians.archie.atlassian.Trench.STORY;
+import static dk.mathmagicians.archie.atlassian.Trench.STORY_ID;
+import static dk.mathmagicians.archie.atlassian.Trench.TO_DO;
+import static dk.mathmagicians.archie.atlassian.Trench.WARNING;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import dk.mathmagicians.archie.Printed;
+import dk.mathmagicians.archie.Refused;
+import dk.mathmagicians.archie.atlassian.Issues.Field;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import tools.jackson.databind.JsonNode;
+
+class IssuesTest {
+
+    /// the files of the issues: two at the top, and a folder with its issue and a child
+    private static final String TRENCH = md("trench");
+
+    private static final String WATER = md("water");
+    private static final String FOLDER = "ladder";
+    private static final String LADDER = md(FOLDER, FOLDER);
+    private static final String RUNG = md(FOLDER, "rung");
+    private static final String A_JQL = "labels = deep";
+
+    /// a case is named by its rule, the first of its arguments
+    private static final String BY_ITS_RULE = "{0}";
+
+    @TempDir Path folder;
+
+    private final Printed out = new Printed();
+    private final StandInSite jira = new StandInSite();
+    private Path issues;
+    private Path people;
+
+    @BeforeEach
+    void theIssuesOfTheTrench() throws IOException {
+        issues = Files.createDirectory(folder.resolve("issues"));
+        people = Files.writeString(folder.resolve(People.FILE), Trench.people());
+        jira.answersTo(POST, Issues.ISSUE, keyed(key(1)), keyed(key(2)));
+        jira.answers(
+                Issues.PROJECT.formatted(PROJECT),
+                types(
+                        issueType(Trench.TASK_ID, Issues.TASK, 0, false),
+                        issueType(STORY_ID, STORY, 0, false),
+                        issueType(Trench.EPIC_ID, Trench.EPIC, 1, false),
+                        issueType(Trench.SUB_TASK_ID, Trench.SUB_TASK, -1, true)));
+    }
+
+    private Issues tool() {
+        return new Issues(jira, issues, PROJECT, people, Trench.SITE, out.stream());
+    }
+
+    private Path issue(String name, String content) throws IOException {
+        Path file = issues.resolve(name);
+        Files.createDirectories(file.getParent());
+        return Files.writeString(file, content);
+    }
+
+    /// The key of an issue of the project.
+    private static String key(int number) {
+        return PROJECT + "-" + number;
+    }
+
+    private static String of(String key) {
+        return Issues.OF_KEY.formatted(key);
+    }
+
+    private static String search(String jql) {
+        return Issues.SEARCH.formatted(Issues.inAnAddress(jql));
+    }
+
+    /// The lines of the file of an issue: its summary, and its description.
+    private static List<String> anIssue(String summary, String description) {
+        return List.of(title(summary), "", description);
+    }
+
+    private static List<String> theTrench() {
+        return anIssue(DIG, DEEP);
+    }
+
+    /// A paragraph as a description of Jira holds it, closed by an empty line.
+    private static String described(String paragraph) {
+        return paragraph + "\n\n";
+    }
+
+    /// The id the stand-in gives the transition to a status.
+    private static String transitionTo(String status) {
+        return "to-" + status;
+    }
+
+    private static String created(String type, String summary) {
+        return Issues.CREATE.formatted(type, summary);
+    }
+
+    private static String updated(String key, String summary) {
+        return Issues.UPDATE.formatted(key, summary);
+    }
+
+    /// The trench as a push sends it: its summary, what its file says of it, and its labels.
+    private static IssueFixtures theTrenchAsSent(String says, List<String> labels) {
+        return IssueFixtures.issue().summary(DIG).description(described(says)).labels(labels);
+    }
+
+    /// names the lambda of a case, which a list of arguments cannot
+    private static Function<Path, String> refusal(Function<Path, String> ofTheIssues) {
+        return ofTheIssues;
+    }
+
+    /// The issues as a push leaves them: each file names its issue, and Jira answers with the hash
+    /// of what was written. What the push printed and sent is forgotten.
+    private void pushed() {
+        tool().plan(null, true);
+        List<String> hashes =
+                List.of(Issues.PROPERTY.formatted(key(1)), Issues.PROPERTY.formatted(key(2)));
+        for (StandInSite.Sent sent : jira.sent) {
+            if (hashes.contains(sent.path())) {
+                jira.answers(sent.path(), valued(sent.body()));
+            }
+        }
+        jira.sent.clear();
+        jira.asked.clear();
+        out.reset();
+    }
+
+    static Stream<Arguments> aFileWithoutAKeyAndWhatAPushCreates() {
+        List<String> said =
+                List.of(
+                        Issues.TYPE, STORY,
+                        Issues.LABELS, LABELLED,
+                        Issues.PRIORITY, HIGH,
+                        Issues.ASSIGNEE, GRETA);
+        String[] named =
+                Stream.concat(Stream.of(Issues.KEY, key(1)), said.stream()).toArray(String[]::new);
+        return Stream.of(
+                Arguments.of(
+                        "a file is a Task of the project, and gets a header that names its issue",
+                        file(theTrench()),
+                        created(Issues.TASK, DIG),
+                        theTrenchAsSent(DEEP, List.of())
+                                .project(PROJECT)
+                                .type(Issues.TASK)
+                                .fields(),
+                        file(header(Issues.KEY, key(1)), theTrench())),
+                Arguments.of(
+                        "the header names the type, the labels, the priority, and the assignee",
+                        file(header(said.toArray(String[]::new)), theTrench()),
+                        created(STORY, DIG),
+                        theTrenchAsSent(DEEP, LABELS)
+                                .priority(HIGH)
+                                .assignedTo(GRETAS_ACCOUNT)
+                                .project(PROJECT)
+                                .type(STORY)
+                                .fields(),
+                        file(header(named), theTrench())));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("aFileWithoutAKeyAndWhatAPushCreates")
+    void theStatusOfAFileWithoutAKeyIsALineAndNothingIsSent(String rule, String file, String line)
+            throws IOException {
+        Path trench = issue(TRENCH, file);
+
+        tool().plan(null, false);
+
+        assertEquals(printed(line), out.text());
+        assertEquals(List.of(), jira.sent);
+        assertEquals(file, Files.readString(trench));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("aFileWithoutAKeyAndWhatAPushCreates")
+    void aPushCreatesTheIssueOfAFileWithoutAKeyAndNamesItInTheFile(
+            String rule, String file, String line, Map<String, Object> created, String named)
+            throws IOException {
+        Path trench = issue(TRENCH, file);
+
+        tool().plan(null, true);
+
+        assertEquals(printed(line, Issues.CREATED.formatted(key(1))), out.text());
+        assertEquals(sent(POST, Issues.ISSUE, created), jira.sent.get(0));
+        assertEquals(
+                List.of(call(POST, Issues.ISSUE), call(PUT, Issues.PROPERTY.formatted(key(1)))),
+                jira.sentTo());
+        assertEquals(named, Files.readString(trench));
+    }
+
+    @Test
+    void theIssueOfAFolderIsCreatedFirstAndIsTheParentOfTheIssuesInIt() throws IOException {
+        issue(RUNG, file(title(CUT)));
+        issue(LADDER, file(title(BUILD)));
+
+        tool().plan(null, true);
+
+        assertEquals(
+                printed(
+                        created(Issues.TASK, BUILD),
+                        Issues.CREATED.formatted(key(1)),
+                        created(Issues.TASK, CUT),
+                        Issues.CREATED.formatted(key(2))),
+                out.text());
+        assertEquals(node(keyed(key(1))), parentOf(jira.sent.get(2)));
+    }
+
+    /// The parent an issue was sent with.
+    private static JsonNode parentOf(StandInSite.Sent sent) {
+        return sent.body().path(Field.FIELDS).path(Field.PARENT);
+    }
+
+    @Test
+    void anIssueThatIsAnothersStaysAsItIsAndItsChildrenHangOnIt() throws IOException {
+        String guild = "guild";
+        String rule = "Write the rule";
+        issue(
+                md(guild, guild),
+                file(
+                        header(Issues.KEY, key(9), Issues.SYNC, Pages.CHILDREN),
+                        title("The epic of the guild")));
+        issue(md(guild, "rule"), file(title(rule)));
+
+        tool().plan(null, true);
+
+        assertEquals(
+                printed(created(Issues.TASK, rule), Issues.CREATED.formatted(key(1))), out.text());
+        assertEquals(
+                List.of(call(POST, Issues.ISSUE), call(PUT, Issues.PROPERTY.formatted(key(1)))),
+                jira.sentTo());
+        assertEquals(node(keyed(key(9))), parentOf(jira.sent.get(0)));
+    }
+
+    static Stream<Arguments> whatChangedInAFileSinceItsPush() {
+        String changed = updated(key(1), DIG);
+        String moat = "Dig the moat";
+        return Stream.of(
+                Arguments.of(
+                        "nothing: an issue as its file has no line",
+                        List.of(),
+                        theTrench(),
+                        Issues.NOTHING),
+                Arguments.of("its description", List.of(), anIssue(DIG, DEEPER), changed),
+                Arguments.of(
+                        "a line of its header",
+                        List.of(Issues.LABELS, "deep"),
+                        theTrench(),
+                        changed),
+                Arguments.of("its assignee", List.of(Issues.ASSIGNEE, GRETA), theTrench(), changed),
+                Arguments.of("its summary", List.of(), anIssue(moat, DEEP), updated(key(1), moat)));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("whatChangedInAFileSinceItsPush")
+    void theStatusNamesAnIssueWhoseFileChangedSinceItsPush(
+            String rule, List<String> said, List<String> issue, String line) throws IOException {
+        Path trench = issue(TRENCH, file(theTrench()));
+        pushed();
+        String[] named =
+                Stream.concat(Stream.of(Issues.KEY, key(1)), said.stream()).toArray(String[]::new);
+        Files.writeString(trench, file(header(named), issue));
+
+        tool().plan(null, false);
+
+        assertEquals(printed(line), out.text());
+        assertEquals(List.of(), jira.sent);
+    }
+
+    @Test
+    void aPushWritesAnIssueWhoseFileChangedAndLeavesTheOneThatIsTheSame() throws IOException {
+        Path trench = issue(TRENCH, file(theTrench()));
+        issue(WATER, file(title(PUMP)));
+        pushed();
+        Files.writeString(trench, file(header(Issues.KEY, key(1)), anIssue(DIG, DEEPER)));
+
+        tool().plan(null, true);
+
+        assertEquals(printed(updated(key(1), DIG)), out.text());
+        assertEquals(
+                sent(PUT, of(key(1)), theTrenchAsSent(DEEPER, List.of()).fields()),
+                jira.sent.get(0));
+        assertEquals(
+                List.of(call(PUT, of(key(1))), call(PUT, Issues.PROPERTY.formatted(key(1)))),
+                jira.sentTo());
+    }
+
+    @Test
+    void anIssueNoPushWroteIsUpdated() throws IOException {
+        issue(TRENCH, file(header(Issues.KEY, key(1)), theTrench()));
+        jira.refuses(GET, Issues.PROPERTY.formatted(key(1)));
+
+        tool().plan(null, false);
+
+        assertEquals(printed(updated(key(1), DIG)), out.text());
+    }
+
+    @Test
+    void theStatusOfOneFileIsTheLineOfThatIssue() throws IOException {
+        issue(TRENCH, file(theTrench()));
+        Path water = issue(WATER, file(title(PUMP)));
+
+        tool().plan(water, false);
+
+        assertEquals(printed(created(Issues.TASK, PUMP)), out.text());
+    }
+
+    static Stream<Arguments> aFolderThatIsRefused() {
+        String rung = file(title(CUT));
+        return Stream.of(
+                Arguments.of(
+                        "a file without a summary",
+                        Map.of(TRENCH, file(DEEP)),
+                        null,
+                        refusal(issues -> Issues.NO_SUMMARY.formatted(issues.resolve(TRENCH)))),
+                Arguments.of(
+                        "a folder without the file of its issue",
+                        Map.of(RUNG, rung),
+                        null,
+                        refusal(
+                                issues ->
+                                        Issues.NO_ISSUE.formatted(
+                                                issues.resolve(FOLDER), md(FOLDER)))),
+                Arguments.of(
+                        "an assignee the file of the people does not name",
+                        Map.of(TRENCH, file(header(Issues.ASSIGNEE, Trench.OLAV), theTrench())),
+                        null,
+                        refusal(
+                                issues ->
+                                        Issues.NO_ASSIGNEE.formatted(
+                                                issues.resolve(TRENCH),
+                                                Trench.OLAV,
+                                                issues.resolveSibling(People.FILE)))),
+                Arguments.of(
+                        "an issue that is another's, without its key",
+                        Map.of(TRENCH, file(header(Issues.SYNC, Pages.CHILDREN), theTrench())),
+                        null,
+                        refusal(
+                                issues ->
+                                        Issues.HANGS_ON_NO_ISSUE.formatted(
+                                                issues.resolve(TRENCH)))),
+                Arguments.of(
+                        "one file that is no issue of the folder",
+                        Map.of(TRENCH, file(theTrench())),
+                        WATER,
+                        refusal(
+                                issues ->
+                                        Issues.NO_ISSUE_OF.formatted(
+                                                issues.resolve(WATER), issues))),
+                Arguments.of(
+                        "one file whose parent is not in Jira",
+                        Map.of(LADDER, file(title(BUILD)), RUNG, rung),
+                        RUNG,
+                        refusal(
+                                issues ->
+                                        Issues.PARENT_FIRST.formatted(
+                                                issues.resolve(RUNG), issues.resolve(LADDER)))));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("aFolderThatIsRefused")
+    void aPushIsRefusedWithTheFileAndWhatItLacks(
+            String rule, Map<String, String> files, String only, Function<Path, String> message)
+            throws IOException {
+        for (Map.Entry<String, String> file : files.entrySet()) {
+            issue(file.getKey(), file.getValue());
+        }
+        Path one = only == null ? null : issues.resolve(only);
+
+        Refused refused = assertThrows(Refused.class, () -> tool().plan(one, true));
+
+        assertEquals(message.apply(issues), refused.getMessage());
+        assertEquals(List.of(), jira.sent);
+    }
+
+    static Stream<Arguments> anIssueOfJiraAndWhatIsShown() {
+        return Stream.of(
+                Arguments.of(
+                        "its type, status, parent, labels, assignee, summary, and description",
+                        IssueFixtures.issue()
+                                .summary(DIG)
+                                .description(DEEP)
+                                .type(STORY)
+                                .status(IN_PROGRESS)
+                                .parent(key(1))
+                                .labels(LABELS)
+                                .assignee(GRETA_GNOME, GRETAS_ACCOUNT)
+                                .fields(),
+                        printed(
+                                Issues.ISSUE_LINE.formatted(key(2), STORY, IN_PROGRESS),
+                                Issues.PARENT_LINE.formatted(key(1)),
+                                Issues.LABELS_LINE.formatted(LABELLED),
+                                Issues.ASSIGNEE_LINE.formatted(GRETA_GNOME, GRETAS_ACCOUNT),
+                                "",
+                                title(DIG),
+                                "",
+                                DEEP)),
+                Arguments.of(
+                        "a dash where it has no parent and no assignee",
+                        IssueFixtures.issue()
+                                .summary(DIG)
+                                .description(null)
+                                .type(Issues.TASK)
+                                .status(TO_DO)
+                                .labels(List.of())
+                                .unassigned()
+                                .fields(),
+                        printed(
+                                Issues.ISSUE_LINE.formatted(key(2), Issues.TASK, TO_DO),
+                                Issues.PARENT_LINE.formatted(Issues.NONE),
+                                Issues.LABELS_LINE.formatted(""),
+                                Issues.ASSIGNEE_LINE.formatted(Issues.NONE, ""),
+                                "",
+                                title(DIG),
+                                "",
+                                "")));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("anIssueOfJiraAndWhatIsShown")
+    void showPrintsAnIssueOfJira(String rule, Map<String, Object> issue, String shown) {
+        String asked = Issues.SHOWN.formatted(key(2));
+        jira.answers(asked, issue);
+
+        tool().show(key(2));
+
+        assertEquals(shown, out.text());
+        assertEquals(List.of(asked), jira.asked);
+    }
+
+    static Stream<Arguments> aListAndWhatIsAsked() {
+        String ofTheProject = search(Issues.OF_THE_PROJECT.formatted(PROJECT));
+        String jql = A_JQL;
+        String ofAJql = search(jql);
+        String token = "t2";
+        String theNext = ofTheProject + Issues.NEXT.formatted(token);
+        Map<String, Object> full =
+                IssueFixtures.issue()
+                        .summary(DIG)
+                        .type(STORY)
+                        .status(IN_PROGRESS)
+                        .assignee(GRETA_GNOME, null)
+                        .parent(key(1))
+                        .priority(HIGH)
+                        .updated("2026-12-14T09:30:00.000+0100")
+                        .labels(LABELS)
+                        .keyedAs(key(2));
+        Map<String, Object> sparse =
+                IssueFixtures.issue()
+                        .summary(PUMP)
+                        .type(Issues.TASK)
+                        .status(TO_DO)
+                        .labels(List.of())
+                        .keyedAs(key(3));
+        String fullLine =
+                tabbed(
+                        key(2),
+                        STORY,
+                        IN_PROGRESS,
+                        GRETA_GNOME,
+                        key(1),
+                        HIGH,
+                        "2026-12-14",
+                        LABELLED,
+                        DIG);
+        String sparseLine =
+                tabbed(
+                        key(3),
+                        Issues.TASK,
+                        TO_DO,
+                        Issues.NONE,
+                        Issues.NONE,
+                        Issues.NONE,
+                        "",
+                        "",
+                        PUMP);
+        return Stream.of(
+                Arguments.of(
+                        "without a JQL, the issues of the project by their key, a line each",
+                        null,
+                        Map.of(ofTheProject, issues(null, full)),
+                        List.of(ofTheProject),
+                        printed(fullLine)),
+                Arguments.of(
+                        "the JQL that is given is asked, and a field an issue lacks is a dash",
+                        jql,
+                        Map.of(ofAJql, issues(null, sparse)),
+                        List.of(ofAJql),
+                        printed(sparseLine)),
+                Arguments.of(
+                        "an answer that names a next part is followed to its end",
+                        null,
+                        Map.of(ofTheProject, issues(token, full), theNext, issues(null, sparse)),
+                        List.of(ofTheProject, theNext),
+                        printed(fullLine, sparseLine)));
+    }
+
+    @Test
+    void aJqlGoesIntoTheAddressWithEachSpaceAsPercentTwenty() {
+        assertEquals("labels%20%3D%20deep", Issues.inAnAddress(A_JQL));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("aListAndWhatIsAsked")
+    void listPrintsTheIssuesALineEach(
+            String rule,
+            String jql,
+            Map<String, Map<String, Object>> answers,
+            List<String> asked,
+            String lines) {
+        answers.forEach(jira::answers);
+
+        tool().list(jql);
+
+        assertEquals(asked, jira.asked);
+        assertEquals(lines, out.text());
+    }
+
+    @Test
+    void typesPrintsTheIssueTypesOfTheProjectTheHighestLevelFirst() {
+        tool().types();
+
+        assertEquals(
+                printed(
+                        tabbed("1", Trench.EPIC_ID, Trench.EPIC, ""),
+                        tabbed("0", Trench.TASK_ID, Issues.TASK, ""),
+                        tabbed("0", STORY_ID, STORY, ""),
+                        tabbed("-1", Trench.SUB_TASK_ID, Trench.SUB_TASK, Issues.SUB_TASK)),
+                out.text());
+    }
+
+    private void theIssueCanGoTo(String... statuses) {
+        Object[] reached =
+                Stream.of(statuses)
+                        .map(status -> transition(transitionTo(status), status))
+                        .toArray();
+        jira.answers(Issues.TRANSITIONS.formatted(key(2)), transitions(reached));
+    }
+
+    @Test
+    void moveTakesTheTransitionThatLeadsToTheStatusWhateverItsCase() {
+        theIssueCanGoTo(TO_DO, IN_PROGRESS);
+        String typed = IN_PROGRESS.toLowerCase(Locale.ROOT);
+
+        tool().move(key(2), typed);
+
+        assertEquals(
+                List.of(
+                        sent(
+                                POST,
+                                Issues.TRANSITIONS.formatted(key(2)),
+                                taking(transitionTo(IN_PROGRESS)))),
+                jira.sent);
+        assertEquals(printed(updated(key(2), typed)), out.text());
+    }
+
+    @Test
+    void aStatusNoTransitionLeadsToIsRefusedWithTheOnesTheIssueCanGoTo() {
+        theIssueCanGoTo(TO_DO, IN_PROGRESS);
+        String done = "Done";
+
+        Refused refused = assertThrows(Refused.class, () -> tool().move(key(2), done));
+
+        assertEquals(
+                Issues.NO_TRANSITION.formatted(
+                        key(2), done, String.join(Issues.AND, TO_DO, IN_PROGRESS)),
+                refused.getMessage());
+        assertEquals(List.of(), jira.sent);
+    }
+
+    static Stream<Arguments> aDescriptionAndWhatIsWritten() {
+        String wide = "Five %1$s deep, five %1$s wide.";
+        String meters = "meters";
+        String metres = "metres";
+        return Stream.of(
+                Arguments.of(
+                        "append: an issue without a description gets the text",
+                        null,
+                        WARNING,
+                        null,
+                        WARNING),
+                Arguments.of(
+                        "append: the text is a paragraph after what is there",
+                        described(DEEP),
+                        WARNING,
+                        null,
+                        described(DEEP) + WARNING),
+                Arguments.of(
+                        "replace: the new text stands in every place of the text",
+                        wide.formatted(meters),
+                        meters,
+                        metres,
+                        wide.formatted(metres)));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("aDescriptionAndWhatIsWritten")
+    void theDescriptionOfAnIssueOfJiraIsWrittenAgain(
+            String rule, String description, String text, String newText, String written) {
+        theDescriptionIs(description);
+
+        if (newText == null) {
+            tool().append(key(2), text);
+        } else {
+            tool().replace(key(2), text, newText);
+        }
+
+        assertEquals(
+                List.of(sent(PUT, of(key(2)), IssueFixtures.issue().description(written).fields())),
+                jira.sent);
+        assertEquals(printed(Issues.CHANGED.formatted(key(2))), out.text());
+    }
+
+    /// Jira answers the second issue with the description, null where it has none.
+    private void theDescriptionIs(String description) {
+        jira.answers(
+                Issues.DESCRIBED.formatted(key(2)),
+                IssueFixtures.issue().description(description).fields());
+    }
+
+    @Test
+    void aTextTheDescriptionDoesNotHoldIsRefusedAndNothingIsWritten() {
+        theDescriptionIs(DEEP);
+        String yards = "yards";
+
+        Refused refused = assertThrows(Refused.class, () -> tool().replace(key(2), yards, "feet"));
+
+        assertEquals(Issues.NOT_HELD.formatted(key(2), yards), refused.getMessage());
+        assertEquals(List.of(), jira.sent);
+    }
+
+    @Test
+    void aCommentIsTheMarkdownOfAFileAndTheIssueStaysAsItIs() throws IOException {
+        tool().comment(key(2), issue(TRENCH, file(theTrench())));
+
+        theIssueGotTheComment(described(DEEP));
+    }
+
+    @Test
+    void aCommentOfATextIsTheTextAsItIsWritten() {
+        tool().comment(key(2), WARNING);
+
+        theIssueGotTheComment(WARNING);
+    }
+
+    /// One comment, nothing else written, and the line of the issue with its link.
+    private void theIssueGotTheComment(String body) {
+        String comments = Issues.COMMENTS.formatted(key(2));
+        assertEquals(List.of(sent(POST, comments, comment(body))), jira.sent);
+        String link = Issues.LINK.formatted(Trench.SITE, key(2));
+        assertEquals(printed(Issues.UPDATE.formatted(key(2), link)), out.text());
+    }
+
+    /// An issue as it is asked for its type and its parent.
+    private static Map<String, Object> typed(String type, String parent) {
+        IssueFixtures typed = IssueFixtures.issue().type(type);
+        return (parent == null ? typed : typed.parent(parent)).fields();
+    }
+
+    private void theMoveIsQueuedAndEnds(Map<String, Object> queued) {
+        String task = "q1";
+        jira.answersTo(POST, Issues.MOVE, queuedAs(task));
+        jira.answers(Issues.QUEUE.formatted(task), queued);
+    }
+
+    static Stream<Arguments> anIssueAndItsNewType() {
+        Map<String, Object> move = move(key(2), PROJECT, STORY_ID);
+        return Stream.of(
+                Arguments.of(
+                        "an issue of that type already is not moved",
+                        STORY,
+                        null,
+                        List.of(),
+                        Issues.NONE),
+                Arguments.of(
+                        "an issue of another type is moved to the id the project has for the type",
+                        Issues.TASK,
+                        null,
+                        List.of(sent(POST, Issues.MOVE, move)),
+                        Issues.NONE),
+                Arguments.of(
+                        "the parent that is named is written",
+                        STORY,
+                        key(1),
+                        List.of(
+                                sent(
+                                        PUT,
+                                        of(key(2)),
+                                        IssueFixtures.issue().parent(key(1)).fields())),
+                        key(1)));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("anIssueAndItsNewType")
+    void retypeGivesAnIssueOfJiraTheTypeAndTheParent(
+            String rule, String was, String parent, List<StandInSite.Sent> sent, String under) {
+        jira.answers(Issues.TYPED.formatted(key(2)), typed(was, null), typed(STORY, parent));
+        theMoveIsQueuedAndEnds(task(Issues.COMPLETE, null));
+
+        tool().retype(key(2), STORY, parent);
+
+        assertEquals(sent, jira.sent);
+        assertEquals(printed(Issues.RETYPED.formatted(key(2), STORY, under)), out.text());
+    }
+
+    static Stream<Arguments> aMoveThatDidNotEndWell() {
+        return Stream.of(
+                Arguments.of("a move that failed", task("FAILED", null)),
+                Arguments.of(
+                        "a move that is complete and names an issue it left",
+                        task(Issues.COMPLETE, object(key(2), List.of("no")))));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("aMoveThatDidNotEndWell")
+    void aMoveThatDidNotEndWellIsRefusedWithWhatJiraAnswered(
+            String rule, Map<String, Object> queued) {
+        jira.answers(Issues.TYPED.formatted(key(2)), typed(Issues.TASK, null));
+        theMoveIsQueuedAndEnds(queued);
+
+        Refused refused = assertThrows(Refused.class, () -> tool().retype(key(2), STORY, null));
+
+        assertEquals(
+                Issues.MOVE_FAILED.formatted(key(2), STORY, node(queued)), refused.getMessage());
+    }
+
+    @Test
+    void aTypeTheProjectDoesNotHaveIsRefusedBeforeAnythingIsSent() {
+        String saga = "Saga";
+
+        Refused refused = assertThrows(Refused.class, () -> tool().retype(key(2), saga, null));
+
+        assertEquals(Issues.NO_TYPE.formatted(PROJECT, saga), refused.getMessage());
+        assertEquals(List.of(), jira.sent);
+    }
+}

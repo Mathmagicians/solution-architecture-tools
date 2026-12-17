@@ -1,8 +1,9 @@
 # The toolchain of the decks: Node, the packages of the lockfile, and the Chromium the export prints with. The tag
 # is the playwright-chromium version of package.json, so the package finds its browser in the image.
+# The base is named by its tag and the digest of that tag, and a bump changes both.
 # the registry of the base image: Microsoft's, or the mirror MCR names, with its trailing slash
 ARG MCR=mcr.microsoft.com/
-FROM ${MCR}playwright:v1.64.1-noble
+FROM ${MCR}playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
 WORKDIR /slides
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund

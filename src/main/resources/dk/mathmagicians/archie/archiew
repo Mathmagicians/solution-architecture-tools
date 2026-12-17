@@ -1,0 +1,44 @@
+#!/bin/sh
+# archiew runs archie at the version archiew.properties names, beside this file. It downloads the jar of that
+# version once, from the release, into the folder of the user, and checks it against the SHA-256 of the
+# properties on every run; without that SHA-256 it runs nothing. A machine needs Java 25, curl, and nothing
+# installed of archie. archie wrapper writes both files.
+set -eu
+
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+properties=$here/archiew.properties
+
+# value <key>: what the properties give the key; a file written on Windows ends its lines with a carriage return
+value() { sed -n "s/^$1=//p" "$properties" | tr -d '\r' | head -n 1; }
+
+[ -f "$properties" ] || { echo "archiew: $properties is missing: archie wrapper writes it" >&2; exit 1; }
+version=$(value version)
+sha256=$(value sha256)
+[ -n "$version" ] || { echo "archiew: $properties names no version" >&2; exit 1; }
+
+home=${ARCHIEW_HOME:-$HOME/.cache/archiew}
+jar=$home/archie-$version.jar
+
+if [ ! -f "$jar" ]; then
+  url=$(value url)
+  url=${url:-https://github.com/Mathmagicians/solution-architecture-tools/releases/download/v$version/archie-$version.jar}
+  mkdir -p "$home"
+  curl -fsSL -o "$jar.part" "$url" || { rm -f "$jar.part"; echo "archiew: no download of $url" >&2; exit 1; }
+  mv "$jar.part" "$jar"
+fi
+
+# the jar is checked on every run, and a jar that is not the one of the properties is never run
+got=$( (sha256sum "$jar" 2> /dev/null || shasum -a 256 "$jar") | cut -d' ' -f1)
+if [ -z "$sha256" ]; then
+  rm -f "$jar"
+  echo "archiew: $properties names no SHA-256, and archie $version is not run without: its jar has sha256=$got" >&2
+  exit 1
+elif [ "$got" != "$sha256" ]; then
+  rm -f "$jar"
+  echo "archiew: the jar of archie $version has the SHA-256 $got, and $properties says $sha256" >&2
+  exit 1
+fi
+
+java=java
+if [ -n "${JAVA_HOME:-}" ]; then java=$JAVA_HOME/bin/java; fi
+exec "$java" -jar "$jar" "$@"

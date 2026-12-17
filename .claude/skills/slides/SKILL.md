@@ -43,8 +43,9 @@ built, this skill holds what a slide says and how it looks.
   architecture decision record are such boxes: the change, `+2`, `-1`, `=`, above its score before and after, on
   1 to 5. The colour is on the value only: green for better, red for worse.
 - Icons are line drawings in black on white. A new colour needs a reason.
-- A logo where a technology is named, the owner's own file, its origin named when it enters the repository. No
-  emoji.
+- A logo where a technology is named, the owner's own file, its origin named when it enters the repository.
+- An emoji is the author's to decide, deck by deck: one that is there stays, and none is added or removed
+  without the author's word.
 - A cross is for what is impossible, and for nothing else. A tick is for what a test shows; what is claimed and
   reached by no test is marked as to check.
 - A stamp marks a state: Draft, In review, Decided.

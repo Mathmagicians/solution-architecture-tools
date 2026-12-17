@@ -1,3 +1,6 @@
+---
+confluence-columns: code-right
+---
 # Trench | The Way Out
 
 > Three steps out of the trench, the first one this sprint.
@@ -5,7 +8,7 @@
 | Step | What | Who | State |
 |---|---|---|---|
 | 1 | Map the trench: what is deployed, and where | @Digby.Spade | {status:Done:Green} |
-| 2 | Build the ladder: one pipeline for every service | @Greta.Gnome | {status:In progress:Blue} |
+| 2 | ![The ladder](ladder.svg "sm") Build the ladder: one pipeline for every service | @Greta.Gnome | {status:In progress:Blue} |
 | 3 | Climb: a release a week, **every** week | @Archie.Diagnome | {status:Waiting:Grey} |
 
 ## How deep it is
@@ -16,6 +19,8 @@
 - no decision written down before [[Trench | Decision Log]]
 
 ## The ladder
+
+![The ladder: two rails and five rungs, leaning out of the trench](ladder.svg "lg")
 
 1. A service builds with one command.
 2. The pipeline runs the same command.

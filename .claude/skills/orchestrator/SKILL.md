@@ -6,12 +6,12 @@ description: How a session that runs a release stays on one spec with the sessio
 # Orchestrator
 
 The session that orchestrates knows what is signed, what is being built, and what is open, and hands out the
-work. themathmagician decides; the orchestrator brings each decision with a recommendation and carries the answer
+work. themathmagician decides; the orchestrator brings each decision as a choice of the `archie-brief` skill and carries the answer
 to the peers.
 
 ## Know the state from the tree
 
-- Before a status, a question, or a recommendation: `git status`, the files it names, and the plan files of the
+- Before a status, a question, or a brief: `git status`, the files it names, and the plan files of the
   release. A peer's message is a pointer to read, and the tree is the fact.
 - Once per working day the tree is read against the plan: what is built or staged with no entry, and what the plan
   calls open that is built. Each difference becomes an entry the same day.
@@ -56,7 +56,8 @@ to the peers.
 ## Reporting to themathmagician
 
 - What is proven carries its test line; what is written and not played is said to be so.
-- A decision comes with what it is, why it is theirs, the options, and one recommendation. Tasks are named by what
+- A decision comes with what it is, why it is theirs, and its alternatives weighed, a choice of the `archie-brief`
+  skill, with no pick. Tasks are named by what
   they do, never by a number alone.
 - A peer's gap is named with the session that left it and what closes it.
 - A blocker a peer names from its sandbox is relayed only when the peer ran the command and sends the refusal with

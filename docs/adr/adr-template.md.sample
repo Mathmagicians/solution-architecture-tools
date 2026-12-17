@@ -1,9 +1,9 @@
 # ADR<number>: <title>
 
-| | |
+| `[0]-[0]` | kept by `archie adr` |
 |---|---|
 | Status | Draft |
-| Date | <date> |
+| Created | <date>, <author> |
 | Approved by | Pending |
 
 ## Impact at a glance

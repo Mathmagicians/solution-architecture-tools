@@ -1,0 +1,104 @@
+package dk.mathmagicians.archie.atlassian;
+
+import dk.mathmagicians.archie.atlassian.Storage.Name;
+
+/// The storage format of a page as a test expects it, and as Confluence holds it, built from its
+/// parts: a macro with its parameters and its body, a list, a table, a link, and an image. The XML
+/// is typed here, so the page a test expects is no copy of the format the code writes; a name is
+/// the one [Storage.Name] has.
+final class StorageFixtures {
+
+    private StorageFixtures() {}
+
+    /// How a macro opens: with its name.
+    static String opens(String name) {
+        return "<ac:structured-macro %s=\"%s\">".formatted(Name.AC_NAME, name);
+    }
+
+    /// A macro: its name, and what it holds, its parameters before its body.
+    static String macro(String name, String... holds) {
+        return "%s%s</ac:structured-macro>".formatted(opens(name), String.join("", holds));
+    }
+
+    static String parameter(String name, String value) {
+        return "<ac:parameter %s=\"%s\">%s</ac:parameter>".formatted(Name.AC_NAME, name, value);
+    }
+
+    /// The body of a macro that holds elements of a page.
+    static String richText(String... elements) {
+        return "<ac:rich-text-body>%s</ac:rich-text-body>".formatted(String.join("", elements));
+    }
+
+    /// The body of a code macro: its text, as it stands.
+    static String plainText(String text) {
+        return "<ac:plain-text-body><![CDATA[%s]]></ac:plain-text-body>".formatted(text);
+    }
+
+    /// The code macro of a fence: its language, and the text it holds.
+    static String code(String language, String text) {
+        return macro(Name.CODE, parameter(Name.LANGUAGE, language), plainText(text));
+    }
+
+    /// The macro as Confluence holds one a colleague made wide, with attributes no file writes.
+    static String madeWide(String macro) {
+        return macro.replaceFirst(">", " ac:schema-version=\"1\" data-layout=\"wide\">");
+    }
+
+    /// A list: its tag, and its items.
+    static String list(String tag, String... items) {
+        return "<%1$s>\n%2$s</li></%1$s>\n".formatted(tag, String.join("</li>\n", items));
+    }
+
+    /// An item of a list, as it opens: its text on a line, and the lists under it.
+    static String item(String text, String... under) {
+        return "<li>%s\n%s".formatted(text, String.join("", under));
+    }
+
+    /// A table: its rows.
+    static String table(String... rows) {
+        return "<table><tbody>\n%s</tbody></table>\n".formatted(String.join("", rows));
+    }
+
+    /// A row of a table: its cells.
+    static String rowOf(String... cells) {
+        return "<tr>%s</tr>\n".formatted(String.join("", cells));
+    }
+
+    /// A cell of a row: its tag, a header or none, and what it holds.
+    static String cell(String tag, String holds) {
+        return "<%s>%s</%s>".formatted(tag, holds, tag);
+    }
+
+    /// A link to a page of the mirror: its whole title, and the name the text links it by.
+    static String pageLink(String title, String name) {
+        return ("<ac:link><ri:page ri:content-title=\"%s\"/><ac:plain-text-link-body>"
+                        + "<![CDATA[%s]]></ac:plain-text-link-body></ac:link>")
+                .formatted(title, name);
+    }
+
+    /// A link: where it leads, and what it shows.
+    static String link(String address, String shows) {
+        return "<a href=\"%s\">%s</a>".formatted(address, shows);
+    }
+
+    /// A smart link: Confluence shows what the address leads to.
+    static String smartLink(String address) {
+        return "<a href=\"%1$s\" data-card-appearance=\"inline\">%1$s</a>".formatted(address);
+    }
+
+    /// An image shown from its address.
+    static String imageAt(String alt, String address) {
+        return "<ac:image ac:alt=\"%s\"><ri:url ri:value=\"%s\"/></ac:image>"
+                .formatted(alt, address);
+    }
+
+    /// The image as wide as the width, which its first tag says.
+    static String sized(String image, Object width) {
+        return image.replaceFirst(">", " ac:width=\"%s\">".formatted(width));
+    }
+
+    /// The path of an image in a file of Markdown, with the title that names its size.
+    static String ofSize(String path, String size) {
+        return "%s \"%s\"".formatted(path, size);
+    }
+}

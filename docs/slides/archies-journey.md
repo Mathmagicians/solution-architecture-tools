@@ -4,7 +4,9 @@ title: Archie's journey
 info: Archie Diagnome, a unix wizard in a corporate world, and what archie does for her. One page.
 transition: fade-out
 layout: two-cols-header
-class: text-sm px-20 py-12
+layoutClass: gap-x-12
+class: text-sm min-w-0
+zoom: 0.85
 ---
 
 <div class="flex items-center justify-between gap-10">
@@ -35,7 +37,7 @@ Archie Diagnome thinks in pipes. Her enterprise thinks in pages, tickets, and st
 
 ::left::
 
-<div class="pr-12 pt-4">
+<div class="pt-4">
 
 ### 🕳️ The trench
 
@@ -61,7 +63,7 @@ One home for a text and a drawing, and Archie is home for dinner. 🍄
 
 ::right::
 
-<div class="pl-12 pt-4">
+<div class="pt-4">
 
 <div class="scale-85 origin-top-left">
 
@@ -69,7 +71,7 @@ One home for a text and a drawing, and Archie is home for dinner. 🍄
 
 </div>
 
-<div class="mt-8">
+<div class="mt-2">
 
 ### 🏆 The treasure
 
@@ -80,5 +82,17 @@ One home for a text and a drawing, and Archie is home for dinner. 🍄
 </div>
 
 </div>
+
+</div>
+
+---
+
+# 🗺️ The journey, drawn
+
+<img src="/diagrams/archies-journey.svg" alt="Archie's journey: from her garden, into the trench, and home again" class="mx-auto mt-6 max-h-85 bg-white rounded-lg p-3" />
+
+<div class="mt-4 text-sm opacity-80 text-center">
+
+Written as text in `docs/diagrams`, drawn by `archie diagrams generate`.
 
 </div>

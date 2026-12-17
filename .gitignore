@@ -1,7 +1,5 @@
 # the account and its tokens, and what a machine sets for make
 .archie
-# the name of that file before the tool was called archie
-.arch-tool
 *.private
 
 .gradle
