@@ -21,7 +21,7 @@ public final class Account {
 
     static final String FILE = ".archie";
 
-    private static final String ENVIRONMENT = "the environment";
+    static final String ENVIRONMENT = "the environment";
 
     static final String OF_THE_HOME_FOLDER = "~/" + FILE;
 

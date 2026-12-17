@@ -19,6 +19,10 @@ copies.
 | The settings of a site and their comments | the template `archie.yaml` the tool brings | `archie init`, `Settings`, the example |
 | The logo and the greeting | `logo.txt` beside the classes | the tool's help, `make help` |
 | The conventions of a page and an issue | the README, How a page is written, and `example/` | the renderers, their tests |
+| A word of the command line: a command, a subcommand, a flag | a constant of the class that reads it, `Jira.COMMENT`, `Archie.FILES_FOLLOW` | the dispatch, the help of another class, the tests |
+| The names Jira has for what it is sent and answers | `Issues.Field` | `Issues`, `Jira`, `IssueFixtures` |
+| The names of the storage format: its macros, their parameters, its tags | `Storage.Name` | `Storage`, `FromStorage`, `StorageFixtures` |
+| What a test builds: a file of settings, a line of the command, an issue, a record, a fragment of a page | the `*Fixtures` class of that thing, a factory or a builder | the tests, which type no part of it |
 | A skill the tool brings | `.claude/skills/archie-<name>/SKILL.md` of this repository | the build packs it, `archie init` writes it, the code names it by `Brief.skill` |
 | The version | the git tag | Gradle, `make version`, the release |
 | How anything runs | the Makefile | humans, every workflow step, the README's commands |

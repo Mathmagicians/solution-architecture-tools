@@ -1,5 +1,9 @@
 package dk.mathmagicians.archie;
 
+import static dk.mathmagicians.archie.AdrFixtures.key;
+import static dk.mathmagicians.archie.AdrFixtures.lines;
+import static dk.mathmagicians.archie.AdrFixtures.ofTheTool;
+import static dk.mathmagicians.archie.SettingsFixtures.settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -10,18 +14,26 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class BriefTest {
 
-    private static final String SETTINGS = "archie.yaml";
-    private static final String ON = "brief:\n  enabled: true\n";
-    private static final String SKILL = ".claude/skills/archie-brief/SKILL.md";
-    private static final String ASKED = "the pages of Confluence";
+    /// what is briefed, as the words of the command and as the program is asked for it
+    private static final List<String> WORDS = List.of("the pages", "of Confluence");
+
+    private static final String WHAT_IS_BRIEFED = String.join(" ", WORDS);
+    private static final String OURS = "our own brief\n";
+    private static final String ANOTHER = "another";
+    private static final String A_VERSION = "2.1.0 (Claude Code)";
+
+    /// how a skill opens: its name, in the header claude reads
+    private static final String OPENS = "---\nname: %s\n";
 
     @TempDir Path folder;
 
@@ -36,8 +48,16 @@ class BriefTest {
         return ended;
     }
 
-    private void settings(String yaml) throws IOException {
-        Files.writeString(folder.resolve(SETTINGS), yaml);
+    /// The settings with the briefs on, and what else the section says: a key and what it says.
+    private void theBriefsAreOn(String... keysAndValues) throws IOException {
+        Files.writeString(
+                folder.resolve(Init.SETTINGS), settings().on(Brief.SECTION, keysAndValues).text());
+    }
+
+    private void theSkillOfTheFolderIs(String prompt) throws IOException {
+        Path skill = folder.resolve(Brief.SKILL);
+        Files.createDirectories(skill.getParent());
+        Files.writeString(skill, prompt);
     }
 
     private void brief(String size, String detail, String... words) {
@@ -49,67 +69,83 @@ class BriefTest {
         return commands.get(0);
     }
 
+    /// The prompt the program was given: the word after its flag.
+    private String prompt() {
+        List<String> given = given();
+        return given.get(given.indexOf(Brief.PROMPT) + 1);
+    }
+
     @Test
     void theProgramGetsThePromptAndWhatIsBriefedWithTheSizeAndTheDetailOfTheTool()
             throws IOException {
-        settings(ON);
+        theBriefsAreOn();
 
-        brief(null, null, "the pages", "of Confluence");
+        brief(null, null, WORDS.toArray(String[]::new));
 
+        String asked =
+                Brief.ASKED.formatted(
+                        ofTheTool(Brief.SIZE), ofTheTool(Brief.DETAIL), WHAT_IS_BRIEFED);
         assertEquals(
-                List.of(
-                        "claude",
-                        "-p",
-                        "--append-system-prompt",
-                        Brief.seed(),
-                        "archie-brief --size s --detail 2 " + ASKED),
+                List.of(ofTheTool(Brief.PROGRAM), Brief.PRINT, Brief.PROMPT, Brief.seed(), asked),
                 given());
     }
 
     @Test
     void theOptionsWinOverTheSettingsAndTheSettingsOverTheTool() throws IOException {
-        settings(ON + "  size: l\n  detail: 4\n  program: another\n");
+        String size = Brief.SIZES.getLast();
+        String detail = Brief.DETAILS.getFirst();
+        String sizeAsked = Brief.SIZES.getFirst();
+        String detailAsked = Brief.DETAILS.getLast();
+        theBriefsAreOn(
+                key(Brief.SIZE), size, key(Brief.DETAIL), detail, key(Brief.PROGRAM), ANOTHER);
 
-        brief(null, null, ASKED);
-        brief("xs", "5", ASKED);
+        brief(null, null, WHAT_IS_BRIEFED);
+        brief(sizeAsked, detailAsked, WHAT_IS_BRIEFED);
 
-        assertEquals("another", commands.get(0).get(0));
-        assertEquals("archie-brief --size l --detail 4 " + ASKED, commands.get(0).get(4));
-        assertEquals("archie-brief --size xs --detail 5 " + ASKED, commands.get(1).get(4));
+        assertEquals(ANOTHER, commands.getFirst().getFirst());
+        assertEquals(
+                Brief.ASKED.formatted(size, detail, WHAT_IS_BRIEFED),
+                commands.getFirst().getLast());
+        assertEquals(
+                Brief.ASKED.formatted(sizeAsked, detailAsked, WHAT_IS_BRIEFED),
+                commands.getLast().getLast());
     }
 
     @Test
     void thePromptIsTheSkillOfTheFolderBeforeTheOneOfTheTool() throws IOException {
-        settings(ON);
-        Files.createDirectories(folder.resolve(SKILL).getParent());
-        Files.writeString(folder.resolve(SKILL), "our own brief\n");
+        theBriefsAreOn();
+        theSkillOfTheFolderIs(OURS);
 
-        brief(null, null, ASKED);
+        brief(null, null, WHAT_IS_BRIEFED);
 
-        assertEquals("our own brief\n", given().get(3));
+        assertEquals(OURS, prompt());
     }
 
     @Test
     void thePromptIsTheFileTheSettingNamesBeforeTheSkillOfTheFolder() throws IOException {
-        settings(ON + "  ai-prompt: docs/brief.md\n");
-        Files.createDirectories(folder.resolve(SKILL).getParent());
-        Files.writeString(folder.resolve(SKILL), "our own brief\n");
-        Files.createDirectories(folder.resolve("docs"));
-        Files.writeString(folder.resolve("docs/brief.md"), "the named brief\n");
+        String named = "docs/brief.md";
+        String ofTheFile = "the named brief\n";
+        theBriefsAreOn(key(Brief.AI_PROMPT), named);
+        theSkillOfTheFolderIs(OURS);
+        Path file = folder.resolve(named);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, ofTheFile);
 
-        brief(null, null, ASKED);
+        brief(null, null, WHAT_IS_BRIEFED);
 
-        assertEquals("the named brief\n", given().get(3));
+        assertEquals(ofTheFile, prompt());
     }
 
     @Test
     void aPromptTheSettingNamesThatIsNotThereIsRefusedWithTheSetting() throws IOException {
-        settings(ON + "  ai-prompt: nowhere.md\n");
+        String nowhere = "nowhere.md";
+        theBriefsAreOn(key(Brief.AI_PROMPT), nowhere);
 
-        Refused refused = assertThrows(Refused.class, () -> brief(null, null, ASKED));
+        Refused refused = assertThrows(Refused.class, () -> brief(null, null, WHAT_IS_BRIEFED));
 
-        assertTrue(
-                refused.getMessage().startsWith(SETTINGS + ": brief.ai-prompt: "),
+        String noFile = Refused.noFile(folder.resolve(nowhere)).getMessage();
+        assertEquals(
+                Brief.NO_PROMPT.formatted(Init.SETTINGS, Brief.AI_PROMPT, noFile),
                 refused.getMessage());
         assertEquals(List.of(), commands);
     }
@@ -118,53 +154,65 @@ class BriefTest {
     void thePromptTheToolBringsIsTheSkillAndNamesNobody() {
         String seed = Brief.seed();
 
-        assertTrue(seed.startsWith("---\nname: archie-brief\n"), seed.substring(0, 40));
+        assertTrue(seed.startsWith(OPENS.formatted(Brief.NAME)), seed.substring(0, 40));
         assertFalse(seed.contains("themathmagician"));
         assertFalse(seed.contains("CLAUDE.md"));
     }
 
     @Test
     void aBriefOfASectionThatIsOffIsRefusedAndTheProgramIsNotCalled() {
-        Refused refused = assertThrows(Refused.class, () -> brief(null, null, ASKED));
+        Refused refused = assertThrows(Refused.class, () -> brief(null, null, WHAT_IS_BRIEFED));
 
-        assertEquals("brief is off: archie init brief turns it on", refused.getMessage());
+        assertEquals(
+                Settings.ofOrDefaults(folder).off(Brief.SECTION).getMessage(),
+                refused.getMessage());
         assertEquals(List.of(), commands);
     }
 
+    static Stream<Arguments> aSizeOrADetailThatIsNone() {
+        String size = ofTheTool(Brief.SIZE);
+        String detail = ofTheTool(Brief.DETAIL);
+        return Stream.of(
+                Arguments.of("huge", detail), Arguments.of(size, "6"), Arguments.of(size, "deep"));
+    }
+
     @ParameterizedTest
-    @CsvSource({"huge,2", "s,6", "s,deep"})
+    @MethodSource("aSizeOrADetailThatIsNone")
     void aSizeOrADetailThatIsNoneIsRefusedWithTheUsage(String size, String detail)
             throws IOException {
-        settings(ON);
+        theBriefsAreOn();
 
-        Refused refused = assertThrows(Refused.class, () -> brief(size, detail, ASKED));
+        Refused refused = assertThrows(Refused.class, () -> brief(size, detail, WHAT_IS_BRIEFED));
 
-        assertTrue(refused.getMessage().startsWith("usage: archie brief "), refused.getMessage());
+        assertEquals(Refused.usage(Brief.USAGE).getMessage(), refused.getMessage());
         assertEquals(List.of(), commands);
     }
 
     @Test
     void withoutWhatIsBriefedTheUsageIsTheRefusal() throws IOException {
-        settings(ON);
+        theBriefsAreOn();
 
         Refused refused = assertThrows(Refused.class, () -> brief(null, null));
 
-        assertTrue(refused.getMessage().startsWith("usage: archie brief "), refused.getMessage());
+        assertEquals(Refused.usage(Brief.USAGE).getMessage(), refused.getMessage());
     }
 
     @Test
     void aProgramThatEndsRedIsRefusedWithItsCode() throws IOException {
-        settings(ON);
+        theBriefsAreOn();
         ended = 3;
 
-        Refused refused = assertThrows(Refused.class, () -> brief(null, null, ASKED));
+        Refused refused = assertThrows(Refused.class, () -> brief(null, null, WHAT_IS_BRIEFED));
 
-        assertEquals("claude ended with 3", refused.getMessage());
+        assertEquals(
+                Refused.endedWith(ofTheTool(Brief.PROGRAM), ended).getMessage(),
+                refused.getMessage());
     }
 
     @Test
     void aProgramThatIsNotOnTheMachineIsRefusedWithTheSettingThatNamesIt() throws IOException {
-        settings(ON + "  program: archie-has-no-such-program\n");
+        String noSuchProgram = "archie-has-no-such-program";
+        theBriefsAreOn(key(Brief.PROGRAM), noSuchProgram);
 
         Refused refused =
                 assertThrows(
@@ -176,18 +224,16 @@ class BriefTest {
                                         Archie::atTheTerminal,
                                         null,
                                         null,
-                                        List.of(ASKED)));
+                                        List.of(WHAT_IS_BRIEFED)));
 
-        assertTrue(
-                refused.getMessage().startsWith("archie-has-no-such-program is not on this"),
-                refused.getMessage());
-        assertTrue(refused.getMessage().contains("brief.program"), refused.getMessage());
+        assertEquals(Brief.notThere(noSuchProgram).getMessage(), refused.getMessage());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"2.1.0 (Claude Code)\n", "2.1.0 (Claude Code)\nand a second line\n"})
+    @ValueSource(strings = {A_VERSION + "\n", A_VERSION + "\nand a second line\n"})
     void checkSaysTheVersionTheProgramAnswersWith(String answered) throws IOException {
-        settings(ON);
+        theBriefsAreOn();
+        String program = ofTheTool(Brief.PROGRAM);
         List<String> asked = new ArrayList<>();
 
         Brief.check(
@@ -198,7 +244,7 @@ class BriefTest {
                 },
                 out.stream());
 
-        assertEquals(List.of("claude", "--version"), asked);
-        assertEquals("claude answers: 2.1.0 (Claude Code)\n", out.portable());
+        assertEquals(List.of(program, Archie.VERSION), asked);
+        assertEquals(lines(Brief.ANSWERS.formatted(program, A_VERSION)), out.portable());
     }
 }

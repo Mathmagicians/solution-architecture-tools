@@ -1,7 +1,25 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.asWideAsThePage;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.heading;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.layout;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.sideBySide;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.updated;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.fence;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.lines;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.code;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.macro;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.madeWide;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.ofSize;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.parameter;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.richText;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.sized;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import dk.mathmagicians.archie.atlassian.Storage.Name;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -12,118 +30,117 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class FromStorageTest {
 
-    private static final String IMAGE =
-            "<p><ac:image ac:alt=\"A hat\"%s><ri:attachment ri:filename=\"hat.png\"/></ac:image></p>";
-    private static final Map<String, Integer> SIZES = Map.of("sm", 48, "lg", 640);
+    /// a case is named by its rule, the first of its arguments
+    private static final String BY_ITS_RULE = "{0}";
+
+    /// the image: its alt text, the file Confluence holds, and the path a file names it by
+    private static final String A_HAT = "A hat";
+
+    private static final String HAT = "hat.png";
+    private static final String IN_ITS_FOLDER = "drawings/" + HAT;
+    private static final String SM = "sm";
+    private static final String LG = "lg";
+    private static final Map<String, Integer> SIZES = Map.of(SM, 48, LG, 640);
+    private static final String BASH = "bash";
 
     private static String pulled(String storage) {
-        return FromStorage.of(
-                        storage,
-                        Map.of(),
-                        List.of("drawings/hat.png"),
-                        "https://trench.example",
-                        SIZES)
+        return FromStorage.of(storage, Map.of(), List.of(IN_ITS_FOLDER), Trench.SITE, SIZES)
                 .strip();
     }
 
+    /// The Markdown a page is pulled as, a line each, without the line break that closes it.
+    private static String markdown(Object... parts) {
+        return String.join("\n", lines(parts));
+    }
+
     static Stream<Arguments> anImageOfConfluenceAndItsLine() {
+        String hat = ConfluenceFixtures.image(A_HAT, HAT);
+        String unsized = image(A_HAT, IN_ITS_FOLDER);
+        String small = image(A_HAT, ofSize(IN_ITS_FOLDER, SM));
         return Stream.of(
                 Arguments.of(
                         "an image as wide as a size comes with the name of that size",
-                        " ac:width=\"48\"",
-                        "![A hat](drawings/hat.png \"sm\")"),
-                Arguments.of(
-                        "an image without a width comes without a size",
-                        "",
-                        "![A hat](drawings/hat.png)"),
+                        sized(hat, SIZES.get(SM)),
+                        small),
+                Arguments.of("an image without a width comes without a size", hat, unsized),
                 Arguments.of(
                         "a width no size has takes the name of the nearest",
-                        " ac:width=\"400\"",
-                        "![A hat](drawings/hat.png \"lg\")"),
-                Arguments.of(
-                        "of two sizes as near, the smaller is taken",
-                        " ac:width=\"344\"",
-                        "![A hat](drawings/hat.png \"sm\")"),
+                        sized(hat, 400),
+                        image(A_HAT, ofSize(IN_ITS_FOLDER, LG))),
+                Arguments.of("of two sizes as near, the smaller is taken", sized(hat, 344), small),
                 Arguments.of(
                         "a width that is no whole number comes without a size",
-                        " ac:width=\"50%\"",
-                        "![A hat](drawings/hat.png)"));
+                        sized(hat, "50%"),
+                        unsized));
     }
 
     @Test
     void aPageInALayoutIsPulledTopToBottomWithoutTheDayOfItsFirstCell() {
+        String ladder = "The ladder";
+        String command = "One command.";
+        String check = "make check";
         assertEquals(
-                "## The ladder\n\nOne command.\n\n```bash\nmake check\n```",
+                markdown("## " + ladder, "", command, "", fence(BASH, check)),
                 pulled(
-                        "<ac:layout>\n<ac:layout-section ac:type=\"single\"><ac:layout-cell>\n"
-                                + "<p>Updated: 2026-12-14</p>\n<h2>The ladder</h2>\n"
-                                + "</ac:layout-cell></ac:layout-section>\n"
-                                + "<ac:layout-section ac:type=\"two_equal\"><ac:layout-cell>\n"
-                                + "<p>One command.</p>\n</ac:layout-cell><ac:layout-cell>\n"
-                                + "<ac:structured-macro ac:name=\"code\"><ac:parameter"
-                                + " ac:name=\"language\">bash</ac:parameter><ac:plain-text-body>"
-                                + "<![CDATA[make check\n]]></ac:plain-text-body>"
-                                + "</ac:structured-macro>\n</ac:layout-cell></ac:layout-section>\n"
-                                + "</ac:layout>\n"));
+                        layout(
+                                asWideAsThePage(updated("2026-12-14") + heading(ladder)),
+                                sideBySide(paragraph(command), code(BASH, file(check)) + "\n"))));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("anImageOfConfluenceAndItsLine")
-    void anImageIsPulledWithTheNameOfItsSize(String rule, String width, String line) {
-        assertEquals(line, pulled(IMAGE.formatted(width)));
+    void anImageIsPulledWithTheNameOfItsSize(String rule, String image, String line) {
+        assertEquals(line, pulled(paragraph(image)));
     }
 
-    private static final String FOLD =
-            "<ac:structured-macro ac:name=\"expand\" ac:schema-version=\"1\" data-layout=\"wide\">"
-                    + "<ac:parameter ac:name=\"title\">Click to see the ladder</ac:parameter>"
-                    + "<ac:parameter ac:name=\"breakoutWidth\">1011</ac:parameter>"
-                    + "<ac:rich-text-body>%s</ac:rich-text-body></ac:structured-macro>";
-    private static final String CODE =
-            "<ac:structured-macro ac:name=\"code\"><ac:parameter ac:name=\"language\">bash"
-                    + "</ac:parameter><ac:plain-text-body><![CDATA[dig up]]></ac:plain-text-body>"
-                    + "</ac:structured-macro>";
+    /// A fold as Confluence holds one a colleague made wide: its title, its width, and its body.
+    private static String fold(String title, String... body) {
+        return madeWide(
+                macro(
+                        Name.EXPAND,
+                        parameter(Name.TITLE, title),
+                        parameter("breakoutWidth", "1011"),
+                        richText(body)));
+    }
+
+    /// The block a fold is pulled as: its summary, and the lines it folds.
+    private static String folded(String summary, Object... folds) {
+        return markdown(
+                Markdown.FOLD,
+                Markdown.SUMMARY.formatted(summary),
+                "",
+                lines(folds),
+                "",
+                Markdown.FOLD_END);
+    }
 
     static Stream<Arguments> aFoldOfConfluenceAndItsBlock() {
+        String seeTheLadder = "Click to see the ladder";
+        String weDig = "We dig upwards.";
+        String up = "Up.";
+        String digUp = "dig up";
+        String theWayOut = "The way out is up.";
+        String aboveGround = "Above ground.";
         return Stream.of(
                 Arguments.of(
                         "a fold comes as the block a browser folds, its title the summary",
-                        FOLD.formatted("<p>We dig upwards.</p>"),
-                        """
-                        <details>
-                        <summary>Click to see the ladder</summary>
-
-                        We dig upwards.
-
-                        </details>"""),
+                        fold(seeTheLadder, paragraph(weDig)),
+                        folded(seeTheLadder, weDig)),
                 Arguments.of(
                         "the title of a fold comes with its characters as they are read",
-                        FOLD.formatted("<p>Up.</p>").replace("Click to see", "Dig &amp; climb"),
-                        """
-                        <details>
-                        <summary>Dig & climb the ladder</summary>
-
-                        Up.
-
-                        </details>"""),
+                        fold("Dig &amp; climb the ladder", paragraph(up)),
+                        folded("Dig & climb the ladder", up)),
                 Arguments.of(
                         "a code block in a fold ends itself, and the fold ends after what follows it",
-                        FOLD.formatted(CODE + "<p>The way out is up.</p>") + "<p>Above ground.</p>",
-                        """
-                        <details>
-                        <summary>Click to see the ladder</summary>
-
-                        ```bash
-                        dig up
-                        ```
-
-                        The way out is up.
-
-                        </details>
-
-                        Above ground."""));
+                        fold(seeTheLadder, code(BASH, digUp), paragraph(theWayOut))
+                                + paragraph(aboveGround),
+                        markdown(
+                                folded(seeTheLadder, fence(BASH, digUp), "", theWayOut),
+                                "",
+                                aboveGround)));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aFoldOfConfluenceAndItsBlock")
     void aFoldIsPulledAsABlockWithItsTitleAndItsBody(String rule, String storage, String block) {
         assertEquals(block, pulled(storage));

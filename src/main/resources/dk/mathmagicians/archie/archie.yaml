@@ -12,7 +12,7 @@
 # The architecture decision records, for archie adr. It needs nothing outside the tool, and is always on
 adr:
   # The folder of the architecture decision records, from this file: archie adr add writes a record there.
-  # Leave it out for docs/adr. Under the folder of the pages, the records are mirrored to Confluence with them
+  # Leave it out for docs/adr
   # records: docs/adr
   # More than one set of records, in place of the one folder: a name and a folder each, as
   #   records:
@@ -50,6 +50,17 @@ confluence:
   root-page:
   # The folder of the pages, from this file: a .md file is a page, a folder a page with children
   pages:
+  # More than one set of pages, in place of the one folder and root-page above: a name each, with its folder
+  # and the id of the page it hangs under, as
+  #   pages:
+  #     burrow:
+  #       folder: docs/pages
+  #       root-page: 1001
+  #     guild:
+  #       folder: docs/guild
+  #       root-page: 2002
+  # A command takes every set, and status, diff, and pull take one with --pages <name>. A set has titles of
+  # its own
   # The file of the people a page mentions, a line per person: @First.Last, a tab, the account id of Atlassian
   people:
   # The status a page gets when its file names none

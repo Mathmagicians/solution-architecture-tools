@@ -51,7 +51,8 @@ final class Plan {
         STATUS('T'),
         EDITED('U'),
         PULLED('<'),
-        ATTACH('+');
+        ATTACH('+'),
+        NOT_OURS('?');
 
         final char sign;
 
@@ -63,6 +64,12 @@ final class Plan {
     static final String LINE = "%s %s";
     static final String OF_A_PAGE = "%s: %s";
     static final String SEEN = "%s: version %s of %s in Confluence, page id %s";
+
+    /// a page of the tree Confluence has, its id and its title, a level deeper than its parent
+    static final String LISTED = "%s %s";
+
+    static final String DEEPER = "  ";
+    static final String NOT_THERE_YET = "%s is not in Confluence: a push creates its page";
     static final String NOTHING = "nothing to push, the pages are as the files";
     static final String NOTHING_TO_PULL = "nothing to pull, no page was edited in Confluence";
     static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd-MM-yyyy");
@@ -155,6 +162,54 @@ final class Plan {
             Pull.difference(sideBySide, out);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    /// Prints the tree Confluence has under the root page and under each page a folder hangs on, or
+    /// under the page of the one file: a line per page, under its parent, and the sign of a page no
+    /// file names. It reads, and nothing is written: such a page is a colleague's.
+    void tree(Path only) {
+        List<Pages.Page> pages = Pages.of(folder);
+        readRemote(pages);
+        Set<String> ours = new HashSet<>();
+        String top = null;
+        for (Pages.Page page : pages) {
+            String id = idOf(page);
+            ours.add(id);
+            if (only != null && same(page.file(), only)) {
+                top = id;
+            }
+        }
+        if (only != null && top == null) {
+            throw new Refused(NO_PAGE_OF, only, folder);
+        }
+        if (only != null && top.isEmpty()) {
+            throw new Refused(NOT_THERE_YET, only);
+        }
+        Map<String, List<Remote>> under = new HashMap<>();
+        for (Remote page : remote.values()) {
+            under.computeIfAbsent(page.parent(), parent -> new ArrayList<>()).add(page);
+        }
+        List<Remote> tops =
+                only == null ? under.getOrDefault("", List.of()) : List.of(remote.get(top));
+        tops.forEach(page -> list(page, "", ours, under));
+    }
+
+    /// The id of the page of a file in Confluence, empty where Confluence has none.
+    private String idOf(Pages.Page page) {
+        if (page.isRoot()) {
+            return rootId;
+        }
+        return page.hangs()
+                ? Pages.header(page.file(), Pages.ID)
+                : pageOf(page.file(), page.title());
+    }
+
+    private void list(Remote page, String deep, Set<String> ours, Map<String, List<Remote>> under) {
+        Sign sign = ours.contains(page.id()) ? Sign.SAME : Sign.NOT_OURS;
+        out.println(LINE.formatted(sign.sign, deep + LISTED.formatted(page.id(), page.title())));
+        for (Remote child : under.getOrDefault(page.id(), List.of())) {
+            list(child, deep + DEEPER, ours, under);
         }
     }
 

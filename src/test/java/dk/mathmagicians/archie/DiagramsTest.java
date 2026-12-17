@@ -18,6 +18,13 @@ class DiagramsTest {
 
     private static final String SOURCES = "docs/diagrams";
     private static final String DRAWINGS = "docs/generated/diagrams";
+
+    /// a source, its drawing, the line `generate` prints for it, and the style of the folder
+    private static final String A_SOURCE = "flow.mmd";
+
+    private static final String ITS_DRAWING = "flow.svg";
+    private static final String DRAWN = DRAWINGS + "/" + ITS_DRAWING + "\n";
+    private static final String THE_STYLE = "diagrams.css";
     private static final String FLOW = "graph TD;\n  hat --> glasses;\n";
     private static final String STAR = "  glasses --> star;\n";
     private static final String SVG = "<svg>drawn</svg>";
@@ -94,12 +101,12 @@ class DiagramsTest {
     @Test
     void generateDrawsASourceAsAnSvgThatCarriesTheMarkOfItsSourceOnItsLastLine()
             throws IOException {
-        source("flow.mmd", FLOW);
+        source(A_SOURCE, FLOW);
 
-        run("generate");
+        run(Diagrams.GENERATE);
 
-        assertEquals(DRAWINGS + "/flow.svg\n", out.portable());
-        List<String> drawn = Files.readAllLines(drawing("flow.svg"));
+        assertEquals(DRAWN, out.portable());
+        List<String> drawn = Files.readAllLines(drawing(ITS_DRAWING));
         assertEquals(SVG, drawn.get(0));
         assertTrue(drawn.get(drawn.size() - 1).matches(MARK), drawn.toString());
     }
@@ -107,24 +114,24 @@ class DiagramsTest {
     @Test
     void generateThatStartsKrokiPrintsTheDrawingsOnlyAndSaysOnStderrThatKrokiAnswers()
             throws IOException {
-        source("flow.mmd", FLOW);
+        source(A_SOURCE, FLOW);
         krokiAnswers = false;
         dockerStartsKroki = true;
 
-        run("generate");
+        run(Diagrams.GENERATE);
 
-        assertEquals(DRAWINGS + "/flow.svg\n", out.portable());
+        assertEquals(DRAWN, out.portable());
         assertEquals("archie: Kroki answers at http://localhost:4747\n", err.portable());
     }
 
     @Test
     void generateWritesTheStyleOfTheRepositoryIntoADrawingAndItsMarkNamesIt() throws IOException {
-        source("flow.mmd", FLOW);
-        source("diagrams.css", PAPER);
+        source(A_SOURCE, FLOW);
+        source(THE_STYLE, PAPER);
 
-        run("generate");
+        run(Diagrams.GENERATE);
 
-        List<String> drawn = Files.readAllLines(drawing("flow.svg"));
+        List<String> drawn = Files.readAllLines(drawing(ITS_DRAWING));
         assertEquals(
                 "<svg>drawn<style><![CDATA[" + PAPER + "]]></style></svg>",
                 String.join("\n", drawn.subList(0, drawn.size() - 1)));
@@ -135,25 +142,25 @@ class DiagramsTest {
 
     @Test
     void statusNamesADrawingWhoseStyleChanged() throws IOException {
-        source("flow.mmd", FLOW);
-        source("diagrams.css", PAPER);
-        run("generate");
+        source(A_SOURCE, FLOW);
+        source(THE_STYLE, PAPER);
+        run(Diagrams.GENERATE);
         out.reset();
-        source("diagrams.css", PAPER + "text { font-family: serif; }\n");
+        source(THE_STYLE, PAPER + "text { font-family: serif; }\n");
 
-        run("status");
+        run(Diagrams.STATUS);
 
-        assertEquals("M " + DRAWINGS + "/flow.svg\n", out.portable());
+        assertEquals("M " + DRAWN, out.portable());
     }
 
     @Test
     void aSecondGenerateLeavesADrawingThatIsAsItsSourceAndAsksKrokiNothing() throws IOException {
-        source("flow.mmd", FLOW);
-        run("generate");
+        source(A_SOURCE, FLOW);
+        run(Diagrams.GENERATE);
         out.reset();
         krokiAnswers = false;
 
-        run("generate");
+        run(Diagrams.GENERATE);
 
         assertEquals("", out.text());
         assertEquals(1, drew.size());
@@ -166,36 +173,36 @@ class DiagramsTest {
 
     @Test
     void generateDrawsAgainADrawingWhoseSourceChanged() throws IOException {
-        source("flow.mmd", FLOW);
-        run("generate");
+        source(A_SOURCE, FLOW);
+        run(Diagrams.GENERATE);
         out.reset();
-        source("flow.mmd", FLOW + STAR);
+        source(A_SOURCE, FLOW + STAR);
 
-        run("generate");
+        run(Diagrams.GENERATE);
 
-        assertEquals(DRAWINGS + "/flow.svg\n", out.portable());
+        assertEquals(DRAWN, out.portable());
         assertEquals(2, drew.size());
     }
 
     @Test
     void statusNamesADrawingWhoseSourceChangedAndOneThatIsNotDrawnAndWritesNothing()
             throws IOException {
-        source("flow.mmd", FLOW);
-        run("generate");
+        source(A_SOURCE, FLOW);
+        run(Diagrams.GENERATE);
         out.reset();
-        source("flow.mmd", FLOW + STAR);
+        source(A_SOURCE, FLOW + STAR);
         source("gnome.puml", "@startuml\n@enduml\n");
 
-        run("status");
+        run(Diagrams.STATUS);
 
-        assertEquals("M " + DRAWINGS + "/flow.svg\nA " + DRAWINGS + "/gnome.svg\n", out.portable());
+        assertEquals("M " + DRAWN + "A " + DRAWINGS + "/gnome.svg\n", out.portable());
         assertEquals(1, drew.size());
         assertFalse(Files.exists(drawing("gnome.svg")));
     }
 
     @Test
     void downWhereKrokiIsNotUpStopsNothingAndSaysSo() {
-        run("down");
+        run(Archie.DOWN);
 
         assertEquals(List.of(List.of(UP.split(" ")), List.of(NETWORKS.split(" "))), ran);
         assertEquals("", out.text());
@@ -210,7 +217,7 @@ class DiagramsTest {
         dockerPrints.put(UP, "archie-kroki-mermaid\narchie-kroki\n");
         dockerPrints.put(NETWORKS, "archie-kroki\n");
 
-        run("down");
+        run(Archie.DOWN);
 
         assertEquals(
                 List.of(
@@ -225,26 +232,26 @@ class DiagramsTest {
 
     @Test
     void statusHasNoLineForADrawingThatIsAsItsSource() throws IOException {
-        source("flow.mmd", FLOW);
-        run("generate");
+        source(A_SOURCE, FLOW);
+        run(Diagrams.GENERATE);
         out.reset();
 
-        run("status");
+        run(Diagrams.STATUS);
 
         assertEquals("", out.text());
     }
 
     @Test
     void statusNamesADrawingThatAnotherKrokiDrew() throws IOException {
-        source("flow.mmd", FLOW);
-        run("generate");
+        source(A_SOURCE, FLOW);
+        run(Diagrams.GENERATE);
         out.reset();
         Files.writeString(
                 folder.resolve("archie.yaml"),
                 "diagrams:\n  image: yuzutech/kroki:9.9.9@sha256:" + "0".repeat(64) + "\n");
 
-        run("status");
+        run(Diagrams.STATUS);
 
-        assertEquals("M " + DRAWINGS + "/flow.svg\n", out.portable());
+        assertEquals("M " + DRAWN, out.portable());
     }
 }

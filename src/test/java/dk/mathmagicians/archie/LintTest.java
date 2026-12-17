@@ -3,6 +3,7 @@ package dk.mathmagicians.archie;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dk.mathmagicians.archie.atlassian.Confluence;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -86,6 +87,23 @@ class LintTest {
                 OK,
                 lint("adr:\n  records:\n    burrow: docs/adr\n    guild: guild/adr\n"),
                 err.text());
+    }
+
+    @Test
+    void theNamesOfTheSetsOfPagesAreTheRepositorysOwnAndNoFinding() throws IOException {
+        String guild = "guild";
+        SettingsFixtures sets =
+                SettingsFixtures.settings()
+                        .section(Confluence.COMMAND)
+                        .set(
+                                Confluence.PAGES,
+                                guild,
+                                Settings.FOLDER,
+                                guild,
+                                Confluence.ROOT_PAGE,
+                                "500");
+
+        assertEquals(OK, lint(sets.text()), err.text());
     }
 
     @Test

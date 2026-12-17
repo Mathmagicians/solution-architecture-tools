@@ -73,16 +73,22 @@ final class Slidev {
     private static final Path GENERATED = Path.of("build", "slides", "decks");
 
     /// the setting of the one port a deck plays on
-    private static final String PORT = "slidev.port";
+    static final String PORT = "slidev.port";
 
     private static final int LAST_PORT = 65535;
-    private static final String NO_PORT = "%s: %s: %s is no port, a number from 1 to " + LAST_PORT;
+    static final String NO_PORT = "%s: %s: %s is no port, a number from 1 to " + LAST_PORT;
 
     private static final String USAGE =
             "archie slidev list | up [<deck>] | check | down | export [<deck>...] | build"
                     + " [--base <path>] [<deck>...]";
 
     static final String SECTION = "slidev";
+
+    /// its subcommands, as they are typed; `export` and `build` are the commands of Slidev too
+    static final String LIST = "list";
+
+    static final String EXPORT = "export";
+    static final String BUILD = "build";
 
     /// The settings, as `archie.yaml` names them.
     private static final String DECKS = "slidev.decks";
@@ -107,6 +113,9 @@ final class Slidev {
     /// The folders of the image: the decks, the site it builds, and what it exports.
     private static final String IN_IMAGE_DECKS = "/slides";
 
+    /// between the parts of a path of the image, and of the address of a site
+    private static final String SLASH = "/";
+
     /// the setting of the folder of the drawings, and where Slidev serves them from
     private static final String DRAWINGS = "diagrams.drawings";
 
@@ -117,7 +126,10 @@ final class Slidev {
     private static final String IN_IMAGE_SITE = "/site";
     private static final String IN_IMAGE_EXPORTS = "/pdf";
 
-    private static final String DOCKER = "docker";
+    private static final String DOCKER = Archie.DOCKER;
+
+    /// what Docker is asked for the containers that are up
+    static final String PS = "ps";
 
     /// a person's own line: the mirror a machine that may not ask Microsoft's registry asks instead
     static final String MIRROR = "MCR";
@@ -130,9 +142,9 @@ final class Slidev {
 
     private static final String ADDRESS = "http://localhost:%d";
     private static final String LISTED = "%s\t%s";
-    private static final String NONE_UP = "no deck is up: archie slidev up <deck>";
+    static final String NONE_UP = "no deck is up: archie slidev up <deck>";
     private static final String NO_DECK = "no deck %s in %s%s";
-    private static final String NO_DECKS = "no deck in %s: a .md file is one";
+    static final String NO_DECKS = "no deck in %s: a .md file is one";
     private static final String NO_IMAGE =
             "the image of Slidev this tool publishes is not there yet: name your own Dockerfile"
                     + " with the setting %s of %s";
@@ -178,17 +190,17 @@ final class Slidev {
         String subcommand = words.isEmpty() ? "" : words.get(0);
         List<String> named = words.subList(Math.min(1, words.size()), words.size());
         Slidev slidev = new Slidev(folder, account, out, docker);
-        if (subcommand.equals("list") && named.isEmpty()) {
+        if (subcommand.equals(LIST) && named.isEmpty()) {
             slidev.list();
-        } else if (subcommand.equals("up") && named.size() <= 1) {
+        } else if (subcommand.equals(Archie.UP) && named.size() <= 1) {
             slidev.up(named);
-        } else if (subcommand.equals("check") && named.isEmpty()) {
+        } else if (subcommand.equals(Archie.CHECK) && named.isEmpty()) {
             slidev.check();
-        } else if (subcommand.equals("down") && named.isEmpty()) {
+        } else if (subcommand.equals(Archie.DOWN) && named.isEmpty()) {
             slidev.down();
-        } else if (subcommand.equals("export")) {
+        } else if (subcommand.equals(EXPORT)) {
             slidev.export(named);
-        } else if (subcommand.equals("build")) {
+        } else if (subcommand.equals(BUILD)) {
             slidev.build(named, base);
         } else {
             throw Refused.usage(USAGE);
@@ -299,16 +311,16 @@ final class Slidev {
     private void export(List<String> named) {
         Path exports = Path.of(settings.value(EXPORTS));
         for (String deck : decks(named)) {
-            List<String> run = played(deck, exports, IN_IMAGE_EXPORTS, "export");
+            List<String> run = played(deck, exports, IN_IMAGE_EXPORTS, EXPORT);
             List<String> waits = List.of("--wait", "3000", "--timeout", "120000", "--output");
             List<String> pdf = new ArrayList<>(run);
             pdf.addAll(waits);
-            pdf.add(IN_IMAGE_EXPORTS + "/" + deck + PDF);
+            pdf.add(IN_IMAGE_EXPORTS + SLASH + deck + PDF);
             docker(pdf);
             List<String> powerPoint = new ArrayList<>(run);
             powerPoint.addAll(List.of(FORMAT, "pptx-editable"));
             powerPoint.addAll(waits);
-            powerPoint.add(IN_IMAGE_EXPORTS + "/" + deck + POWERPOINT);
+            powerPoint.add(IN_IMAGE_EXPORTS + SLASH + deck + POWERPOINT);
             docker(powerPoint);
             out.println(exports.resolve(deck + PDF));
             out.println(exports.resolve(deck + POWERPOINT));
@@ -319,9 +331,9 @@ final class Slidev {
         Path site = Path.of(settings.value(SITE));
         String under = slashed(base != null ? base : settings.value(BASE));
         for (String deck : decks(named)) {
-            List<String> command = played(deck, site, IN_IMAGE_SITE, "build");
+            List<String> command = played(deck, site, IN_IMAGE_SITE, BUILD);
             command.addAll(
-                    List.of("--base", under + deck + "/", "--out", IN_IMAGE_SITE + "/" + deck));
+                    List.of("--base", under + deck + SLASH, "--out", IN_IMAGE_SITE + SLASH + deck));
             docker(command);
             out.println(site.resolve(deck));
         }
@@ -344,7 +356,7 @@ final class Slidev {
     /// A path with a slash at both ends, as a site is served under it.
     private static String slashed(String base) {
         String inner = base.replaceAll("^/+|/+$", "");
-        return inner.isEmpty() ? "/" : "/" + inner + "/";
+        return inner.isEmpty() ? SLASH : SLASH + inner + SLASH;
     }
 
     /// The image is built, and the deck written with its nuggets in place: the mounts that give
@@ -365,9 +377,9 @@ final class Slidev {
             throw new UncheckedIOException(e);
         }
         List<String> mounts = new ArrayList<>(mount(written.getParent(), IN_IMAGE_DECKS));
-        mounts.addAll(List.of(MOUNT, IN_IMAGE_DECKS + "/" + PACKAGES));
+        mounts.addAll(List.of(MOUNT, IN_IMAGE_DECKS + SLASH + PACKAGES));
         for (Path beside : besideTheDecks()) {
-            mounts.addAll(mount(beside, IN_IMAGE_DECKS + "/" + beside.getFileName() + ":ro"));
+            mounts.addAll(mount(beside, IN_IMAGE_DECKS + SLASH + beside.getFileName() + ":ro"));
         }
         // the drawings archie diagrams generated, where there are some: a slide shows one as
         // /diagrams/<name>.svg
@@ -418,14 +430,7 @@ final class Slidev {
     /// The decks that are up, by the containers Docker lists.
     private List<String> up() {
         String listed =
-                docker(
-                        List.of(
-                                DOCKER,
-                                "ps",
-                                "--filter",
-                                "name=" + CONTAINER,
-                                FORMAT,
-                                "{{.Names}}"));
+                docker(List.of(DOCKER, PS, "--filter", "name=" + CONTAINER, FORMAT, "{{.Names}}"));
         return listed.lines()
                 .map(String::strip)
                 .filter(name -> name.startsWith(CONTAINER))

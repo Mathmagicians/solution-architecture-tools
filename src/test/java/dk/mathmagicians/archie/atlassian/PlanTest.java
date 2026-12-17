@@ -7,9 +7,12 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.asWideAsThePa
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.attachment;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.checksum;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.child;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.created;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.heading;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.idOf;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.layout;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.line;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.listed;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.table;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.updated;
@@ -78,27 +81,20 @@ class PlanTest {
         return theLadder("Five rungs.");
     }
 
-    /// A line of the plan: its sign, and what it says.
-    private static String line(Sign sign, String what) {
-        return Plan.LINE.formatted(sign.sign, what);
-    }
-
-    private static String line(Sign sign, String page, Object what) {
-        return line(sign, Plan.OF_A_PAGE.formatted(page, what));
-    }
-
     /// What a plan says of the ladder that was edited in Confluence, at the version.
     private static String seen(String version) {
         return Plan.SEEN.formatted(THE_LADDER, version, Plan.DAY.format(WRITTEN_ON), LADDER);
     }
 
-    private static String created(String page) {
-        return printed(line(Sign.CREATE, page), line(Sign.STATUS, page, DRAFT));
-    }
-
     private static String today() {
         return Plan.DAY.format(LocalDate.now());
     }
+
+    /// the trench by its title, and the page beside the ladder that no file names
+    private static final String THE_TRENCH = "Trench";
+
+    private static final String ELSEWHERE = "300";
+    private static final String THE_ELSEWHERE = THE_TRENCH + " | Elsewhere";
 
     @TempDir Path folder;
 
@@ -114,7 +110,7 @@ class PlanTest {
     void thePagesOfTheTrench() throws IOException {
         pages = Files.createDirectory(folder.resolve("pages"));
         people = Files.writeString(folder.resolve(People.FILE), Trench.people());
-        trench = page("trench.md", file(title("Trench")));
+        trench = page("trench.md", file(title(THE_TRENCH)));
         ladder = page("ladder/ladder.md", file(fiveRungs()));
     }
 
@@ -150,12 +146,56 @@ class PlanTest {
     /// names beside the ladder.
     private There theTrenchAsPushed() {
         pushed(ROOT, "", trench);
-        there.has("300", ROOT, "Trench | Elsewhere", null);
+        there.has(ELSEWHERE, ROOT, THE_ELSEWHERE, null);
         return pushed(LADDER, ROOT, ladder);
     }
 
     private void inConfluence() {
         there.answer();
+    }
+
+    @Test
+    void theTreeConfluenceHasIsListedEachPageUnderItsParentWithTheSignOfOneNoFileNames() {
+        theTrenchAsPushed();
+        inConfluence();
+
+        status().tree(null);
+
+        assertEquals(
+                printed(
+                        listed(Sign.SAME, 0, ROOT, THE_TRENCH),
+                        listed(Sign.NOT_OURS, 1, ELSEWHERE, THE_ELSEWHERE),
+                        listed(Sign.SAME, 1, LADDER, THE_LADDER)),
+                out.text());
+        assertEquals(List.of(), confluence.sent);
+    }
+
+    @Test
+    void theTreeOfOneFileIsItsPageAndWhatConfluenceHasBelowIt() {
+        theTrenchAsPushed();
+        String rung = "400";
+        String aRung = THE_LADDER + " | A Rung";
+        there.has(rung, LADDER, aRung, null);
+        inConfluence();
+
+        status().tree(ladder);
+
+        assertEquals(
+                printed(
+                        listed(Sign.SAME, 0, LADDER, THE_LADDER),
+                        listed(Sign.NOT_OURS, 1, rung, aRung)),
+                out.text());
+        assertEquals(List.of(), confluence.sent);
+    }
+
+    @Test
+    void theTreeOfAFileWhosePageConfluenceDoesNotHaveIsRefused() {
+        pushed(ROOT, "", trench);
+        inConfluence();
+
+        Refused refused = assertThrows(Refused.class, () -> status().tree(ladder));
+
+        assertEquals(Plan.NOT_THERE_YET.formatted(ladder), refused.getMessage());
     }
 
     static Stream<Arguments> aPageAndWhereItsDayGoes() {
@@ -246,7 +286,7 @@ class PlanTest {
                         printed(line(Sign.UPDATE, THE_LADDER))),
                 Arguments.of(
                         "under another parent: moved",
-                        where(page -> page.parent = "300"),
+                        where(page -> page.parent = ELSEWHERE),
                         printed(line(Sign.MOVE, THE_LADDER))),
                 Arguments.of(
                         "in another status: it gets the status of the file",
@@ -672,26 +712,56 @@ class PlanTest {
                 confluence.sent);
     }
 
+    /// the page of another that the folder of the guild hangs on, and its title in Confluence
+    private static final String GUILD = "500";
+
+    private static final String OF_ANOTHER = "The guild of another";
+
+    /// The trench as pushed, and the folder of the guild beside it: its page hangs on the page of
+    /// another, which stays as it is.
+    private Path theGuildHangsOnAPageOfAnother() throws IOException {
+        Path guild =
+                page(
+                        "guild/guild.md",
+                        file(header(Pages.ID, GUILD, Pages.SYNC, Pages.CHILDREN), title("Guild")));
+        theTrenchAsPushed();
+        there.has(GUILD, "", OF_ANOTHER, null);
+        return guild;
+    }
+
     @Test
     void aPageThatIsAnothersStaysAsItIsAndItsChildrenHangOnIt() throws IOException {
-        String guild = "500";
         String rules = "Guild | The Rules";
-        page(
-                "guild/guild.md",
-                file(header(Pages.ID, guild, Pages.SYNC, Pages.CHILDREN), title("Guild")));
+        theGuildHangsOnAPageOfAnother();
         page("guild/rules.md", file(title(rules)));
-        theTrenchAsPushed();
-        there.has(guild, "", "The guild of another", null);
         inConfluence();
         confluence.answersTo(POST, Plan.PAGES, object("id", "501"));
 
         plan(push(), false).print(null);
 
         assertEquals(created(rules), out.text());
-        assertEquals(guild, confluence.sent.get(0).body().path("parentId").asString());
+        assertEquals(GUILD, confluence.sent.get(0).body().path("parentId").asString());
         assertTrue(
-                confluence.sentTo().stream().noneMatch(sent -> sent.contains("/" + guild)),
+                confluence.sentTo().stream().noneMatch(sent -> sent.contains("/" + GUILD)),
                 confluence.sentTo().toString());
+    }
+
+    @Test
+    void theTreeUnderAPageOfAnotherIsListedAndNothingIsSent() throws IOException {
+        String tracker = "502";
+        String aTracker = OF_ANOTHER + " | A Tracker";
+        Path guild = theGuildHangsOnAPageOfAnother();
+        there.has(tracker, GUILD, aTracker, null);
+        inConfluence();
+
+        status().tree(guild);
+
+        assertEquals(
+                printed(
+                        listed(Sign.SAME, 0, GUILD, OF_ANOTHER),
+                        listed(Sign.NOT_OURS, 1, tracker, aTracker)),
+                out.text());
+        assertEquals(List.of(), confluence.sent);
     }
 
     @Test

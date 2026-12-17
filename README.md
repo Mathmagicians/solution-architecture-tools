@@ -50,7 +50,8 @@ archie jira move <key> <status>
 archie jira retype <key> <type> [<parent key>]
 archie jira append <key> <text>
 archie jira replace <key> <text> <new text>
-archie jira comment <key> <file.md | text>
+archie jira comment <key> <text>
+archie jira comment <key> -- <file>
 archie slidev list
 archie slidev up [<deck>]
 archie slidev check
@@ -396,9 +397,13 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
 | `U` | was edited in Confluence since the last push |
 | `+` | gets an image attached |
 | `<` | was pulled into its file, a line of `pull` |
+| `?` | is in Confluence under your pages, and no file names it, a line of `status --read-children` |
 
 - A push creates, updates, and moves pages, and removes none. A page of Confluence that no file names is not
   ours: it is left as it is, and no line says it.
+- `archie confluence status --read-children` lists the tree Confluence has under your pages, each page with
+  its id and its title under its parent, and a page no file names with the sign `?`. With a `<file>` it is
+  the tree under that page. It reads, and writes nothing.
 - A push is all or nothing: with a page marked `U`, nothing is pushed. `pull` brings the edit into its file, and
   `push --force` writes over it.
 - A push writes what changed and leaves the rest: an element of the page that says what its file says stays as
@@ -427,6 +432,30 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
   `` ```drawio the-ladder.drawio ``, and stays theirs: a push leaves it on the page, and no Mermaid is made of
   it.
 
+A repository keeps more than one set of pages, each the tree of a folder under a page of its own in
+Confluence: the pages of a team beside the pages of the guild it belongs to.
+
+```yaml
+confluence:
+  pages:
+    burrow:
+      folder: docs/pages
+      root-page: 1001
+    guild:
+      folder: docs/guild
+      root-page: 2002
+```
+
+- A command takes every set, in the order of `archie.yaml`, and prints the lines of a set under its name,
+  `guild:`. A push is all or nothing over all of them.
+- `--pages <name>` names the one set `status`, `diff`, or `pull` works on. A `<file>` is of the set whose
+  folder holds it.
+- A set has titles of its own: a name in a text is a link to a page of its set.
+- One folder, `pages: docs/pages` beside `root-page`, has no name and needs none. Beside sets, `root-page`
+  is refused: a set names its own.
+- The file of the people is the one of the setting `confluence.people`, or else `people.tsv` in the folder
+  of the first set.
+
 ### Jira
 
 An issue is a `.md` file too, written as [a page is](#how-a-page-is-written), and it goes the way of a page; an
@@ -449,7 +478,8 @@ An issue of Jira that no file holds is read and changed by its key:
 | `archie jira retype <key> <type> [<parent key>]` | the issue with that issue type, under that parent |
 | `archie jira append <key> <text>` | the text as a paragraph at the end of its description |
 | `archie jira replace <key> <text> <new text>` | the new text where the text stands in its description |
-| `archie jira comment <key> <file.md \| text>` | the Markdown of the file, or the text as it is written, as a comment on the issue, which stays as it is; it prints the link of the issue |
+| `archie jira comment <key> <text>` | the text as a comment on the issue, which stays as it is; it prints the link of the issue |
+| `archie jira comment <key> -- <file>` | the Markdown of the file as that comment |
 
 ### Slideware
 
@@ -563,7 +593,7 @@ the issues.
 | the first line of a file that starts with `# ` | the title of the page, the summary of the issue |
 | a folder with a file of its name, `trench/trench.md` | a page, an issue |
 | another `.md` file of that folder, and a folder in it | a child of that page, an issue with that one as its parent |
-| the one `.md` file at the top of the pages | the page the setting `confluence.root-page` names |
+| the one `.md` file at the top of the pages | the page the setting `confluence.root-page` names, or the `root-page` of its set |
 
 A title has parts, as `Trench | The Way Out` has two, and a text names the page by the last one, `The Way Out`.
 

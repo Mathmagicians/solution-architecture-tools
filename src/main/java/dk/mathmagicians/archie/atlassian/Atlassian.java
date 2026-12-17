@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 /// it does not do yet, and refuses the rest with its usage.
 final class Atlassian {
 
-    private static final String RENDER = "render";
+    static final String RENDER = "render";
     private static final String USAGE = "archie %s " + RENDER + " [--] <file>...";
     private static final String SUBCOMMAND = "archie %s %s";
     static final String NO_ACCOUNT =

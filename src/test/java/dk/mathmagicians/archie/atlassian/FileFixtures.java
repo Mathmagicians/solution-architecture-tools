@@ -6,7 +6,7 @@ import java.util.List;
 /// The files a test writes, built from their parts in the words the code reads them by: the
 /// Markdown of a page or an issue, its header, its title, a comment, a fence, a row, an image, a
 /// status label, and the file of the people. A nugget is built by `NuggetFixtures`.
-final class FileFixtures {
+public final class FileFixtures {
 
     private FileFixtures() {}
 
@@ -20,8 +20,13 @@ final class FileFixtures {
         return lines;
     }
 
+    /// The name of a file of Markdown: its folders, and the file.
+    static String md(String... parts) {
+        return String.join("/", parts) + Pages.MD;
+    }
+
     /// The line a file names its page or its issue with.
-    static String title(String title) {
+    public static String title(String title) {
         return Pages.TITLE + title;
     }
 
@@ -76,7 +81,7 @@ final class FileFixtures {
     }
 
     /// The parts as the text of a file, each line closed.
-    static String file(Object... parts) {
+    public static String file(Object... parts) {
         return String.join("\n", lines(parts)) + "\n";
     }
 

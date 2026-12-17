@@ -9,9 +9,9 @@ public final class Refused extends RuntimeException {
     /// What is said of a file that is not written over.
     static final String IS_THERE = "%s is there, and stays as it is";
 
-    private static final String USAGE = "usage: %s";
-    private static final String NO_FILE = "%s is no file";
-    private static final String NOT_YET =
+    static final String USAGE = "usage: %s";
+    static final String NO_FILE = "%s is no file";
+    static final String NOT_YET =
             "Archie is too busy digging an IT project out of a trench to have finished `%s`. It is"
                     + " on the roadmap.";
     private static final String IT_HAS = "; it has: %s";

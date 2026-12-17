@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie.atlassian;
 
+import dk.mathmagicians.archie.atlassian.Storage.Name;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,6 +31,15 @@ final class FromStorage {
 
     /// an image: its alt text, its path or its URL, and the title that names its size
     private static final String IMAGE = "![%s](%s%s)";
+
+    /// a link: what it shows, and where it leads
+    private static final String LINKED = "[%s](%s)";
+
+    /// what closes a cell of a row; after a bar alone, it is a cell that holds nothing
+    private static final String CELL_END = " " + Markdown.BAR;
+
+    /// before the name of a tag that closes, and at the end of a tag that holds nothing
+    private static final String CLOSES = "/";
 
     private final Map<String, String> who;
     private final Map<String, String> where = new HashMap<>();
@@ -144,7 +154,7 @@ final class FromStorage {
             if (s.startsWith("<![CDATA[", open)) {
                 int end = s.indexOf("]]>", open);
                 String data = s.substring(open + 9, end);
-                if (macro.equals("code")) {
+                if (macro.equals(Name.CODE)) {
                     code.append(data);
                 } else {
                     text(data);
@@ -155,11 +165,11 @@ final class FromStorage {
             int close = s.indexOf('>', open);
             String tag = s.substring(open + 1, close);
             at = close + 1;
-            boolean closing = tag.startsWith("/");
+            boolean closing = tag.startsWith(CLOSES);
             if (closing) {
                 tag = tag.substring(1);
             }
-            tag(tag, closing, tag.endsWith("/"), tag.replaceFirst("(?s)[ /\\n].*", ""));
+            tag(tag, closing, tag.endsWith(CLOSES), tag.replaceFirst("(?s)[ /\\n].*", ""));
         }
         flush();
     }
@@ -231,9 +241,9 @@ final class FromStorage {
             }
         } else if (name.equals("tr")) {
             row(closing);
-        } else if (name.equals("th") || name.equals("td")) {
+        } else if (name.equals(Name.TH) || name.equals(Name.TD)) {
             cell(name, closing, selfClosing);
-        } else if (name.equals("ul") || name.equals("ol")) {
+        } else if (name.equals(Name.UL) || name.equals(Name.OL)) {
             if (!closing) {
                 if (depth > 0) {
                     item();
@@ -267,7 +277,7 @@ final class FromStorage {
                 if (!diagram.isEmpty()) {
                     print(DRAWIO + diagram);
                     print(DRAWN + diagram);
-                    print("```");
+                    print(Markdown.FENCE);
                     print("");
                 }
                 clear();
@@ -292,7 +302,7 @@ final class FromStorage {
             }
         } else if (name.equals("ac:parameter")) {
             if (!closing) {
-                open(attribute(tag, "ac:name"));
+                open(attribute(tag, Name.AC_NAME));
             } else {
                 parameter();
             }
@@ -316,24 +326,24 @@ final class FromStorage {
                 shown = href.substring(href.lastIndexOf('/') + 1);
             }
             buf.setLength(mark);
-            buf.append("[%s](%s)".formatted(shown, href));
+            buf.append(LINKED.formatted(shown, href));
         }
     }
 
     private void row(boolean closing) {
         if (!closing) {
-            row = "|";
+            row = Markdown.BAR;
             cells = 0;
             first = "";
             hasCell = false;
             return;
         }
         // a table whose rows are headed, a key and its value, gets an empty row of headings
-        if (rows == 0 && first.equals("th") && hasCell) {
-            print("|" + " |".repeat(cells));
+        if (rows == 0 && first.equals(Name.TH) && hasCell) {
+            print(Markdown.BAR + CELL_END.repeat(cells));
             rows = -1;
         }
-        String separator = "|" + "---|".repeat(cells);
+        String separator = Markdown.BAR + "---|".repeat(cells);
         if (rows == -1) {
             print(separator);
             print(row);
@@ -350,12 +360,12 @@ final class FromStorage {
         if (cells == 0 && first.isEmpty()) {
             first = name;
         }
-        if (name.equals("td")) {
+        if (name.equals(Name.TD)) {
             hasCell = true;
         }
         if (selfClosing || closing) {
-            String cell = selfClosing ? "" : trimmed().replace("|", "\\|");
-            row += cell.isEmpty() ? " |" : " " + cell + " |";
+            String cell = selfClosing ? "" : trimmed().replace(Markdown.BAR, "\\|");
+            row += cell.isEmpty() ? CELL_END : " " + cell + CELL_END;
             cells++;
             inCell = false;
         } else {
@@ -366,27 +376,27 @@ final class FromStorage {
 
     private void macro(String tag, boolean closing) {
         if (!closing) {
-            macro = attribute(tag, "ac:name");
-            if (!tag.endsWith("/")) {
+            macro = attribute(tag, Name.AC_NAME);
+            if (!tag.endsWith(CLOSES)) {
                 macros++;
             }
             switch (macro) {
-                case "expand" -> {
+                case Name.EXPAND -> {
                     flush();
                     print(Markdown.FOLD);
                     folds.push(macros);
                 }
-                case "code" -> {
+                case Name.CODE -> {
                     flush();
                     lang = "";
                     code = new StringBuilder();
                     path = "";
                 }
-                case "info" -> {
+                case Name.INFO -> {
                     flush();
                     prefix = "> ";
                 }
-                case "warning" -> {
+                case Name.WARNING -> {
                     flush();
                     inWarning = true;
                 }
@@ -404,20 +414,20 @@ final class FromStorage {
             return;
         }
         switch (macro) {
-            case "code" -> {
-                print("```" + lang + (path.isEmpty() ? "" : " " + path));
+            case Name.CODE -> {
+                print(Markdown.FENCE + lang + (path.isEmpty() ? "" : " " + path));
                 // the text of a file a fence names is the file's, and stays out of the page
                 if (path.isEmpty()) {
                     print(code.toString().replaceFirst("\\n$", ""));
                 }
-                print("```");
+                print(Markdown.FENCE);
                 print("");
             }
-            case "info" -> {
+            case Name.INFO -> {
                 flush();
                 prefix = "";
             }
-            case "status" -> {
+            case Name.STATUS -> {
                 buf.append("{status:")
                         .append(statusTitle)
                         .append(statusColour.isEmpty() ? "" : ":" + statusColour)
@@ -425,7 +435,7 @@ final class FromStorage {
                 statusTitle = "";
                 statusColour = "";
             }
-            case "warning" -> {
+            case Name.WARNING -> {
                 // the panel a mirrored file opens with is written by the push, never pulled
                 if (buf.indexOf("AUTOMATICALLY GENERATED") >= 0) {
                     clear();
@@ -434,7 +444,7 @@ final class FromStorage {
                 }
                 inWarning = false;
             }
-            case "children", "jira" -> {}
+            case Name.CHILDREN, Name.JIRA -> {}
             default -> {
                 return;
             }
@@ -445,27 +455,27 @@ final class FromStorage {
     private void parameter() {
         inParam = false;
         String value = param.toString();
-        if (macro.equals("status") && paramName.equals("title")) {
+        if (macro.equals(Name.STATUS) && paramName.equals(Name.TITLE)) {
             statusTitle = value;
-        } else if (macro.equals("status") && paramName.equals("colour")) {
+        } else if (macro.equals(Name.STATUS) && paramName.equals(Name.COLOUR)) {
             statusColour = value;
-        } else if (macro.equals("expand") && paramName.equals("title")) {
+        } else if (macro.equals(Name.EXPAND) && paramName.equals(Name.TITLE)) {
             print(Markdown.SUMMARY.formatted(unescaped(value)));
             print("");
-        } else if (macro.equals("jira") && paramName.equals("key")) {
-            buf.append("[%s](%s)".formatted(value, Issues.LINK.formatted(host, value)));
-        } else if (macro.equals("jira") && paramName.equals("jqlQuery")) {
+        } else if (macro.equals(Name.JIRA) && paramName.equals(Name.KEY)) {
+            buf.append(LINKED.formatted(value, Issues.LINK.formatted(host, value)));
+        } else if (macro.equals(Name.JIRA) && paramName.equals(Name.JQL)) {
             flush();
-            print("```jira");
+            print(Storage.FENCE_OF_JIRA);
             print(value);
-            print("```");
+            print(Markdown.FENCE);
             print("");
-        } else if (macro.equals("code")
-                && (paramName.equals("language")
-                        || (paramName.equals("title") && value.equals("mermaid")))) {
+        } else if (macro.equals(Name.CODE)
+                && (paramName.equals(Name.LANGUAGE)
+                        || (paramName.equals(Name.TITLE) && value.equals("mermaid")))) {
             lang = value;
-        } else if (macro.equals("code")
-                && paramName.equals("title")
+        } else if (macro.equals(Name.CODE)
+                && paramName.equals(Name.TITLE)
                 && MIRRORED.matcher(value).matches()) {
             path = value;
         }
@@ -557,7 +567,7 @@ final class FromStorage {
         String item = trimmed();
         if (!item.isEmpty()) {
             String bullet = "- ";
-            if ("ol".equals(kind.get(depth))) {
+            if (Name.OL.equals(kind.get(depth))) {
                 count.merge(depth, 1, Integer::sum);
                 bullet = count.get(depth) + ". ";
             }

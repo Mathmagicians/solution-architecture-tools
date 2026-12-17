@@ -296,7 +296,8 @@ into the tool.
 **Questions**
 
 1. The rules of this repository's `dry`: moved into `archie-dry`, as drawn, so they stand once; or `dry` whole
-   and `archie-dry` a text of its own?
+   and `archie-dry` a text of its own? themathmagician, 2026-12-17: moved, the rules are in the skill the
+   tool writes, sharp and universal.
 
 ## archie jira, a comment on an issue
 
@@ -320,22 +321,23 @@ and leaves the issue as they wrote it.
 
 ### Rule: A comment is the Markdown of a file, sent as a comment of the issue
 
-- `archie jira comment TRENCH-2 answer.md`: one comment with the text of the file, rendered as a description
-  is; the description of the issue is not written
+- `archie jira comment TRENCH-2 -- answer.md`: one comment with the text of the file, rendered as a
+  description is; the description of the issue is not written
 - `archie jira comment TRENCH-2`: answered with the usage, before the site is asked
-- `archie jira comment TRENCH-2 no-such.md`: refused, the refusal names the file, and nothing is sent
+- `archie jira comment TRENCH-2 -- no-such.md`: refused, the refusal names the file, and nothing is sent
 - `@Greta.Gnome` in the file: sent as it is written
 
 ### Rule: A comment is a text of the command line, sent as it is written
 
 - `archie jira comment TRENCH-2 "Mind the water."`: one comment, `Mind the water.`, Jira wiki markup as
   `append` takes it
-- what ends in `.md` names a file, and anything else is the text: a mistyped name of a file is refused, and
-  never sent as the comment
+- after `--` a word is a file, as for every command, and without it the word is the text: a mistyped name of
+  a file after `--` is refused, and never sent as the comment
 
 ### Rule: A comment prints the line of its issue, with its link
 
-- `archie jira comment TRENCH-2 answer.md`: the line `M TRENCH-2 https://<your-site>.atlassian.net/browse/TRENCH-2`
+- `archie jira comment TRENCH-2 -- answer.md`: the line
+  `M TRENCH-2 https://<your-site>.atlassian.net/browse/TRENCH-2`
 
 **Questions**
 
@@ -346,5 +348,107 @@ and leaves the issue as they wrote it.
    people, and whether a mention sent as text tells the person.
 3. What is printed after: the line `M <key>`, as `append` prints it, or the link of the issue?
    themathmagician, 2026-12-16: the line, and the link.
-4. What tells a file from a text: its name ending in `.md`, as drawn, which the files on the disk do not
-   change; or a file that is there?
+4. What tells a file from a text: its name ending in `.md`, or a file that is there? themathmagician,
+   2026-12-17: neither, the pattern `--`: the word after it is a file.
+
+## archie confluence, more than one set of pages
+
+**Goal:** a repository keeps its pages in more than one folder, each under a page of its own in Confluence,
+and says so in `archie.yaml`, as a list under `confluence.pages`. A flag names one set for `status`, `diff`,
+and `pull`. The records and the pages are two concerns, and neither says anything of the other.
+themathmagician, 2026-12-17.
+
+- The pages are one folder under one page, the settings `confluence.pages` and `confluence.root-page`,
+  `Confluence.java:149`, and the one `.md` file at the top of the folder is that page, `Pages.java:58`.
+- A folder at the top hangs on another page by its header, `confluence-id` and `confluence-sync: children`,
+  and that page is another's and stays as it is, `Pages.java:69`. A page of our own beside the one at the top
+  has no place where it is said.
+- `adr.records` is one folder, or sets by name, each a folder or its `folder:` beside what else it says,
+  `Settings.java:183`, and `--records <name>` names the set a command works on.
+- No class of `atlassian` reads a setting of `adr`, and `Adr` reads none of `confluence`. The template of
+  `archie.yaml` speaks of Confluence under `adr.records`, in one comment.
+
+**Story:** Archie keeps the pages of her burrow and the pages of her guild in one repository, each under its
+own page of Confluence, and looks at one of them at a time.
+
+### Rule: The setting `confluence.pages` names one folder, or sets of pages by name
+
+- `pages: docs/pages` beside `root-page: 1001`: one set, as it was
+- under `pages:` the entries `burrow` and `guild`, each with its `folder:` and its `root-page:`: two sets, each
+  the tree of its folder under its own page
+- an entry without `root-page:`: refused, and the refusal names `confluence.pages.guild.root-page`
+- entries, and `confluence.root-page` beside them: refused, since a set names its own page
+
+### Rule: A command takes every set, in the order of the file
+
+- `archie confluence status`, two sets: the lines of `burrow`, then the lines of `guild`
+- `archie confluence push`, a page of `guild` edited in Confluence: nothing is pushed, in `burrow` neither
+- `archie confluence status -- docs/guild/guild.md`: that page, in the set whose folder holds the file
+- `archie confluence render docs/guild/guild.md`: the page with the names and the images of its own set
+- `archie check`: a line per set, with the title of its page
+
+### Rule: The flag `--pages` names one set, for `status`, `diff`, and `pull`
+
+- `archie confluence status --pages guild`: the lines of `guild`, and none of `burrow`
+- `archie confluence pull --pages guild`: a page of `burrow` edited in Confluence stays as its file has it
+- `archie confluence status --pages moles`: refused, and the refusal names the sets there are
+- `--pages guild` where `confluence.pages` names one folder: refused, as `--records` is for one folder
+- `archie confluence status --pages guild -- docs/guild/guild.md`: answered with the usage, since the file
+  says its set
+
+### Rule: The records and the pages say nothing of each other
+
+- a record in the folder of a set of pages: a page, as every `.md` file there, and its row `Status` is the
+  status of the page
+- no entry of `confluence.pages` names a set of records, and no set of records names a page
+- the template of `archie.yaml`: the comment of `adr.records` says nothing of Confluence
+
+**Questions**
+
+1. The name of the setting: `page-roots`, `pages-trees`, or `confluence.pages` taking the entries?
+   themathmagician, 2026-12-17: `confluence.pages`, and it is called pages, never roots.
+2. `archie confluence push --pages guild`: answered with the usage, as drawn, since `status`, `diff`, and
+   `pull` are the ones named; or taken, as a push takes a `<file>`?
+3. The file of the people, where `confluence.people` is left out: `people.tsv` in the folder of the first
+   set, as drawn, as `archie adr` takes the first set; or refused until the setting names it?
+4. A title that stands in two sets: two pages, and a name in a text links to the page of its own set, as
+   drawn; or refused, as a title that stands twice in one set is?
+
+## archie confluence, a list of the tree below
+
+**Goal:** `archie confluence list` lists the tree Confluence has below our pages, and shows what is not in
+our tree: we do not want to have everything. It reads, and writes nothing: nothing is done that can break a
+page of a colleague. themathmagician, 2026-12-17.
+
+- A plan reads the pages under the root page and under each page a folder hangs on, `Plan.java:210`, and
+  prints a line only for a page a file names.
+- `list` is the subcommand that prints a line per thing: `archie adr list`, `archie jira list`, and
+  `archie slidev list`. A `status` says what differs, as one of git does.
+- The README: "A page of Confluence that no file names is not ours: it is left as it is, and no line says
+  it."
+- A page of a colleague that is read through a file of ours is one `pull`, or one `push --force`, from a
+  write.
+
+**Story:** Archie wants to see what her colleagues keep under her pages before she links to it, and leaves it
+as they wrote it.
+
+### Rule: `archie confluence list` lists the tree Confluence has, a line per page
+
+- `archie confluence list`: every page under the root page, and under each page a folder hangs on, with its
+  id and its title, under its parent
+- a page no file names: its line has the sign `?`
+- `archie confluence list -- pages/ladder/ladder.md`: the page of that file, and the tree below it
+- with sets of pages: the tree of each set under its name, and of one set with `--pages guild`
+
+### Rule: The list reads, and writes nothing
+
+- `archie confluence list`: the site is asked for the pages and their children, and nothing is sent
+- `archie confluence list --force`, and `list one.md two.md`: answered with the usage
+- `archie confluence status --read-children`: a flag the tool does not know
+
+**Questions**
+
+1. The name: a flag of `status`, `--read-children`, a subcommand `list`, or a `status` that shows the pages
+   no file names always? themathmagician, 2026-12-17: `archie confluence list`, the most consistent.
+2. A line of the list: `? <id> <title>`, a child two spaces deeper than its parent, as drawn; or its cells
+   apart by a tab, as the other lists print them, with the id of the parent as a cell?

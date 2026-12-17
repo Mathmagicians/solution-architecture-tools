@@ -26,6 +26,9 @@ import java.util.regex.Pattern;
 /// section that is named.
 final class Init {
 
+    /// the command, as it is typed
+    static final String COMMAND = "init";
+
     static final String SETTINGS = "archie.yaml";
 
     static final String HELP =
@@ -84,7 +87,7 @@ final class Init {
               $ archie init brief && archie check
             """;
 
-    private static final String NEXT =
+    static final String NEXT =
             """
             archie: wrote archie.yaml. Next:
               1. fill in its values, each comment says where a value is found, and commit the file
@@ -103,35 +106,32 @@ final class Init {
                     + " --reset, which turns every section off; a section is one of %s, and %s is"
                     + " always on; --local or --global, one of the two, takes a section, --all, or"
                     + " --reset";
-    private static final String A_FRESH_ONE =
+    static final String A_FRESH_ONE =
             Refused.IS_THERE + "; for a fresh one, delete it and archie init again";
     private static final String WROTE_NAME = "wrote your name for an approval into %s";
-    private static final String ADD_THE_LINE = Refused.IS_THERE + ": add the line %s";
-    private static final String LINE = "%s=%s";
+    static final String ADD_THE_LINE = Refused.IS_THERE + ": add the line %s";
+
+    /// a line of a person's `.archie`: a name and its value
+    static final String LINE = "%s=%s";
+
     private static final String IS_ON = "%s is on";
     private static final String IS_OFF = "%s is off";
-    private static final String NOT_FOUND = "%s is on, and %s is not found on the path";
-    private static final String NO_VALUE = "%s is on, and the setting %s has no value";
-    private static final String CHECK =
+    static final String NOT_FOUND = "%s is on, and %s is not found on the path";
+    static final String NO_VALUE = "%s is on, and the setting %s has no value";
+    static final String CHECK =
             "next, run archie check: it tests that external tools you have enabled work on this"
                     + " machine";
-    private static final String OFF_HERE =
+    static final String OFF_HERE =
             "%s is on in " + SETTINGS + ", and this machine turns it off: %s";
     private static final String ON_HERE =
             "%s is off in " + SETTINGS + ", and this machine turns it on: %s";
-    private static final String FORGOT_NAME =
-            "forgot your name for an approval: the line %s is out of %s";
-    private static final String NAME_STAYS =
+    static final String FORGOT_NAME = "forgot your name for an approval: the line %s is out of %s";
+    static final String NAME_STAYS =
             "your name stays in %s: a reset forgets the one of this folder";
     private static final String IS_ON_IN = "%s is on in %s";
-    private static final String IS_OFF_IN = "%s is off in %s";
+    static final String IS_OFF_IN = "%s is off in %s";
     private static final String FOLLOWS =
             "%s follows " + SETTINGS + " again: the line %s is out of %s";
-
-    private static final String DOCKER = "docker";
-
-    /// needs nothing outside the tool, so no line turns it off
-    private static final String ADR = "adr";
 
     /// A section needs a program or a setting; the other is null.
     private record Needs(String section, Function<Settings, String> program, String setting) {}
@@ -142,19 +142,23 @@ final class Init {
     /// the skill claude keeps one home per fact by
     static final String DRY = "archie-dry";
 
+    /// The records are no section: they need nothing outside the tool, so no line turns them off.
     private static final List<Needs> SECTIONS =
             List.of(
                     new Needs(Confluence.COMMAND, null, Confluence.HOST),
                     new Needs(Jira.COMMAND, null, Confluence.HOST),
-                    new Needs(Slidev.SECTION, settings -> DOCKER, null),
-                    new Needs(Diagrams.SECTION, settings -> DOCKER, null),
+                    new Needs(Slidev.SECTION, settings -> Archie.DOCKER, null),
+                    new Needs(Diagrams.SECTION, settings -> Archie.DOCKER, null),
                     new Needs(Brief.SECTION, settings -> settings.value(Brief.PROGRAM), null));
+
+    /// the line a section opens with, and the line of a setting that has no value
+    static final String OPENS = "%s:";
 
     /// group 1 is the line up to its value, group 2 the value
     private static final Pattern ENABLED =
             Pattern.compile("^(\\s+" + Settings.ENABLED + ":\\s*)(\\S+)");
 
-    private static final String ENABLED_LINE = "  " + Settings.ENABLED + ": %s";
+    static final String ENABLED_LINE = "  " + Settings.ENABLED + ": %s";
 
     /// a line at the margin that is no comment ends the section above it
     private static final Pattern NEXT_SECTION = Pattern.compile("^[^\\s#].*");
@@ -214,7 +218,7 @@ final class Init {
         if (asked.forThePerson()) {
             return forThePerson(folder, out, err, asked, switched, onThePath, account);
         }
-        boolean records = !asked.off() && (asked.all() || asked.sections().contains(ADR));
+        boolean records = !asked.off() && (asked.all() || asked.sections().contains(Adr.COMMAND));
         Path file = folder.resolve(SETTINGS);
         boolean written = false;
         try (InputStream template = Archie.resource(SETTINGS)) {
@@ -338,20 +342,30 @@ final class Init {
         }
     }
 
+    private static List<String> sections() {
+        return SECTIONS.stream().map(Needs::section).toList();
+    }
+
+    /// The usage, with the sections a line turns on and off.
+    static String usage() {
+        return USAGE.formatted(String.join(", ", sections()), Adr.COMMAND);
+    }
+
     private static List<String> switched(Asked asked) {
-        List<String> sections = SECTIONS.stream().map(Needs::section).toList();
+        List<String> sections = sections();
+        boolean records = asked.sections().contains(Adr.COMMAND);
         boolean known =
                 asked.sections().stream()
-                        .allMatch(named -> sections.contains(named) || named.equals(ADR));
+                        .allMatch(named -> sections.contains(named) || named.equals(Adr.COMMAND));
         boolean none = asked.sections().isEmpty();
         if (!known
                 || (asked.all() && !none)
                 || (asked.off() && !asked.all() && none)
-                || (asked.off() && asked.sections().contains(ADR))
+                || (asked.off() && records)
                 || (asked.local() && asked.global())
                 || (asked.forThePerson() && !asked.all() && none)
-                || (asked.forThePerson() && asked.sections().contains(ADR))) {
-            throw Refused.usage(USAGE.formatted(String.join(", ", sections), ADR));
+                || (asked.forThePerson() && records)) {
+            throw Refused.usage(usage());
         }
         return asked.all()
                 ? sections
@@ -361,14 +375,16 @@ final class Init {
     /// Edits the text and not the YAML, so every other line and every comment stays as it is.
     private static String turned(String yaml, String section, boolean on) {
         List<String> lines = new ArrayList<>(List.of(yaml.split("\n", -1)));
-        Pattern named = Pattern.compile("^" + Pattern.quote(section) + ":\\s*(#.*)?$");
+        Pattern named =
+                Pattern.compile("^" + OPENS.formatted(Pattern.quote(section)) + "\\s*(#.*)?$");
         int at = 0;
         while (at < lines.size() && !named.matcher(lines.get(at)).find()) {
             at++;
         }
         String line = ENABLED_LINE.formatted(on);
         if (at == lines.size()) {
-            return yaml + (yaml.endsWith("\n") ? "" : "\n") + "\n" + section + ":\n" + line + "\n";
+            String opens = OPENS.formatted(section);
+            return yaml + (yaml.endsWith("\n") ? "" : "\n") + "\n" + opens + "\n" + line + "\n";
         }
         for (int i = at + 1; i < lines.size(); i++) {
             Matcher enabled = ENABLED.matcher(lines.get(i));

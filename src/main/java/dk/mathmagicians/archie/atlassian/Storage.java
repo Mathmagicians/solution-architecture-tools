@@ -35,9 +35,18 @@ final class Storage {
     private static final Pattern IMAGE =
             Pattern.compile("!\\[([^\\]]*)\\]\\(([^)\"]+?)(?:\\s+\"([^\"]*)\")?\\s*\\)");
 
-    private static final String NO_SIZE =
-            "%s: the image %s names the size %s, which is none of %s: %s";
-    private static final String NO_WIDTH = "%s.%s is %s, and a width is a whole number";
+    static final String NO_IMAGE = "%s: the image %s is no file";
+    static final String NO_SIZE = "%s: the image %s names the size %s, which is none of %s: %s";
+    static final String NO_WIDTH = "%s.%s is %s, and a width is a whole number";
+
+    /// between the sizes a refusal lists
+    static final String LISTED = ", ";
+
+    private static final String SEVERAL_FILES = "%s: %s names %s files under %s";
+    private static final String NO_MIRRORED_FILE =
+            "%s: %s is missing or empty beside the page and under %s";
+    private static final String NOTHING_DRAWN =
+            "%s: %s is missing beside the page, or draws nothing";
 
     /// what the header of a page says for two columns, its code in the right one
     static final String CODE_RIGHT = "code-right";
@@ -82,10 +91,61 @@ final class Storage {
     /// the last part of a title, `Team | Topic | Page`, the name a text links the page by
     private static final Pattern BEFORE_THE_LAST_PART = Pattern.compile("^.* \\| ");
 
-    private static final String MACRO = "<ac:structured-macro ac:name=\"%s\">";
+    /// The names the storage format has: of its macros, of their parameters, and of its tags.
+    interface Name {
+        /// the attribute a macro and a parameter are named by
+        String AC_NAME = "ac:name";
+
+        /// of a macro
+        String CODE = "code";
+
+        String EXPAND = "expand";
+        String INFO = "info";
+        String WARNING = "warning";
+        String STATUS = "status";
+        String JIRA = "jira";
+        String CHILDREN = "children";
+
+        /// of a parameter of a macro
+        String TITLE = "title";
+
+        String COLOUR = "colour";
+        String LANGUAGE = "language";
+
+        /// of the macro of Jira: its server, an issue, and the JQL of a list of issues
+        String SERVER_ID = "serverId";
+
+        String KEY = "key";
+        String JQL = "jqlQuery";
+
+        /// of a tag: the two cells of a table, and the two lists
+        String TH = "th";
+
+        String TD = "td";
+        String OL = "ol";
+        String UL = "ul";
+    }
+
+    private static final String MACRO = "<ac:structured-macro " + Name.AC_NAME + "=\"%s\">";
     private static final String MACRO_END = "</ac:structured-macro>";
-    private static final String PARAMETER = "<ac:parameter ac:name=\"%s\">%s</ac:parameter>";
+    private static final String PARAMETER =
+            "<ac:parameter " + Name.AC_NAME + "=\"%s\">%s</ac:parameter>";
     private static final String LINK_TO = "<a href=\"%s\"%s>%s</a>";
+
+    /// an element, by its tag and what it holds, and the two tags of one that holds lines
+    private static final String ELEMENT = "<%1$s>%2$s</%1$s>";
+
+    private static final String TAG = "<%s>";
+    private static final String TAG_END = "</%s>";
+
+    /// the attribute of an image that says how wide it is shown
+    private static final String WIDTH = " ac:width=\"%s\"";
+
+    /// stands in the text for a link that is held, by its number: no name is found within a link
+    private static final String MARK = "\u0001%s\u0002";
+
+    /// how the fence that holds a JQL opens
+    static final String FENCE_OF_JIRA = FENCE + "jira";
 
     private static String macro(String name) {
         return MACRO.formatted(name);
@@ -229,7 +289,7 @@ final class Storage {
         Set<String> names = new HashSet<>();
         for (String path : new TreeSet<>(namedImages(lines))) {
             if (!Files.isRegularFile(folder.resolve(path))) {
-                throw new Refused(file + ": the image " + path + " is no file");
+                throw new Refused(NO_IMAGE, file, path);
             }
             String name = path.substring(path.lastIndexOf('/') + 1);
             if (!names.add(name)) {
@@ -333,8 +393,8 @@ final class Storage {
                     Matcher summary = Markdown.SUMMARY_OF.matcher(line);
                     boolean named = summary.matches();
                     print(
-                            macro("expand")
-                                    + (named ? parameter("title", escape(summary.group(1))) : "")
+                            macro(Name.EXPAND)
+                                    + (named ? parameter(Name.TITLE, escape(summary.group(1))) : "")
                                     + "<ac:rich-text-body>");
                     if (named) {
                         continue;
@@ -365,11 +425,11 @@ final class Storage {
                         print(String.join(Push.BETWEEN, Push.DRAWING, name));
                     }
                     inDrawing = true;
-                } else if (!inCode && line.equals("```jira")) {
+                } else if (!inCode && line.equals(FENCE_OF_JIRA)) {
                     closeAll();
                     inJira = true;
                 } else if (inCode && line.startsWith(FENCE)) {
-                    print("]]></ac:plain-text-body></ac:structured-macro>");
+                    print("]]></ac:plain-text-body>" + MACRO_END);
                     begin(Kind.TEXT);
                     inCode = false;
                     mirrored = false;
@@ -396,20 +456,13 @@ final class Storage {
                     int level = line.indexOf(' ');
                     noLink = true;
                     begin(Kind.HEADING);
-                    print(
-                            "<h"
-                                    + level
-                                    + ">"
-                                    + inline(line.substring(level + 1))
-                                    + "</h"
-                                    + level
-                                    + ">");
+                    print(ELEMENT.formatted("h" + level, inline(line.substring(level + 1))));
                     noLink = false;
                     begin(Kind.TEXT);
                     if (line.matches("^#+ Pages$")) {
-                        print(macro("children") + parameter("all", "true") + MACRO_END);
+                        print(macro(Name.CHILDREN) + parameter("all", "true") + MACRO_END);
                     }
-                } else if (line.startsWith("|")) {
+                } else if (line.startsWith(Markdown.BAR)) {
                     flushParagraph();
                     closeLists();
                     row(line);
@@ -446,12 +499,12 @@ final class Storage {
         /// A fence ```jira: the issues of its JQL, as a table of Jira's.
         private void issues(String jql) {
             print(
-                    macro("jira")
+                    macro(Name.JIRA)
                             + parameter("server", "System Jira")
-                            + parameter("serverId", jiraServer)
+                            + parameter(Name.SERVER_ID, jiraServer)
                             + parameter("columns", "key,summary,assignee,status,due")
                             + parameter("maximumIssues", "50")
-                            + parameter("jqlQuery", escape(jql))
+                            + parameter(Name.JQL, escape(jql))
                             + MACRO_END);
         }
 
@@ -468,14 +521,14 @@ final class Storage {
             }
             language = Markdown.language(language);
             List<String> content = path.isEmpty() ? List.of() : mirror(path);
-            out.append(macro("code"));
+            out.append(macro(Name.CODE));
             if (language.equals("mermaid")) {
-                out.append(parameter("title", language));
+                out.append(parameter(Name.TITLE, language));
             } else if (language.matches("^(bash|java|json|xml|yaml|sql)$")) {
-                out.append(parameter("language", language));
+                out.append(parameter(Name.LANGUAGE, language));
             }
             if (!path.isEmpty()) {
-                out.append(parameter("title", path));
+                out.append(parameter(Name.TITLE, path));
             }
             out.append("<ac:plain-text-body><![CDATA[");
             content.forEach(this::print);
@@ -497,26 +550,14 @@ final class Storage {
                     throw new UncheckedIOException(e);
                 }
                 if (found.size() > 1) {
-                    throw new Refused(
-                            file
-                                    + ": "
-                                    + path
-                                    + " names "
-                                    + found.size()
-                                    + " files under "
-                                    + mirroredFiles);
+                    throw new Refused(SEVERAL_FILES, file, path, found.size(), mirroredFiles);
                 }
                 if (found.size() == 1) {
                     lines = Text.lines(found.get(0));
                 }
             }
             if (lines.isEmpty()) {
-                throw new Refused(
-                        file
-                                + ": "
-                                + path
-                                + " is missing or empty beside the page and under "
-                                + mirroredFiles);
+                throw new Refused(NO_MIRRORED_FILE, file, path, mirroredFiles);
             }
             String status = "";
             List<String> content = new ArrayList<>();
@@ -527,8 +568,7 @@ final class Storage {
                 content.add(inCdata(line));
             }
             out.append(
-                    "<ac:structured-macro ac:name=\"warning\"><ac:rich-text-body><p><strong>AUTOMATICALLY"
-                            + " GENERATED");
+                    macro(Name.WARNING) + "<ac:rich-text-body><p><strong>AUTOMATICALLY GENERATED");
             if (!status.isEmpty()) {
                 out.append(" · STATUS ").append(status.toUpperCase(Locale.ROOT));
             }
@@ -536,7 +576,7 @@ final class Storage {
                     " · GENERATED "
                             + Plan.GENERATED
                             + " · DO NOT EDIT HERE</strong></p></ac:rich-text-body>"
-                            + "</ac:structured-macro>");
+                            + MACRO_END);
             return content;
         }
 
@@ -573,8 +613,7 @@ final class Storage {
                 any = true;
             }
             if (!any) {
-                throw new Refused(
-                        file + ": " + path + " is missing beside the page, or draws nothing");
+                throw new Refused(NOTHING_DRAWN, file, path);
             }
             print(
                     String.join(
@@ -599,9 +638,11 @@ final class Storage {
         private void closeQuote() {
             if (inQuote) {
                 print(
-                        "<ac:structured-macro ac:name=\"info\"><ac:rich-text-body><p>"
+                        macro(Name.INFO)
+                                + "<ac:rich-text-body><p>"
                                 + inline(quote)
-                                + "</p></ac:rich-text-body></ac:structured-macro>");
+                                + "</p></ac:rich-text-body>"
+                                + MACRO_END);
                 inQuote = false;
             }
         }
@@ -620,13 +661,13 @@ final class Storage {
 
         private void closeListsDeeperThan(int level) {
             while (lists.size() > level) {
-                print("</li></" + lists.remove(lists.size() - 1) + ">");
+                print("</li>" + TAG_END.formatted(lists.remove(lists.size() - 1)));
             }
         }
 
         private void closeTable() {
             if (inTable) {
-                print("</tbody></table>");
+                print(Plan.TABLE_END);
                 inTable = false;
                 headerColumn = false;
             }
@@ -643,11 +684,11 @@ final class Storage {
             if (inTable && Markdown.SEPARATOR.matcher(line).matches() && line.contains("-")) {
                 return;
             }
-            String tag = "td";
+            String tag = Name.TD;
             if (!inTable) {
-                print("<table><tbody>");
+                print(Plan.TABLE);
                 inTable = true;
-                tag = "th";
+                tag = Name.TH;
                 // a header row that is empty: the first column is the header
                 if (line.matches("^[| \\t]*$")) {
                     headerColumn = true;
@@ -659,10 +700,9 @@ final class Storage {
             for (int i = 0; i < cells.length; i++) {
                 String cell = Markdown.cell(cells[i], Markdown.BAR);
                 if (headerColumn) {
-                    tag = i == 0 ? "th" : "td";
+                    tag = i == 0 ? Name.TH : Name.TD;
                 }
-                out.append('<').append(tag).append('>').append(inline(cell));
-                out.append("</").append(tag).append('>');
+                out.append(ELEMENT.formatted(tag, inline(cell)));
             }
             print("</tr>");
         }
@@ -675,10 +715,10 @@ final class Storage {
             String line = written.substring(indent);
             String type;
             if (line.startsWith("-")) {
-                type = "ul";
+                type = Name.UL;
                 line = Markdown.bulleted(line);
             } else {
-                type = "ol";
+                type = Name.OL;
                 line = Markdown.numbered(line);
             }
             int level = indent / 2 + 1;
@@ -688,7 +728,7 @@ final class Storage {
             }
             while (lists.size() < level) {
                 lists.add(type);
-                print("<" + type + ">");
+                print(TAG.formatted(type));
             }
             print("<li>" + inline(line));
         }
@@ -747,9 +787,9 @@ final class Storage {
                         path,
                         size,
                         Confluence.SIZES,
-                        String.join(", ", sizes.keySet()));
+                        String.join(LISTED, sizes.keySet()));
             }
-            return " ac:width=\"" + sizes.get(size) + "\"";
+            return WIDTH.formatted(sizes.get(size));
         }
 
         private String words(String text) {
@@ -787,9 +827,9 @@ final class Storage {
                 }
                 words =
                         words.substring(0, status.start())
-                                + macro("status")
-                                + parameter("title", label)
-                                + (colour.isEmpty() ? "" : parameter("colour", colour))
+                                + macro(Name.STATUS)
+                                + parameter(Name.TITLE, label)
+                                + (colour.isEmpty() ? "" : parameter(Name.COLOUR, colour))
                                 + MACRO_END
                                 + words.substring(status.end());
                 status = STATUS.matcher(words);
@@ -826,7 +866,7 @@ final class Storage {
                 }
                 if (pages.containsKey(name)) {
                     held.add(pageLink(name));
-                    marked.append('\u0001').append(held.size()).append('\u0002');
+                    marked.append(MARK.formatted(held.size()));
                 } else {
                     marked.append(name);
                 }
@@ -847,7 +887,7 @@ final class Storage {
                     if (startsAWord && endsAWord) {
                         held.add(pageLink(name));
                         marked.append(rest, 0, at);
-                        marked.append('\u0001').append(held.size()).append('\u0002');
+                        marked.append(MARK.formatted(held.size()));
                     } else {
                         marked.append(rest, 0, end);
                     }
@@ -856,7 +896,7 @@ final class Storage {
                 rest = marked + rest;
             }
             for (int k = 1; k <= held.size(); k++) {
-                String mark = "\u0001" + k + "\u0002";
+                String mark = MARK.formatted(k);
                 int at = rest.indexOf(mark);
                 rest = rest.substring(0, at) + held.get(k - 1) + rest.substring(at + mark.length());
             }

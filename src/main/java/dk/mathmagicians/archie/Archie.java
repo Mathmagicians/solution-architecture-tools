@@ -26,71 +26,103 @@ public final class Archie {
     static final int REFUSED = 1;
     static final int UNKNOWN_COMMAND = 2;
 
-    /// The flags, as the help of each command names them.
-    private static final List<String> HELP = List.of("--help", "-h");
+    /// The commands the tool runs itself, as they are typed. A command with a class of its own is
+    /// named there.
+    static final String HELP_COMMAND = "help";
 
-    private static final String VERSION = "--version";
+    static final String VERSION_COMMAND = "version";
+    static final String MAN_COMMAND = "man";
+    static final String LINT = "lint";
+    static final String WRAPPER = "wrapper";
+    static final String NUGGET = "nugget";
+    static final String UP = "up";
+    static final String CHECK = "check";
+    static final String DOWN = "down";
+
+    /// The flags, as the help of each command names them.
+    static final String HELP_FLAG = "--help";
+
+    static final String HELP_SHORT = "-h";
+    private static final List<String> HELP = List.of(HELP_FLAG, HELP_SHORT);
+    static final String VERSION = "--version";
     private static final String APPROVER = "--approver";
-    private static final String FIX_APPROVER = "--fix-approver";
-    private static final String RECORDS = "--records";
+    static final String FIX_APPROVER = "--fix-approver";
+    static final String RECORDS = "--records";
     private static final String BASE = "--base";
-    private static final List<String> SIZE = List.of("--size", "-s");
-    private static final List<String> DETAIL = List.of("--detail", "-d");
-    private static final String ALL = "--all";
-    private static final String OFF = "--off";
-    private static final String RESET = "--reset";
-    private static final String LOCAL = "--local";
-    private static final String GLOBAL = "--global";
-    private static final String AI_SUMMARY = "--ai-summary";
-    private static final String FORCE = "--force";
+    private static final String SIZE_FLAG = "--size";
+    static final String SIZE_SHORT = "-s";
+    private static final List<String> SIZE = List.of(SIZE_FLAG, SIZE_SHORT);
+    private static final String DETAIL_FLAG = "--detail";
+    private static final String DETAIL_SHORT = "-d";
+    private static final List<String> DETAIL = List.of(DETAIL_FLAG, DETAIL_SHORT);
+    static final String ALL = "--all";
+    static final String OFF = "--off";
+    static final String RESET = "--reset";
+    static final String LOCAL = "--local";
+    static final String GLOBAL = "--global";
+    static final String AI_SUMMARY = "--ai-summary";
+    static final String FORCE = "--force";
 
     /// The flags a command takes, beside the help and the version, which every command takes. A
     /// flag of another command is one this command does not know.
     private static final Map<String, List<String>> TAKES =
             Map.of(
-                    "init",
+                    Init.COMMAND,
                     List.of(ALL, OFF, RESET, LOCAL, GLOBAL),
                     Brief.SECTION,
-                    List.of(SIZE.get(0), SIZE.get(1), DETAIL.get(0), DETAIL.get(1)),
+                    List.of(SIZE_FLAG, SIZE_SHORT, DETAIL_FLAG, DETAIL_SHORT),
                     Slidev.SECTION,
                     List.of(BASE),
-                    "up",
+                    UP,
                     List.of(BASE),
-                    "check",
+                    CHECK,
                     List.of(BASE),
-                    "down",
+                    DOWN,
                     List.of(BASE),
-                    "adr",
+                    Adr.COMMAND,
                     List.of(APPROVER, FIX_APPROVER, RECORDS, AI_SUMMARY),
                     Confluence.COMMAND,
-                    List.of(FORCE));
+                    List.of(FORCE, Confluence.PAGES_FLAG, Confluence.CHILDREN_FLAG));
+
+    /// a word that starts with it is a flag
+    private static final String FLAG = "-";
 
     /// after it every word is a file
-    private static final String FILES_FOLLOW = "--";
+    static final String FILES_FOLLOW = "--";
 
     /// between a flag and its value, where they are one word
-    private static final String IS = "=";
+    static final String IS = "=";
+
+    /// between the names a sentence lists, and before the last of them
+    static final String BETWEEN = ", ";
+
+    static final String BEFORE_THE_LAST = " and ";
 
     private static final String SAID = "%s: %s";
-    private static final String VERSIONED = "%s %s";
+    static final String VERSIONED = "%s %s";
     static final String UNKNOWN_FLAG = "unknown flag: %s";
-    private static final String NO_COMMAND = "'%s' is no command of %s";
-    private static final String DOCKER = "docker";
+    static final String NO_COMMAND = "'%s' is no command of %s";
+    static final String DOCKER = "docker";
     private static final String NO_DOCKER =
             "Docker is not on this machine, and archie slidev plays a deck in it:"
                     + " https://docs.docker.com/get-started/get-docker/";
     private static final String NO_GIT =
             "git is not on this machine, and archie adr reads the history of a record from it:"
                     + " https://git-scm.com/downloads";
-    private static final String ARE_OFF =
+    private static final String INTERRUPTED = "interrupted";
+    static final String ARE_OFF =
             "%s are off, each needs something outside the tool: "
                     + NAME
                     + " init <section> turns one on";
-    private static final String ARE_OFF_IN_DOCKER =
-            "%s are off: " + NAME + " init %s turns them on";
+    static final String ARE_OFF_IN_DOCKER = "%s are off: " + NAME + " init %s turns them on";
+
+    /// the variable a pipeline names the user of GitHub in, and what `gh` is asked for the login
+    private static final String GITHUB_ACTOR = "GITHUB_ACTOR";
+
+    private static final List<String> GH_LOGIN = List.of("gh", "api", "user", "--jq", ".login");
 
     /// What the tool is for, where the help holds no logo to say it.
-    private static final String ABOUT =
+    static final String ABOUT =
             """
 
             Navigate your stakeholders graciously: the developers and their Jira tickets, the
@@ -99,7 +131,7 @@ public final class Archie {
             a unix style command line and a git based flow.
             """;
 
-    private static final String START =
+    static final String START =
             """
 
             To start, in the repository that holds your pages:
@@ -152,7 +184,14 @@ public final class Archie {
               command or a flag it does not know.
             """;
 
-    private static final String MANUAL = "README.md";
+    /// The files the tool brings, beside its classes: the manual, the logo, and what the build says
+    /// of itself, the version under its key.
+    static final String MANUAL = "README.md";
+
+    private static final String LOGO = "logo.txt";
+    private static final String BUILD = "build.properties";
+    private static final String VERSION_OF_THE_BUILD = "version";
+    private static final String NOT_IN_THE_TOOL = "%s is not in the tool";
 
     private static final String MAN =
             """
@@ -244,7 +283,7 @@ public final class Archie {
             };
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new Refused("interrupted");
+            throw new Refused(INTERRUPTED);
         }
     }
 
@@ -256,7 +295,7 @@ public final class Archie {
             throw Brief.notThere(command.get(0));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new Refused("interrupted");
+            throw new Refused(INTERRUPTED);
         }
     }
 
@@ -278,6 +317,7 @@ public final class Archie {
         List<String> approvers = new ArrayList<>();
         List<String> fixed = new ArrayList<>();
         List<String> records = new ArrayList<>();
+        List<String> pages = new ArrayList<>();
         List<String> bases = new ArrayList<>();
         List<String> sizes = new ArrayList<>();
         List<String> details = new ArrayList<>();
@@ -288,19 +328,20 @@ public final class Archie {
         boolean global = false;
         boolean aiSummary = false;
         boolean force = false;
+        boolean children = false;
         int filesFrom = -1;
         // the flag whose value the next word is
         List<String> valued = null;
         // the flags as they were typed, each without its value
         List<String> typed = new ArrayList<>();
         for (String arg : args) {
-            if (valued == null && flags && arg.startsWith("-") && !arg.equals(FILES_FOLLOW)) {
+            if (valued == null && flags && arg.startsWith(FLAG) && !arg.equals(FILES_FOLLOW)) {
                 typed.add(arg.contains(IS) ? arg.substring(0, arg.indexOf(IS)) : arg);
             }
             if (valued != null) {
                 valued.add(arg);
                 valued = null;
-            } else if (!flags || !arg.startsWith("-")) {
+            } else if (!flags || !arg.startsWith(FLAG)) {
                 words.add(arg);
             } else if (arg.equals(FILES_FOLLOW)) {
                 flags = false;
@@ -310,6 +351,8 @@ public final class Archie {
                 aiSummary = true;
             } else if (arg.equals(FORCE)) {
                 force = true;
+            } else if (arg.equals(Confluence.CHILDREN_FLAG)) {
+                children = true;
             } else if (arg.equals(APPROVER)) {
                 valued = approvers;
             } else if (arg.startsWith(APPROVER + IS)) {
@@ -322,18 +365,22 @@ public final class Archie {
                 valued = records;
             } else if (arg.startsWith(RECORDS + IS)) {
                 records.add(arg.substring((RECORDS + IS).length()));
+            } else if (arg.equals(Confluence.PAGES_FLAG)) {
+                valued = pages;
+            } else if (arg.startsWith(Confluence.PAGES_FLAG + IS)) {
+                pages.add(arg.substring((Confluence.PAGES_FLAG + IS).length()));
             } else if (arg.equals(BASE)) {
                 valued = bases;
             } else if (arg.startsWith(BASE + IS)) {
                 bases.add(arg.substring((BASE + IS).length()));
             } else if (SIZE.contains(arg)) {
                 valued = sizes;
-            } else if (arg.startsWith(SIZE.get(0) + IS)) {
-                sizes.add(arg.substring((SIZE.get(0) + IS).length()));
+            } else if (arg.startsWith(SIZE_FLAG + IS)) {
+                sizes.add(arg.substring((SIZE_FLAG + IS).length()));
             } else if (DETAIL.contains(arg)) {
                 valued = details;
-            } else if (arg.startsWith(DETAIL.get(0) + IS)) {
-                details.add(arg.substring((DETAIL.get(0) + IS).length()));
+            } else if (arg.startsWith(DETAIL_FLAG + IS)) {
+                details.add(arg.substring((DETAIL_FLAG + IS).length()));
             } else if (arg.equals(ALL)) {
                 all = true;
             } else if (arg.equals(OFF)) {
@@ -354,7 +401,7 @@ public final class Archie {
                 return unknown(arg);
             }
         }
-        if (!words.isEmpty() && words.get(0).equals("help")) {
+        if (!words.isEmpty() && words.get(0).equals(HELP_COMMAND)) {
             help = true;
             words.remove(0);
         }
@@ -383,6 +430,8 @@ public final class Archie {
                         global,
                         aiSummary,
                         force,
+                        children,
+                        last(pages),
                         filesFrom);
         try {
             return run(command, rest, given);
@@ -421,6 +470,8 @@ public final class Archie {
             boolean global,
             boolean aiSummary,
             boolean force,
+            boolean children,
+            String pages,
             int filesFrom) {}
 
     private static String last(List<String> values) {
@@ -432,7 +483,7 @@ public final class Archie {
         boolean version = given.version();
         List<String> approvers = given.approvers();
         String base = given.base();
-        if (version || command.equals("version")) {
+        if (version || command.equals(VERSION_COMMAND)) {
             out.println(VERSIONED.formatted(NAME, version()));
             return OK;
         }
@@ -448,7 +499,7 @@ public final class Archie {
                 out.print(START);
                 out.print(USAGE);
             }
-            case "init" -> {
+            case Init.COMMAND -> {
                 if (help) {
                     out.print(Init.HELP);
                     return OK;
@@ -479,7 +530,7 @@ public final class Archie {
                             rest);
                 }
             }
-            case "man" -> {
+            case MAN_COMMAND -> {
                 if (help) {
                     out.print(MAN);
                     return OK;
@@ -491,14 +542,14 @@ public final class Archie {
                     throw new UncheckedIOException(e);
                 }
             }
-            case "lint" -> {
+            case LINT -> {
                 if (help) {
                     out.print(Lint.HELP);
                     return OK;
                 }
                 return Lint.run(folder, err);
             }
-            case "wrapper" -> {
+            case WRAPPER -> {
                 if (help) {
                     out.print(Wrapper.HELP);
                 } else {
@@ -513,7 +564,7 @@ public final class Archie {
                     Slidev.run(folder, account, out, docker, base, rest);
                 }
             }
-            case "up", "check", "down" -> {
+            case UP, CHECK, DOWN -> {
                 if (help) {
                     out.print(IN_DOCKER);
                     return OK;
@@ -528,7 +579,7 @@ public final class Archie {
                     Diagrams.run(folder, out, err, docker, Diagrams::overHttp, rest);
                 }
             }
-            case "adr" -> {
+            case Adr.COMMAND -> {
                 if (help) {
                     out.print(Adr.HELP);
                 } else {
@@ -549,7 +600,7 @@ public final class Archie {
                                     given.fixed()));
                 }
             }
-            case "nugget" -> {
+            case NUGGET -> {
                 if (help) {
                     out.print(Nugget.HELP);
                 } else {
@@ -561,14 +612,20 @@ public final class Archie {
                     out.print(Confluence.HELP);
                 } else {
                     Confluence.run(
-                            folder, account, out, given.force(), rest.toArray(String[]::new));
+                            folder,
+                            account,
+                            out,
+                            given.force(),
+                            given.children(),
+                            given.pages(),
+                            rest.toArray(String[]::new));
                 }
             }
             case Jira.COMMAND -> {
                 if (help) {
                     out.print(Jira.HELP);
                 } else {
-                    Jira.run(folder, account, out, rest.toArray(String[]::new));
+                    Jira.run(folder, account, out, given.filesFrom(), rest.toArray(String[]::new));
                 }
             }
             default -> {
@@ -585,7 +642,7 @@ public final class Archie {
     private int inDocker(String command, String base) {
         Settings settings = Settings.ofOrDefaults(folder, account);
         List<String> word = List.of(command);
-        boolean check = command.equals("check");
+        boolean check = command.equals(CHECK);
         Map<String, Runnable> sections = new LinkedHashMap<>();
         if (check) {
             sections.put(Confluence.COMMAND, () -> Confluence.check(folder, account, out));
@@ -617,7 +674,9 @@ public final class Archie {
             err.println(said(settings.off(off.getFirst()).getMessage()));
         } else if (none && !off.isEmpty()) {
             String named =
-                    String.join(", ", off.subList(0, off.size() - 1)) + " and " + off.getLast();
+                    String.join(BETWEEN, off.subList(0, off.size() - 1))
+                            + BEFORE_THE_LAST
+                            + off.getLast();
             err.println(
                     said(
                             check
@@ -641,13 +700,13 @@ public final class Archie {
     /// The user of GitHub: `GITHUB_ACTOR` in a pipeline, else the login `gh` is signed in with, or
     /// nothing where neither answers.
     private static String githubUser() {
-        String actor = System.getenv("GITHUB_ACTOR");
+        String actor = System.getenv(GITHUB_ACTOR);
         if (actor != null && !actor.isBlank()) {
             return actor.strip();
         }
         try {
             Process gh =
-                    new ProcessBuilder("gh", "api", "user", "--jq", ".login")
+                    new ProcessBuilder(GH_LOGIN)
                             .redirectError(ProcessBuilder.Redirect.DISCARD)
                             .start();
             String login =
@@ -663,7 +722,7 @@ public final class Archie {
 
     /// The logo, the one `make help` prints.
     static String logo() {
-        try (InputStream logo = resource("logo.txt")) {
+        try (InputStream logo = resource(LOGO)) {
             return new String(logo.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -673,19 +732,19 @@ public final class Archie {
     /// The version of the build, which Gradle writes into `build.properties`.
     static String version() {
         Properties build = new Properties();
-        try (InputStream properties = resource("build.properties")) {
+        try (InputStream properties = resource(BUILD)) {
             build.load(properties);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return build.getProperty("version");
+        return build.getProperty(VERSION_OF_THE_BUILD);
     }
 
     /// A file the tool brings, beside its classes.
     static InputStream resource(String name) {
         InputStream resource = Archie.class.getResourceAsStream(name);
         if (resource == null) {
-            throw new IllegalStateException(name + " is not in the tool");
+            throw new IllegalStateException(NOT_IN_THE_TOOL.formatted(name));
         }
         return resource;
     }

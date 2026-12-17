@@ -72,8 +72,9 @@ final class Lint {
                     Brief.AI_PROMPT);
 
     /// the settings under which stand the names a repository gives, its own: the folders of its
-    /// records, the sizes of its images
-    private static final Set<String> NAMES_ITS_OWN = Set.of(Adr.RECORDS, Confluence.SIZES);
+    /// records, the sets of its pages, the sizes of its images
+    private static final Set<String> NAMES_ITS_OWN =
+            Set.of(Adr.RECORDS, Confluence.PAGES, Confluence.SIZES);
 
     private Lint() {}
 

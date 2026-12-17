@@ -24,18 +24,18 @@ public final class Settings {
     private static final String NOT_THERE =
             "%s is not in this folder: archie init writes it, with every setting a command needs";
     private static final String NO_YAML = "%s is no YAML: %s";
-    private static final String NO_VALUE = "%s: %s has no value";
+    static final String NO_VALUE = "%s: %s has no value";
     static final String DEFAULTS = "defaults.yaml";
 
     static final String ENABLED = "enabled";
 
     /// the folder of an entry that says more than its folder
-    private static final String FOLDER = "folder";
+    public static final String FOLDER = "folder";
 
-    private static final String OF = ".";
-    private static final String OFF = "%1$s is off: " + Archie.NAME + " init %1$s turns it on";
-    private static final String OFF_HERE = "%s is off on this machine: %s";
-    private static final String LINE = "%s=%s in %s";
+    static final String OF = ".";
+    static final String OFF = "%1$s is off: " + Archie.NAME + " init %1$s turns it on";
+    static final String OFF_HERE = "%s is off on this machine: %s";
+    static final String LINE = "%s=%s in %s";
 
     private final Path folder;
     private final Map<?, ?> values;
@@ -198,6 +198,12 @@ public final class Settings {
             }
         }
         return named;
+    }
+
+    /// The name of what an entry of a setting says of its own: `adr.records.guild.decided` for the
+    /// entry `guild` of `adr.records` and the word `adr.decided`, or `folder`.
+    public static String own(String setting, String entry, String word) {
+        return String.join(OF, setting, entry, word.substring(word.lastIndexOf(OF) + 1));
     }
 
     /// The values a setting names, each under its name: the ones the tool brings, and the ones of

@@ -2,7 +2,7 @@
 
 | **Version** | **Date** | **Updated** | **Branch** |
 |---|---|---|---|
-| 0.2.0 | 2026-12-12 | 2026-12-16 | not started |
+| 0.2.0 | 2026-12-12 | 2026-12-17 | not started |
 
 The tool runs in the pipeline of a GitOps repository: a change to the architecture decision records is mirrored to
 Confluence with the status of the change, Draft, in review for a pull request, Decided for a push to `main`.
@@ -17,6 +17,8 @@ Confluence with the status of the change, Draft, in review for a pull request, D
 | archie init, a skill for the pages of Confluence | | Discovery | | | | [map](discovery.md#archie-init-a-skill-for-the-pages-of-confluence) |
 | archie init, a skill for one home per fact | | Discovery | | | | [map](discovery.md#archie-init-a-skill-for-one-home-per-fact) |
 | archie jira, a comment on an issue | | Discovery | | | | [map](discovery.md#archie-jira-a-comment-on-an-issue) |
+| archie confluence, more than one set of pages | | Discovery | | | | [map](discovery.md#archie-confluence-more-than-one-set-of-pages) |
+| archie confluence, a list of the tree below | | Discovery | | | | [map](discovery.md#archie-confluence-a-list-of-the-tree-below) |
 
 It follows 0.1.2, the cut. The features parked there, the push and pull workflow, the slides, and the drawings,
 wait for the release themathmagician names for each.

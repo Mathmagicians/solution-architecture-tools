@@ -2,16 +2,47 @@ package dk.mathmagicians.archie.atlassian;
 
 import static dk.mathmagicians.archie.NuggetFixtures.nugget;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.asWideAsThePage;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.checksum;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.drawn;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.heading;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.layout;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.mention;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.sideBySide;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.comment;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.drawio;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.fence;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.label;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.person;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.row;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.cell;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.code;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.imageAt;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.item;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.link;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.list;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.macro;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.ofSize;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.opens;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.pageLink;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.parameter;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.plainText;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.richText;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.rowOf;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.sized;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.smartLink;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.table;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dk.mathmagicians.archie.Refused;
+import dk.mathmagicians.archie.atlassian.Storage.Name;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -30,19 +61,58 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class StorageTest {
 
-    private static final String PEOPLE = "people.tsv";
+    /// a case is named by its rule, the first of its arguments
+    private static final String BY_ITS_RULE = "{0}";
+
     private static final String JIRA_SERVER = "jira-1";
 
+    /// the file of the page a test renders, and its title with the empty line under it
+    private static final String PAGE = md("page");
+
+    private static final String TITLE = file(title("Gnomes | Page"), "");
+
+    /// Archie, as the file of the people names him
+    private static final String ARCHIE = "@Archie.Diagnome";
+
+    private static final String ARCHIES_ACCOUNT = "42:abc-def";
+
+    /// the page a text names: by the last part of its title, and by the whole of it
+    private static final String BURROW = "The Burrow Platform";
+
+    private static final String THE_BURROW = "Gnomes | " + BURROW;
+
+    /// the image beside the pages, and one that is no file
+    private static final String A_HAT = "A hat";
+
+    private static final String HAT = "hat.png";
+    private static final String NO_HAT = "no-hat.png";
+    private static final String SM = "sm";
+    private static final String LG = "lg";
+
     /// in the order of their names, the order a refusal lists them in
-    private static final Map<String, Integer> SIZES = new TreeMap<>(Map.of("sm", 48, "lg", 640));
+    private static final Map<String, Integer> SIZES = new TreeMap<>(Map.of(SM, 48, LG, 640));
+
+    /// the drawing beside the pages, and what its file draws: one shape, 100 wide and 50 high
+    private static final String DRAWING = "burrow.drawio";
+
+    private static final String SHAPE =
+            "<mxGeometry x=\"10\" y=\"20\" width=\"100\" height=\"50\" as=\"geometry\"/>\n";
+
+    /// the row under the head of a table of two columns
+    private static final String UNDER_THE_HEAD = "|---|---|";
+
+    private static final String BASH = "bash";
+    private static final String MAKE_CHECK = "make check";
+    private static final String DIG_UP = "dig up";
+    private static final String WE_DIG = "We dig upwards.";
 
     @TempDir Path pages;
 
     @BeforeEach
     void thePagesOfArchie() throws IOException {
-        Files.writeString(pages.resolve(PEOPLE), "@Archie.Diagnome\t42:abc-def\n");
-        Files.writeString(pages.resolve("burrow.md"), "# Gnomes | The Burrow Platform\n");
-        Files.writeString(pages.resolve("hat.png"), "png");
+        Files.writeString(pages.resolve(People.FILE), person(ARCHIE, ARCHIES_ACCOUNT));
+        Files.writeString(pages.resolve(md("burrow")), file(title(THE_BURROW)));
+        Files.writeString(pages.resolve(HAT), "png");
     }
 
     private String rendered(String markdown) throws IOException {
@@ -51,45 +121,75 @@ class StorageTest {
 
     /// The page of the Markdown, under the header, which is empty or closes with its line `---`.
     private String rendered(String header, String markdown) throws IOException {
-        Path file = pages.resolve("page.md");
-        Files.writeString(file, header + "# Gnomes | Page\n\n" + markdown);
-        return new Storage(pages, pages.resolve(PEOPLE), JIRA_SERVER, null, SIZES).render(file);
+        Path file = pages.resolve(PAGE);
+        Files.writeString(file, header + TITLE + markdown);
+        return new Storage(pages, pages.resolve(People.FILE), JIRA_SERVER, null, SIZES)
+                .render(file);
+    }
+
+    /// The code macro a fence of one line becomes, on a line of the page.
+    private static String codeOf(String language, String line) {
+        return code(language, file(line)) + "\n";
+    }
+
+    /// A fold as a page gets it: the macro and its title open on a line, and its lines follow.
+    private static String fold(String title, String lines) {
+        return macro(Name.EXPAND, title, richText("\n" + lines)) + "\n";
+    }
+
+    /// Two that a line names, with the word between them.
+    private static String both(String one, String other) {
+        return "%s and %s".formatted(one, other);
+    }
+
+    /// The sentence that names a page.
+    private static String see(String page) {
+        return "See " + page + ".";
+    }
+
+    /// The line of a file that shows the hat, with the title that names its size.
+    private static String theHat(String size) {
+        return image(A_HAT, ofSize(HAT, size));
+    }
+
+    /// The hat as a page shows it, as wide as the size of the name is.
+    private static String theHatShown(String size) {
+        return sized(ConfluenceFixtures.image(A_HAT, HAT), SIZES.get(size));
     }
 
     private static final String IN_COLUMNS = file(header(Pages.COLUMNS, Storage.CODE_RIGHT));
-    private static final String FENCE = file(fence("bash", "make check"));
-    private static final String CODE =
-            "<ac:structured-macro ac:name=\"code\"><ac:parameter ac:name=\"language\">bash"
-                    + "</ac:parameter><ac:plain-text-body><![CDATA[make check\n"
-                    + "]]></ac:plain-text-body></ac:structured-macro>\n";
+    private static final String FENCE = file(fence(BASH, MAKE_CHECK));
+    private static final String CODE = codeOf(BASH, MAKE_CHECK);
 
     static Stream<Arguments> aPageInColumnsAndItsLayout() {
         return Stream.of(
                 Arguments.of(
                         "what stands before a code block is the left column, and the code the right",
                         "## The ladder\n\nOne command.\n\n- for all\n\n" + FENCE,
-                        asWideAsThePage("<h2>The ladder</h2>\n")
+                        asWideAsThePage(heading("The ladder"))
                                 + sideBySide(
-                                        "<p>One command.</p>\n<ul>\n<li>for all\n</li></ul>\n",
+                                        paragraph("One command.") + list(Name.UL, item("for all")),
                                         CODE)),
                 Arguments.of(
                         "what no code block follows is as wide as the page",
                         "Before.\n\n" + FENCE + "\nAfter.\n\n## No code\n\nText.\n",
-                        sideBySide("<p>Before.</p>\n", CODE)
+                        sideBySide(paragraph("Before."), CODE)
                                 + asWideAsThePage(
-                                        "<p>After.</p>\n<h2>No code</h2>\n<p>Text.</p>\n")),
+                                        paragraph("After.")
+                                                + heading("No code")
+                                                + paragraph("Text."))),
                 Arguments.of(
                         "code blocks that follow each other are the right column together",
                         "Two.\n\n" + FENCE + "\n" + FENCE,
-                        sideBySide("<p>Two.</p>\n", CODE + CODE)),
+                        sideBySide(paragraph("Two."), CODE + CODE)),
                 Arguments.of(
                         "a code block right under a heading is as wide as the page",
                         "## Run\n\n" + FENCE + "\nThen.\n\n" + FENCE,
-                        asWideAsThePage("<h2>Run</h2>\n" + CODE)
-                                + sideBySide("<p>Then.</p>\n", CODE)));
+                        asWideAsThePage(heading("Run") + CODE)
+                                + sideBySide(paragraph("Then."), CODE)));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aPageInColumnsAndItsLayout")
     void aPageWhoseHeaderAsksForColumnsIsALayout(String rule, String markdown, String sections)
             throws IOException {
@@ -98,157 +198,137 @@ class StorageTest {
 
     @Test
     void aPageThatAsksForColumnsAndHasNoCodeBlockIsWrittenWithoutALayout() throws IOException {
-        assertEquals("<p>Text.</p>\n", rendered(IN_COLUMNS, "Text.\n"));
+        String text = "Text.";
+        assertEquals(paragraph(text), rendered(IN_COLUMNS, file(text)));
     }
 
     @Test
     void anotherWordForTheColumnsIsRefusedWithTheWordThereIs() {
+        String word = "left";
         Refused refused =
                 assertThrows(
-                        Refused.class, () -> rendered(file(header(Pages.COLUMNS, "left")), FENCE));
+                        Refused.class, () -> rendered(file(header(Pages.COLUMNS, word)), FENCE));
         assertEquals(
                 Storage.NO_COLUMNS.formatted(
-                        pages.resolve("page.md"), Pages.COLUMNS, "left", Storage.CODE_RIGHT),
+                        pages.resolve(PAGE), Pages.COLUMNS, word, Storage.CODE_RIGHT),
                 refused.getMessage());
     }
 
     static Stream<Arguments> aPageAndItsStorageFormat() {
+        String sign = "Sign";
+        String thePage = "The page";
+        String same = "is the same";
+        String status = "Status";
+        String aboveGround = "Above ground.";
+        String nobody = "@Nobody.Here";
+        String issue = "https://gnomes.atlassian.net/browse/GN-1";
+        String elsewhere = "https://example.org";
+        String done = "Done";
+        String green = "Green";
+        String json = "json";
+        String object = "{}";
+        String address = "https://example.org/hat.png";
         return Stream.of(
                 Arguments.of(
                         "the title line is no part of the page",
                         "Hello & welcome\n",
-                        "<p>Hello &amp; welcome</p>\n"),
+                        paragraph("Hello &amp; welcome")),
                 Arguments.of(
                         "the markers of a nugget are no text of the page",
-                        file(nugget("the-decision", "We dig upwards.")),
-                        "<p>We dig upwards.</p>\n"),
+                        file(nugget("the-decision", WE_DIG)),
+                        paragraph(WE_DIG)),
                 Arguments.of(
                         "a heading, a paragraph, and a list are written",
                         "## Why\n\nOne line\nand **bold** and `a < b`\n\n- first\n  - nested\n",
-                        """
-                        <h2>Why</h2>
-                        <p>One line and <strong>bold</strong> and <code>a &lt; b</code></p>
-                        <ul>
-                        <li>first
-                        <ul>
-                        <li>nested
-                        </li></ul>
-                        </li></ul>
-                        """),
+                        heading("Why")
+                                + paragraph(
+                                        "One line and <strong>bold</strong> and"
+                                                + " <code>a &lt; b</code>")
+                                + list(Name.UL, item("first", list(Name.UL, item("nested"))))),
                 Arguments.of(
                         "a table has a header row, and a pipe a cell escapes",
-                        "| Sign | The page |\n|---|---|\n| a\\|b | is the same |\n",
-                        """
-                        <table><tbody>
-                        <tr><th>Sign</th><th>The page</th></tr>
-                        <tr><td>a|b</td><td>is the same</td></tr>
-                        </tbody></table>
-                        """),
+                        file(row(sign, thePage), UNDER_THE_HEAD, row("a\\|b", same)),
+                        table(
+                                rowOf(cell(Name.TH, sign), cell(Name.TH, thePage)),
+                                rowOf(cell(Name.TD, "a|b"), cell(Name.TD, same)))),
                 Arguments.of(
                         "a table with an empty header row has a header column",
-                        "| | |\n|---|---|\n| Status | Draft |\n",
-                        """
-                        <table><tbody>
-                        <tr><th>Status</th><td>Draft</td></tr>
-                        </tbody></table>
-                        """),
+                        file("| | |", UNDER_THE_HEAD, row(status, Trench.DRAFT)),
+                        table(rowOf(cell(Name.TH, status), cell(Name.TD, Trench.DRAFT)))),
                 Arguments.of(
                         "a quote is an info panel",
                         "> Read this\n> first\n",
-                        "<ac:structured-macro ac:name=\"info\"><ac:rich-text-body><p>Read this"
-                                + " first</p></ac:rich-text-body></ac:structured-macro>\n"),
+                        macro(Name.INFO, richText("<p>Read this first</p>")) + "\n"),
                 Arguments.of(
                         "a fold is the expand macro, its summary the title and its lines the body",
-                        "<details>\n<summary>Dig & climb</summary>\n\nWe dig upwards.\n\n"
-                                + "```bash\ndig up\n```\n\n</details>\n\nAbove ground.\n",
-                        "<ac:structured-macro ac:name=\"expand\"><ac:parameter"
-                                + " ac:name=\"title\">Dig &amp; climb</ac:parameter>"
-                                + "<ac:rich-text-body>\n<p>We dig upwards.</p>\n"
-                                + "<ac:structured-macro ac:name=\"code\"><ac:parameter"
-                                + " ac:name=\"language\">bash</ac:parameter><ac:plain-text-body>"
-                                + "<![CDATA[dig up\n]]></ac:plain-text-body>"
-                                + "</ac:structured-macro>\n"
-                                + "</ac:rich-text-body></ac:structured-macro>\n"
-                                + "<p>Above ground.</p>\n"),
+                        file(
+                                Markdown.FOLD,
+                                Markdown.SUMMARY.formatted("Dig & climb"),
+                                "",
+                                WE_DIG,
+                                "",
+                                fence(BASH, DIG_UP),
+                                "",
+                                Markdown.FOLD_END,
+                                "",
+                                aboveGround),
+                        fold(
+                                        parameter(Name.TITLE, "Dig &amp; climb"),
+                                        paragraph(WE_DIG) + codeOf(BASH, DIG_UP))
+                                + paragraph(aboveGround)),
                 Arguments.of(
                         "a fold without a summary has no title",
-                        "<details>\n\nWe dig upwards.\n\n</details>\n",
-                        "<ac:structured-macro ac:name=\"expand\"><ac:rich-text-body>\n"
-                                + "<p>We dig upwards.</p>\n"
-                                + "</ac:rich-text-body></ac:structured-macro>\n"),
+                        file(Markdown.FOLD, "", WE_DIG, "", Markdown.FOLD_END),
+                        fold("", paragraph(WE_DIG))),
                 Arguments.of(
                         "the lines of a fold in a fence are code",
-                        "```html\n<details>\n</details>\n```\n",
-                        "<ac:structured-macro ac:name=\"code\"><ac:plain-text-body>"
-                                + "<![CDATA[<details>\n</details>\n]]></ac:plain-text-body>"
-                                + "</ac:structured-macro>\n"),
+                        file(fence("html", Markdown.FOLD, Markdown.FOLD_END)),
+                        macro(Name.CODE, plainText(file(Markdown.FOLD, Markdown.FOLD_END))) + "\n"),
                 Arguments.of(
                         "a person the people name is mentioned, and another stays text",
-                        "@Archie.Diagnome and @Nobody.Here\n",
-                        "<p><ac:link><ri:user ri:account-id=\"42:abc-def\"/></ac:link> and"
-                                + " @Nobody.Here</p>\n"),
+                        file(both(ARCHIE, nobody)),
+                        paragraph(both(mention(ARCHIES_ACCOUNT), nobody))),
                 Arguments.of(
                         "a page named in the text is a link to it, and in a heading stays text",
-                        "## The Burrow Platform\n\nSee The Burrow Platform.\n",
-                        "<h2>The Burrow Platform</h2>\n<p>See <ac:link><ri:page"
-                                + " ri:content-title=\"Gnomes | The Burrow Platform\"/>"
-                                + "<ac:plain-text-link-body><![CDATA[The Burrow Platform]]>"
-                                + "</ac:plain-text-link-body></ac:link>.</p>\n"),
+                        file("## " + BURROW, "", see(BURROW)),
+                        heading(BURROW) + paragraph(see(pageLink(THE_BURROW, BURROW)))),
                 Arguments.of(
                         "a link to Jira is a smart link, and another keeps its label",
-                        "[GN-1](https://gnomes.atlassian.net/browse/GN-1)"
-                                + " [there](https://example.org)\n",
-                        "<p><a href=\"https://gnomes.atlassian.net/browse/GN-1\""
-                                + " data-card-appearance=\"inline\">"
-                                + "https://gnomes.atlassian.net/browse/GN-1</a>"
-                                + " <a href=\"https://example.org\">there</a></p>\n"),
+                        "[GN-1](%s) [there](%s)\n".formatted(issue, elsewhere),
+                        paragraph(smartLink(issue) + " " + link(elsewhere, "there"))),
                 Arguments.of(
                         "a status is a label with its colour",
-                        "{status:Decided:Green}\n",
-                        "<p><ac:structured-macro ac:name=\"status\"><ac:parameter"
-                                + " ac:name=\"title\">Decided</ac:parameter><ac:parameter"
-                                + " ac:name=\"colour\">Green</ac:parameter></ac:structured-macro>"
-                                + "</p>\n"),
-                Arguments.of(
-                        "a fence is a code macro with its language",
-                        "```bash\nmake check\n```\n",
-                        "<ac:structured-macro ac:name=\"code\"><ac:parameter"
-                                + " ac:name=\"language\">bash</ac:parameter><ac:plain-text-body>"
-                                + "<![CDATA[make check\n]]></ac:plain-text-body>"
-                                + "</ac:structured-macro>\n"),
+                        file(label(done, green)),
+                        paragraph(
+                                macro(
+                                        Name.STATUS,
+                                        parameter(Name.TITLE, done),
+                                        parameter(Name.COLOUR, green)))),
+                Arguments.of("a fence is a code macro with its language", FENCE, CODE),
                 Arguments.of(
                         "a fence of JSON keeps its language, as a page of Confluence has it",
-                        "```json\n{}\n```\n",
-                        "<ac:structured-macro ac:name=\"code\"><ac:parameter"
-                                + " ac:name=\"language\">json</ac:parameter><ac:plain-text-body>"
-                                + "<![CDATA[{}\n]]></ac:plain-text-body>"
-                                + "</ac:structured-macro>\n"),
+                        file(fence(json, object)),
+                        codeOf(json, object)),
                 Arguments.of(
                         "an image is shown from its attachment",
-                        "![A hat](hat.png)\n",
-                        "<p><ac:image ac:alt=\"A hat\"><ri:attachment ri:filename=\"hat.png\"/>"
-                                + "</ac:image></p>\n"),
+                        file(image(A_HAT, HAT)),
+                        paragraph(ConfluenceFixtures.image(A_HAT, HAT))),
                 Arguments.of(
                         "an image that names its size is as wide as the settings say, and no"
                                 + " height is written",
-                        "![A hat](hat.png \"sm\")\n",
-                        "<p><ac:image ac:alt=\"A hat\" ac:width=\"48\"><ri:attachment"
-                                + " ri:filename=\"hat.png\"/></ac:image></p>\n"),
+                        file(theHat(SM)),
+                        paragraph(theHatShown(SM))),
                 Arguments.of(
                         "one file is shown at two sizes on a page",
-                        "![A hat](hat.png \"sm\") and ![A hat](hat.png \"lg\")\n",
-                        "<p><ac:image ac:alt=\"A hat\" ac:width=\"48\"><ri:attachment"
-                                + " ri:filename=\"hat.png\"/></ac:image> and <ac:image"
-                                + " ac:alt=\"A hat\" ac:width=\"640\"><ri:attachment"
-                                + " ri:filename=\"hat.png\"/></ac:image></p>\n"),
+                        file(both(theHat(SM), theHat(LG))),
+                        paragraph(both(theHatShown(SM), theHatShown(LG)))),
                 Arguments.of(
                         "an image named by its URL takes a size the same way",
-                        "![A hat](https://example.org/hat.png \"lg\")\n",
-                        "<p><ac:image ac:alt=\"A hat\" ac:width=\"640\"><ri:url"
-                                + " ri:value=\"https://example.org/hat.png\"/></ac:image></p>\n"));
+                        file(image(A_HAT, ofSize(address, LG))),
+                        paragraph(sized(imageAt(A_HAT, address), SIZES.get(LG)))));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aPageAndItsStorageFormat")
     void aPageIsRenderedAsStorageFormat(String rule, String markdown, String storage)
             throws IOException {
@@ -256,23 +336,22 @@ class StorageTest {
     }
 
     static Stream<Arguments> aPageAndAMacroItHolds() {
-        String issues = "```jira\nproject = GN\n```\n";
+        String jql = "project = GN";
+        String issues = file(Storage.FENCE_OF_JIRA, jql, Markdown.FENCE);
         return Stream.of(
                 Arguments.of(
-                        "the heading Pages lists the children",
-                        "## Pages\n",
-                        "<ac:structured-macro ac:name=\"children\">"),
+                        "the heading Pages lists the children", "## Pages\n", opens(Name.CHILDREN)),
                 Arguments.of(
                         "a jira fence asks the server of the settings",
                         issues,
-                        "<ac:parameter ac:name=\"serverId\">" + JIRA_SERVER + "</ac:parameter>"),
+                        parameter(Name.SERVER_ID, JIRA_SERVER)),
                 Arguments.of(
                         "a jira fence shows the issues of its query",
                         issues,
-                        "<ac:parameter ac:name=\"jqlQuery\">project = GN</ac:parameter>"));
+                        parameter(Name.JQL, jql)));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aPageAndAMacroItHolds")
     void aPageHoldsTheMacroOfWhatItAsksFor(String rule, String markdown, String macro)
             throws IOException {
@@ -283,86 +362,74 @@ class StorageTest {
 
     @Test
     void anImageThatIsNoFileIsRefused() {
-        Refused refused = assertThrows(Refused.class, () -> rendered("![A hat](no-hat.png)\n"));
-        assertTrue(
-                refused.getMessage().endsWith("the image no-hat.png is no file"),
-                refused.getMessage());
+        Refused refused = assertThrows(Refused.class, () -> rendered(file(image(A_HAT, NO_HAT))));
+        assertEquals(Storage.NO_IMAGE.formatted(pages.resolve(PAGE), NO_HAT), refused.getMessage());
     }
 
     @Test
     void anImageInACommentIsNoImageOfThePage() {
         assertEquals(
-                List.of("hat.png"),
-                Storage.namedImages(
-                        List.of("<!-- ![No hat](no-hat.png) -->", "![A hat](hat.png)")));
+                List.of(HAT),
+                Storage.namedImages(List.of(comment(image("No hat", NO_HAT)), image(A_HAT, HAT))));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"[[The Burrow Platform]]", "[[Gnomes | The Burrow Platform]]"})
+    @ValueSource(strings = {BURROW, THE_BURROW})
     void aPageNamedInBracketsByItsWholeTitleOrItsLastPartIsALinkNamedByTheLastPart(String named)
             throws IOException {
         assertEquals(
-                "<p>See <ac:link><ri:page ri:content-title=\"Gnomes | The Burrow Platform\"/>"
-                        + "<ac:plain-text-link-body><![CDATA[The Burrow Platform]]>"
-                        + "</ac:plain-text-link-body></ac:link>.</p>\n",
-                rendered("See " + named + ".\n"));
+                paragraph(see(pageLink(THE_BURROW, BURROW))),
+                rendered(file(see("[[%s]]".formatted(named)))));
     }
 
     @Test
     void anImageInACellOfATableIsShownAtItsSize() throws IOException {
+        String word = " Hat";
         String page =
-                rendered("| Term | Means |\n|---|---|\n| ![A hat](hat.png \"sm\") Hat | worn |\n");
+                rendered(
+                        file(row("Term", "Means"), UNDER_THE_HEAD, row(theHat(SM) + word, "worn")));
 
-        assertTrue(page.contains("<td><ac:image ac:alt=\"A hat\" ac:width=\"48\">"), page);
+        assertTrue(page.contains(cell(Name.TD, theHatShown(SM) + word)), page);
     }
 
     @Test
     void aTitleThatIsNoNameOfASizeIsRefusedWithTheSizesThereAre() {
-        Refused refused = assertThrows(Refused.class, () -> rendered("![A hat](hat.png \"48\")\n"));
-        assertTrue(
-                refused.getMessage()
-                        .endsWith(
-                                "the image hat.png names the size 48, which is none of"
-                                        + " confluence.sizes: lg, sm"),
+        String width = "48";
+        String sizes = LG + Storage.LISTED + SM;
+        Refused refused = assertThrows(Refused.class, () -> rendered(file(theHat(width))));
+        assertEquals(
+                Storage.NO_SIZE.formatted(pages.resolve(PAGE), HAT, width, Confluence.SIZES, sizes),
                 refused.getMessage());
     }
 
     @Test
     void aWidthOfTheSettingsThatIsNoWholeNumberIsRefusedWithItsSetting() {
-        Refused refused = assertThrows(Refused.class, () -> Storage.sizes(Map.of("sm", "wide")));
-        assertEquals(
-                "confluence.sizes.sm is wide, and a width is a whole number", refused.getMessage());
+        String width = "wide";
+        Refused refused = assertThrows(Refused.class, () -> Storage.sizes(Map.of(SM, width)));
+        assertEquals(Storage.NO_WIDTH.formatted(Confluence.SIZES, SM, width), refused.getMessage());
+    }
+
+    /// The line of the drawing beside the pages: its checksum, and its size with a margin of one.
+    private static String theDrawing() {
+        return drawn(DRAWING, checksum(SHAPE), "102", "52");
     }
 
     @Test
     void aDrawingIsALineWithItsChecksumAndItsSize() throws IOException {
-        String drawn =
-                "<mxGeometry x=\"10\" y=\"20\" width=\"100\" height=\"50\" as=\"geometry\"/>\n";
-        Files.writeString(pages.resolve("burrow.drawio"), drawn);
-        assertEquals(
-                "@@DRAWIO@@\tburrow.drawio\t"
-                        + Checksum.of(drawn.getBytes(StandardCharsets.UTF_8))
-                        + "\t102\t52\n",
-                rendered("```mermaid burrow.drawio\nflowchart LR\n```\n"));
+        Files.writeString(pages.resolve(DRAWING), SHAPE);
+        assertEquals(theDrawing(), rendered(file(fence("mermaid " + DRAWING, "flowchart LR"))));
     }
 
     @Test
     void aDrawingOfDrawioBesideThePageIsALineAsOneWithItsMermaidIs() throws IOException {
-        String drawn =
-                "<mxGeometry x=\"10\" y=\"20\" width=\"100\" height=\"50\" as=\"geometry\"/>\n";
-        Files.writeString(pages.resolve("burrow.drawio"), drawn);
-        assertEquals(
-                "@@DRAWIO@@\tburrow.drawio\t"
-                        + Checksum.of(drawn.getBytes(StandardCharsets.UTF_8))
-                        + "\t102\t52\n",
-                rendered("```drawio burrow.drawio\n```\n"));
+        Files.writeString(pages.resolve(DRAWING), SHAPE);
+        assertEquals(theDrawing(), rendered(file(drawio(DRAWING))));
     }
 
     @Test
     void aDrawingOfDrawioThatIsOnThePageOnlyIsALineWithItsName() throws IOException {
-        assertEquals(
-                "@@DRAWIO@@\tThe ladder-17.drawio\n",
-                rendered("```drawio The ladder-17.drawio\n```\n"));
+        String onThePage = "The ladder-17.drawio";
+        assertEquals(drawn(onThePage), rendered(file(drawio(onThePage))));
     }
 
     @Test

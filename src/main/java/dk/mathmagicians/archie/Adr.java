@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /// The commands of `archie adr`: an architecture decision record is a page, a `.md` file in the
@@ -132,6 +133,18 @@ final class Adr {
     /// The name, in a person's `.archie`, of how their name is spelled in an approval.
     static final String APPROVER = "ADR_APPROVER";
 
+    /// the command, as it is typed, and what `archie init` takes for the template of the records
+    static final String COMMAND = "adr";
+
+    /// The subcommands, as they are typed; `diff` is the word git has for it too.
+    static final String LIST = "list";
+
+    static final String ADD = "add";
+    static final String REVIEW = "review";
+    static final String DECIDE = "decide";
+    static final String UPDATE = "update";
+    static final String DIFF = "diff";
+
     private static final String NAME = "archie-adr-summary";
     static final String SKILL = Brief.skill(NAME);
     private static final String SEED = Brief.packed(NAME);
@@ -140,7 +153,7 @@ final class Adr {
         return Brief.seed(SEED);
     }
 
-    private static final String USAGE =
+    static final String USAGE =
             "archie adr list | add <title>... | update <number> [<summary>... | --ai-summary] |"
                     + " diff [<commit> [<commit>]] [--] [<number>...] | review [<number>...] |"
                     + " decide [<number>...] | decide <number>... --fix-approver <name>...";
@@ -149,79 +162,123 @@ final class Adr {
     static final String RECORDS = "adr.records";
 
     static final String OWN_TEMPLATE = "adr.template";
-    private static final String DRAFT = "adr.draft";
-    private static final String IN_REVIEW = "adr.in-review";
-    private static final String DECIDED = "adr.decided";
+    static final String DRAFT = "adr.draft";
+    static final String IN_REVIEW = "adr.in-review";
+    static final String DECIDED = "adr.decided";
 
-    /// A record is `adr<number>-<the title in small letters>.md`, its number of three digits.
-    private static final String NAMED = "adr%03d-%s.md";
+    /// the number of a record, of three digits
+    static final String NUMBER = "%03d";
+
+    /// A record is `adr<number>-<the title in small letters>.md`.
+    static final String NAMED = "adr" + NUMBER + "-%s.md";
 
     private static final Pattern NUMBERED = Pattern.compile("^adr(\\d+)-.*\\.md$");
-    private static final String NUMBER = "%03d";
+
+    /// between two names, and between the day and who writes
+    static final String AND = ", ";
 
     /// The rows of the table a record opens with, a name and a value.
-    private static final String STATUS = "Status";
+    static final String STATUS = "Status";
 
     /// a record written before `Created` has its day in this row
-    private static final String DATE = "Date";
+    static final String DATE = "Date";
 
-    private static final String CREATED = "Created";
-    private static final String UPDATED = "Updated";
-    private static final String APPROVED_BY = "Approved by";
-    private static final String PENDING = "Pending";
-    private static final String ROW = "| %s | %s |";
+    static final String CREATED = "Created";
+    static final String UPDATED = "Updated";
+    static final String APPROVED_BY = "Approved by";
+    static final String PENDING = "Pending";
+
+    /// a line of a table opens with it
+    static final String BAR = "|";
+
+    static final String ROW = "| %s | %s |";
     private static final String ROW_NAMED = "^\\| *(%s) *\\| *(.*?) *\\|$";
-    private static final Pattern FIELD = row(STATUS + "|" + CREATED + "|" + DATE);
 
-    private static final String CHANGELOG = "## Changelog";
+    /// between the names of a pattern that takes a row of any of them
+    private static final String OR = "|";
+
+    private static final Pattern FIELD = rows(STATUS, CREATED, DATE);
+
+    /// the day and who writes, as a row and a line of the changelog say it
+    static final String STAMP = "%s" + AND + "%s";
+
+    /// a heading under the title, as the changelog has one
+    static final String HEADING = "## ";
+
+    static final String CHANGELOG = HEADING + "Changelog";
     private static final String ENTRY = "- ";
-    private static final String DECIDED_BY = ENTRY + "%s, %s: decided";
-    private static final String FIXED = ENTRY + "%s: approved by %s, in place of %s";
-    private static final String UPDATED_SINCE =
-            ENTRY + "%s, %s: updated since %s%s. archie adr diff %s -- %d";
+    static final String DECIDED_BY = ENTRY + STAMP + ": decided";
+    static final String FIXED = ENTRY + "%s: approved by %s, in place of %s";
+    static final String UPDATED_SINCE =
+            ENTRY + STAMP + ": updated since %s%s. archie adr diff %s -- %d";
 
     /// the glasses of the logo: what the tool keeps in a record says so
-    private static final String LABEL = "<sub>`[0]-[0]` kept by `archie adr`</sub>";
+    static final String LABEL = "<sub>`[0]-[0]` kept by `archie adr`</sub>";
 
+    /// What git is asked, as it is typed: the commits that changed a line of a file, by their short
+    /// names, the file as a commit holds it, and, after `--`, the path.
     static final String GIT = "git";
-    private static final String ON = "adr: on, git answers: %s";
+
+    static final String LOG = "log";
+    static final String SHORT = "--format=%h";
+    static final String CHANGED = "-S";
+    static final String SHOW = "show";
+    static final String HELD = "%s:./%s";
+    static final String PATH_FOLLOWS = "--";
+
+    static final String ON = COMMAND + ": on, " + GIT + " answers: %s";
     private static final String AI_PROMPT = "adr.ai-prompt";
-    private static final String NO_DECISION = "git holds no commit in which the record %s says %s";
-    private static final String AS_DECIDED =
+    static final String NO_DECISION = "git holds no commit in which the record %s says %s";
+    static final String AS_DECIDED =
             "Record %1$s is as it was decided at %2$s, every comma in place. Change its file, then"
                     + " call me: archie adr update %1$s";
 
     /// What a record that is named, and is where the command would bring it, gets said: its number,
     /// and who approved it.
-    private static final String IN_REVIEW_ALREADY =
+    static final String IN_REVIEW_ALREADY =
             "Record %1$s is in review already. I will look for work elsewhere.";
 
-    private static final String DECIDED_ALREADY =
+    static final String DECIDED_ALREADY =
             "Record %1$s is decided already, approved by %2$s. I will go and dig for lost bits and"
                     + " bytes under the terminal.";
-    private static final String NOT_DECIDED_YET =
+    static final String NOT_DECIDED_YET =
             "Record %1$s says %2$s, so no approval stands in it for me to fix. The first name goes"
                     + " in with: archie adr decide %1$s";
-    private static final Pattern APPROVAL = row(APPROVED_BY);
+    private static final Pattern APPROVAL = rows(APPROVED_BY);
 
-    private static final String TITLE = "# ";
+    static final String TITLE = "# ";
     private static final Pattern TITLE_NUMBER = Pattern.compile("^ADR\\d+: ");
 
-    private static final String NO_APPROVER =
+    /// What a template names for `add` to fill in.
+    static final String THE_NUMBER = "<number>";
+
+    static final String THE_TITLE = "<title>";
+    static final String THE_DATE = "<date>";
+    static final String THE_AUTHOR = "<author>";
+
+    /// a user of GitHub, as an approval spells one
+    static final String USER = "@%s";
+
+    /// between the cells of a line `list` prints
+    static final String BETWEEN = "\t";
+
+    static final String NO_APPROVER =
             "I need a name to stamp. Whisper it: --approver @you, or %s=@you in %s";
     private static final String NO_ROW = "%s has no row | %s | to write the approvers into";
-    private static final String NO_TEMPLATE = "%s: %s: %s";
+    static final String NO_TEMPLATE = "%s: %s: %s";
     private static final String NO_NUMBER = "%s is no number of a record";
-    private static final String NO_RECORD =
+    static final String NO_RECORD =
             "I looked under every hat and found no record %s. The ones I keep: archie adr list";
-    private static final String NO_RECORDS_NAMED =
+    static final String NO_RECORDS_NAMED =
             "I looked on every shelf and found no records named %s. The ones I keep: %s";
-    private static final String NOT_NAMED =
+    static final String NOT_NAMED =
             "My records stand on one shelf, %s, and it has no name. Name the folders under %s in"
                     + " %s, or leave --records out";
 
-    private static Pattern row(String names) {
-        return Pattern.compile(ROW_NAMED.formatted(names));
+    /// The pattern of a row of one of the names: group 1 is the name, group 2 what the row says.
+    static Pattern rows(String... names) {
+        String any = Stream.of(names).map(Pattern::quote).collect(Collectors.joining(OR));
+        return Pattern.compile(ROW_NAMED.formatted(any));
     }
 
     private static String row(String name, String value) {
@@ -229,15 +286,15 @@ final class Adr {
     }
 
     private static String approvedBy(List<String> approvers) {
-        return row(APPROVED_BY, String.join(", ", approvers));
+        return row(APPROVED_BY, String.join(AND, approvers));
     }
 
     private Adr() {}
 
     /// What was asked of `archie adr`: its words, the subcommand first, and `filesFrom`, the place
-    /// in them of the first word after `--`, or -1 where no `--` was given. `records` is the name
-    /// of the set the command works on, null for the first one the settings name. `fixed` are the
-    /// names of `--fix-approver`, which go in place of the ones a record has.
+    /// in them of the first word after `--`, or [#NO_DASHES] where no `--` was given. `records` is
+    /// the name of the set the command works on, null for the first one the settings name. `fixed`
+    /// are the names of `--fix-approver`, which go in place of the ones a record has.
     record Asked(
             List<String> words,
             int filesFrom,
@@ -245,12 +302,14 @@ final class Adr {
             boolean aiSummary,
             String records,
             List<String> fixed) {
+        static final int NO_DASHES = -1;
+
         Asked(List<String> words, int filesFrom, List<String> approvers, boolean aiSummary) {
             this(words, filesFrom, approvers, aiSummary, null, List.of());
         }
 
         Asked(List<String> words, List<String> approvers) {
-            this(words, -1, approvers, false);
+            this(words, NO_DASHES, approvers, false);
         }
     }
 
@@ -271,7 +330,7 @@ final class Adr {
         String subcommand = words.isEmpty() ? "" : words.get(0);
         List<String> rest = words.subList(Math.min(1, words.size()), words.size());
         String named = asked.records();
-        if (subcommand.equals("review")) {
+        if (subcommand.equals(REVIEW)) {
             Records set = set(folder, named);
             move(
                     set.folder(),
@@ -283,7 +342,7 @@ final class Adr {
                     set.inReview(),
                     IN_REVIEW_ALREADY,
                     List.of());
-        } else if (subcommand.equals("decide") && !asked.fixed().isEmpty()) {
+        } else if (subcommand.equals(DECIDE) && !asked.fixed().isEmpty()) {
             if (rest.isEmpty() || !approvers.isEmpty()) {
                 throw Refused.usage(USAGE);
             }
@@ -293,7 +352,7 @@ final class Adr {
                 Path record = numbered(set.folder(), number);
                 fix(record, set.decided(), stamp, asked.fixed(), out, err);
             }
-        } else if (subcommand.equals("decide")) {
+        } else if (subcommand.equals(DECIDE)) {
             Records set = set(folder, named);
             move(
                     set.folder(),
@@ -305,12 +364,12 @@ final class Adr {
                     set.decided(),
                     DECIDED_ALREADY,
                     approvers.isEmpty() ? List.of(approver(account, githubUser)) : approvers);
-        } else if (subcommand.equals("list") && rest.isEmpty()) {
+        } else if (subcommand.equals(LIST) && rest.isEmpty()) {
             list(set(folder, named).folder(), out);
-        } else if (subcommand.equals("add") && !rest.isEmpty()) {
+        } else if (subcommand.equals(ADD) && !rest.isEmpty()) {
             String author = author(account, githubUser);
             out.println(add(folder, named, today, author, String.join(" ", rest)));
-        } else if (subcommand.equals("update")
+        } else if (subcommand.equals(UPDATE)
                 && !rest.isEmpty()
                 && (rest.size() == 1 || !asked.aiSummary())) {
             Records set = set(folder, named);
@@ -327,7 +386,7 @@ final class Adr {
                     summary,
                     asked.aiSummary());
             out.println(record);
-        } else if (subcommand.equals("diff")) {
+        } else if (subcommand.equals(DIFF)) {
             int numbersFrom = Math.max(1, asked.filesFrom());
             List<String> commits = words.subList(1, numbersFrom);
             if (commits.size() > 2) {
@@ -351,12 +410,12 @@ final class Adr {
         if (user == null || user.isBlank()) {
             throw new Refused(NO_APPROVER, APPROVER, Account.FILE);
         }
-        return "@" + user;
+        return USER.formatted(user);
     }
 
     /// The records have no line that turns them off; git is what holds their history.
     static void check(Slidev.Docker machine, PrintStream out) {
-        out.println(ON.formatted(git(machine, "--version").lines().findFirst().orElse("")));
+        out.println(ON.formatted(git(machine, Archie.VERSION).lines().findFirst().orElse("")));
     }
 
     /// The name of the one who writes, or null where no place gives one.
@@ -381,7 +440,7 @@ final class Adr {
             String words,
             boolean aiSummary) {
         String author = approver(account, githubUser);
-        String stamp = today + ", " + author;
+        String stamp = stamp(today, author);
         if (!set.decided().equals(valueOf(lines(record), STATUS))) {
             write(record, with(lines(record), UPDATED, stamp, CREATED, DATE, STATUS));
             return;
@@ -391,7 +450,7 @@ final class Adr {
         if (commit == null) {
             throw new Refused(NO_DECISION, number, set.decided());
         }
-        String diff = git(machine, "diff", commit, "--", path(folder, record));
+        String diff = git(machine, DIFF, commit, PATH_FOLLOWS, path(folder, record));
         if (diff.isBlank()) {
             throw new Refused(AS_DECIDED, number, commit);
         }
@@ -409,7 +468,7 @@ final class Adr {
                         today,
                         author,
                         commit,
-                        summary.isEmpty() ? "" : ", " + summary,
+                        summary.isEmpty() ? "" : AND + summary,
                         commit,
                         number);
         write(record, logged(lines, entry));
@@ -443,9 +502,9 @@ final class Adr {
                 }
                 against = List.of(commit);
             }
-            List<String> asked = new ArrayList<>(List.of("diff"));
+            List<String> asked = new ArrayList<>(List.of(DIFF));
             asked.addAll(against);
-            asked.addAll(List.of("--", path(folder, record)));
+            asked.addAll(List.of(PATH_FOLLOWS, path(folder, record)));
             out.print(git(machine, asked.toArray(String[]::new)));
         }
     }
@@ -456,9 +515,10 @@ final class Adr {
             Path folder, Slidev.Docker machine, Path record, String decided) {
         String status = row(STATUS, decided);
         String path = path(folder, record);
-        String commits = git(machine, "log", "--format=%h", "-S" + status, "--", path);
+        String commits = git(machine, LOG, SHORT, CHANGED + status, PATH_FOLLOWS, path);
         for (String commit : commits.lines().map(String::strip).toList()) {
-            Slidev.Docker.Answer then = machine.run(List.of(GIT, "show", commit + ":./" + path));
+            String held = HELD.formatted(commit, path);
+            Slidev.Docker.Answer then = machine.run(List.of(GIT, SHOW, held));
             if (then.code() == 0 && then.printed().lines().anyMatch(status::equals)) {
                 return commit;
             }
@@ -482,7 +542,7 @@ final class Adr {
     }
 
     private static String valueOf(List<String> lines, String name) {
-        Pattern named = row(Pattern.quote(name));
+        Pattern named = rows(name);
         return lines.stream()
                 .map(named::matcher)
                 .filter(Matcher::matches)
@@ -495,7 +555,7 @@ final class Adr {
     /// under the first of the rows named `after` that is.
     private static List<String> with(
             List<String> lines, String name, String value, String... after) {
-        Pattern named = row(Pattern.quote(name));
+        Pattern named = rows(name);
         for (int i = 0; i < lines.size(); i++) {
             if (named.matcher(lines.get(i)).matches()) {
                 lines.set(i, row(name, value));
@@ -503,7 +563,7 @@ final class Adr {
             }
         }
         for (String above : after) {
-            Pattern row = row(Pattern.quote(above));
+            Pattern row = rows(above);
             for (int i = 0; i < lines.size(); i++) {
                 if (row.matcher(lines.get(i)).matches()) {
                     lines.add(i + 1, row(name, value));
@@ -520,17 +580,17 @@ final class Adr {
         int heading = lines.indexOf(CHANGELOG);
         if (heading < 0) {
             int table = 0;
-            while (table < lines.size() && !lines.get(table).startsWith("|")) {
+            while (table < lines.size() && !lines.get(table).startsWith(BAR)) {
                 table++;
             }
-            while (table < lines.size() && lines.get(table).startsWith("|")) {
+            while (table < lines.size() && lines.get(table).startsWith(BAR)) {
                 table++;
             }
             lines.addAll(table, List.of("", CHANGELOG, "", entry, "", LABEL));
             return lines;
         }
         int last = heading;
-        for (int i = heading + 1; i < lines.size() && !lines.get(i).startsWith("## "); i++) {
+        for (int i = heading + 1; i < lines.size() && !lines.get(i).startsWith(HEADING); i++) {
             if (lines.get(i).startsWith(ENTRY)) {
                 last = i;
             }
@@ -550,7 +610,7 @@ final class Adr {
     /// The day and who writes, as a line of the changelog opens; the day alone where no place gives
     /// the name.
     private static String stamp(LocalDate today, String author) {
-        return author == null ? today.toString() : today + ", " + author;
+        return author == null ? today.toString() : STAMP.formatted(today, author);
     }
 
     /// Writes the approvers in place of the ones a decided record names, and its changelog says who
@@ -568,7 +628,7 @@ final class Adr {
             throw new Refused(NOT_DECIDED_YET, number(record), status);
         }
         String before = valueOf(lines, APPROVED_BY);
-        String named = String.join(", ", approvers);
+        String named = String.join(AND, approvers);
         if (named.equals(before)) {
             err.println(Archie.said(DECIDED_ALREADY.formatted(number(record), before)));
             return;
@@ -635,7 +695,7 @@ final class Adr {
         }
         String name = named == null ? sets.keySet().iterator().next() : named;
         if (!sets.containsKey(name)) {
-            throw new Refused(NO_RECORDS_NAMED, named, String.join(", ", sets.keySet()));
+            throw new Refused(NO_RECORDS_NAMED, named, String.join(AND, sets.keySet()));
         }
         return new Records(
                 sets.get(name),
@@ -646,8 +706,7 @@ final class Adr {
 
     /// The word of a status: the one the entry of the set says, else the repository's.
     private static String word(Settings settings, String set, String status) {
-        String own = RECORDS + "." + set + status.substring(status.lastIndexOf('.'));
-        return settings.valueOr(own, settings.value(status));
+        return settings.valueOr(Settings.own(RECORDS, set, status), settings.value(status));
     }
 
     /// Moves the records from one of the statuses to another, the numbered ones or else every
@@ -678,13 +737,13 @@ final class Adr {
                         write(file, lines);
                         if (!approvers.isEmpty()) {
                             approve(file, approvers);
-                            log(file, DECIDED_BY.formatted(today, String.join(", ", approvers)));
+                            log(file, DECIDED_BY.formatted(today, String.join(AND, approvers)));
                         }
                         out.println(file);
                     } else if (field.group(2).equals(to) && !numbers.isEmpty()) {
                         List<String> added = alsoApprovedBy(file, approvers);
                         if (!added.isEmpty()) {
-                            log(file, DECIDED_BY.formatted(today, String.join(", ", added)));
+                            log(file, DECIDED_BY.formatted(today, String.join(AND, added)));
                             out.println(file);
                         } else {
                             String approved = valueOf(lines, APPROVED_BY);
@@ -732,7 +791,7 @@ final class Adr {
                     date = field.group(2).split(",")[0].strip();
                 }
             }
-            out.println(String.join("\t", numbered.group(1), status, date, title));
+            out.println(String.join(BETWEEN, numbered.group(1), status, date, title));
         }
     }
 
@@ -752,11 +811,11 @@ final class Adr {
         Path file = records.resolve(NAMED.formatted(last + 1, name));
         String filled =
                 templateOf(settings, records)
-                        .replace("<number>", number)
-                        .replace("<title>", title)
-                        .replace("<date>", today.toString())
+                        .replace(THE_NUMBER, number)
+                        .replace(THE_TITLE, title)
+                        .replace(THE_DATE, today.toString())
                         .replace(
-                                author == null ? ", <author>" : "<author>",
+                                author == null ? AND + THE_AUTHOR : THE_AUTHOR,
                                 author == null ? "" : author);
         try {
             Files.createDirectories(records);

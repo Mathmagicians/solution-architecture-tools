@@ -44,35 +44,34 @@ final class Brief {
     /// the build packs a skill of this repository under this name
     private static final String PACKED = "%s.md";
 
-    private static final String NAME = "archie-brief";
+    static final String NAME = "archie-brief";
     static final String SKILL = skill(NAME);
     private static final String SEED = packed(NAME);
 
     static final String PROGRAM = "brief.program";
 
     static final String AI_PROMPT = "brief.ai-prompt";
-    private static final String SIZE = "brief.size";
-    private static final String DETAIL = "brief.detail";
+    static final String SIZE = "brief.size";
+    static final String DETAIL = "brief.detail";
 
-    private static final List<String> SIZES = List.of("xs", "s", "m", "l", "xl", "xxl");
-    private static final List<String> DETAILS = List.of("1", "2", "3", "4", "5");
+    static final List<String> SIZES = List.of("xs", "s", "m", "l", "xl", "xxl");
+    static final List<String> DETAILS = List.of("1", "2", "3", "4", "5");
 
-    private static final String USAGE =
+    static final String USAGE =
             "archie brief [-s|--size xs|s|m|l|xl|xxl] [-d|--detail 1|2|3|4|5] [--]"
                     + " <what is briefed>...";
 
     /// flags of claude: with -p it prints its answer and ends, and --append-system-prompt adds the
     /// prompt after the one claude brings
-    private static final String PRINT = "-p";
+    static final String PRINT = "-p";
 
-    private static final String PROMPT = "--append-system-prompt";
-    private static final String VERSION = "--version";
+    static final String PROMPT = "--append-system-prompt";
 
     /// the form the skill documents under Called as
-    private static final String ASKED = "archie-brief --size %s --detail %s %s";
+    static final String ASKED = NAME + " --size %s --detail %s %s";
 
-    private static final String ANSWERS = "%s answers: %s";
-    private static final String NO_PROMPT = "%s: %s: %s";
+    static final String ANSWERS = "%s answers: %s";
+    static final String NO_PROMPT = "%s: %s: %s";
     private static final String NOT_THERE =
             "%1$s is not on this machine, and archie brief asks it for the brief: the setting "
                     + PROGRAM
@@ -116,7 +115,7 @@ final class Brief {
 
     static void check(Path folder, Slidev.Docker machine, PrintStream out) {
         String named = Settings.ofOrDefaults(folder).value(PROGRAM);
-        Slidev.Docker.Answer answer = machine.run(List.of(named, VERSION));
+        Slidev.Docker.Answer answer = machine.run(List.of(named, Archie.VERSION));
         if (answer.code() != 0) {
             throw Refused.endedWith(named, answer.code());
         }

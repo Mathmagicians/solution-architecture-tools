@@ -47,20 +47,106 @@ final class Issues {
     static final String PROPERTY = OF_KEY + "/properties/" + HASH;
     static final String TRANSITIONS = OF_KEY + "/transitions";
     static final String COMMENTS = OF_KEY + "/comment";
+
+    /// The names Jira has for the parts of what it is sent and of what it answers.
+    interface Field {
+        String FIELDS = "fields";
+        String KEY = "key";
+        String ID = "id";
+        String NAME = "name";
+        String VALUE = "value";
+        String SUMMARY = "summary";
+        String DESCRIPTION = "description";
+        String TYPE = "issuetype";
+        String STATUS = "status";
+        String PARENT = "parent";
+        String PROJECT = "project";
+        String LABELS = "labels";
+        String PRIORITY = "priority";
+        String UPDATED = "updated";
+        String ASSIGNEE = "assignee";
+        String ACCOUNT = "accountId";
+        String DISPLAY_NAME = "displayName";
+
+        /// of a comment
+        String BODY = "body";
+
+        /// of a list of issues, and of the part that follows it
+        String ISSUES = "issues";
+
+        String NEXT_PAGE = "nextPageToken";
+
+        /// of the issue types of a project
+        String TYPES = "issueTypes";
+
+        String LEVEL = "hierarchyLevel";
+        String SUBTASK = "subtask";
+
+        /// of the statuses an issue can go to
+        String TRANSITIONS = "transitions";
+
+        String TRANSITION = "transition";
+        String TO = "to";
+
+        /// of a move of issues to another type, and of the task that carries it out
+        String MOVED = "issueIdsOrKeys";
+
+        List<String> INFERRED =
+                List.of(
+                        "inferClassificationDefaults",
+                        "inferFieldDefaults",
+                        "inferStatusDefaults",
+                        "inferSubtaskTypeDefault");
+        String NOTIFY = "sendBulkNotification";
+        String TARGETS = "targetToSourcesMapping";
+        String QUEUED = "taskId";
+        String LEFT = "failedAccessibleIssues";
+    }
+
+    /// what a move names its target by: the project, and the id of the type
+    static final String TARGET = "%s,%s";
+
+    /// the status of a task that ended, and the ones of a task that has not
+    static final String COMPLETE = "COMPLETE";
+
+    private static final List<String> WAITING = List.of("ENQUEUED", "RUNNING");
+
     static final String PROJECT = "/rest/api/2/project/%s";
     static final String SEARCH =
-            "/rest/api/2/search/jql?jql=%s&maxResults=100&fields=summary,issuetype,status,"
-                    + "assignee,parent,labels,priority,updated";
-    static final String NEXT = "&nextPageToken=%s";
+            "/rest/api/2/search/jql?jql=%s&maxResults=100&"
+                    + asked(
+                            Field.SUMMARY,
+                            Field.TYPE,
+                            Field.STATUS,
+                            Field.ASSIGNEE,
+                            Field.PARENT,
+                            Field.LABELS,
+                            Field.PRIORITY,
+                            Field.UPDATED);
+    static final String NEXT = "&" + Field.NEXT_PAGE + "=%s";
     static final String MOVE = "/rest/api/3/bulk/issues/move";
     static final String QUEUE = "/rest/api/3/bulk/queue/%s";
 
     /// an issue with the fields a command reads: to show it, to describe it, and to retype it
     static final String SHOWN =
-            OF_KEY + "?fields=summary,description,issuetype,status,parent,labels,assignee";
+            OF_KEY
+                    + "?"
+                    + asked(
+                            Field.SUMMARY,
+                            Field.DESCRIPTION,
+                            Field.TYPE,
+                            Field.STATUS,
+                            Field.PARENT,
+                            Field.LABELS,
+                            Field.ASSIGNEE);
 
-    static final String DESCRIBED = OF_KEY + "?fields=description";
-    static final String TYPED = OF_KEY + "?fields=issuetype,parent";
+    static final String DESCRIBED = OF_KEY + "?" + asked(Field.DESCRIPTION);
+    static final String TYPED = OF_KEY + "?" + asked(Field.TYPE, Field.PARENT);
+
+    /// The fields an address asks Jira for, which answers every field without it.
+    private static String asked(String... fields) {
+        return Field.FIELDS + "=" + String.join(",", fields);
+    }
 
     /// the issues `list` asks for, where no JQL is given
     static final String OF_THE_PROJECT = "project = %s ORDER BY key";
@@ -96,6 +182,10 @@ final class Issues {
     static final String HANGS_ON_NO_ISSUE = "%s: jira-sync: children needs jira-key";
     static final String PARENT_FIRST = "%s: its parent is not in Jira, push it first: %s";
     static final String NO_TRANSITION = "%s: no transition to %s; it can go to: %s";
+
+    /// between the statuses a refusal lists
+    static final String AND = ", ";
+
     static final String NO_TYPE = "%s has no issue type %s";
     static final String NOT_HELD = "%s: its description does not hold: %s";
     static final String MOVE_FAILED = "%s is not moved to %s: %s";
@@ -197,17 +287,17 @@ final class Issues {
         String hash = sha256(hashed);
 
         Map<String, Object> fields = new LinkedHashMap<>();
-        fields.put("summary", summary);
-        fields.put("description", description);
-        fields.put("labels", Stream.of(labels.split(" ")).filter(l -> !l.isEmpty()).toList());
+        fields.put(Field.SUMMARY, summary);
+        fields.put(Field.DESCRIPTION, description);
+        fields.put(Field.LABELS, Stream.of(labels.split(" ")).filter(l -> !l.isEmpty()).toList());
         if (!priority.isEmpty()) {
-            fields.put("priority", Map.of("name", priority));
+            fields.put(Field.PRIORITY, Map.of(Field.NAME, priority));
         }
         if (!assigneeId.isEmpty()) {
-            fields.put("assignee", Map.of("accountId", assigneeId));
+            fields.put(Field.ASSIGNEE, Map.of(Field.ACCOUNT, assigneeId));
         }
         if (!parentKey.isEmpty() && !parentKey.startsWith(Pages.NEW)) {
-            fields.put("parent", Map.of("key", parentKey));
+            fields.put(Field.PARENT, Map.of(Field.KEY, parentKey));
         }
 
         int said = 1;
@@ -215,9 +305,12 @@ final class Issues {
         if (key.isEmpty()) {
             out.println(CREATE.formatted(type, summary));
             if (push) {
-                fields.put("project", Map.of("key", project));
-                fields.put("issuetype", Map.of("name", type));
-                key = Site.text(site.send(Site.POST, ISSUE, Map.of("fields", fields)).path("key"));
+                fields.put(Field.PROJECT, Map.of(Field.KEY, project));
+                fields.put(Field.TYPE, Map.of(Field.NAME, type));
+                key =
+                        Site.text(
+                                site.send(Site.POST, ISSUE, Map.of(Field.FIELDS, fields))
+                                        .path(Field.KEY));
                 // so the file keeps its issue when its summary, its name, or its folder changes
                 Pages.name(file, KEY, key);
                 out.println(CREATED.formatted(key));
@@ -226,7 +319,7 @@ final class Issues {
             }
         } else {
             try {
-                remoteHash = Site.text(site.get(PROPERTY.formatted(key)).path("value"));
+                remoteHash = Site.text(site.get(PROPERTY.formatted(key)).path(Field.VALUE));
             } catch (Refused e) {
                 // an issue no push wrote has no such property
                 remoteHash = "";
@@ -236,7 +329,7 @@ final class Issues {
             } else {
                 out.println(UPDATE.formatted(key, summary));
                 if (push) {
-                    site.send(Site.PUT, OF_KEY.formatted(key), Map.of("fields", fields));
+                    site.send(Site.PUT, OF_KEY.formatted(key), Map.of(Field.FIELDS, fields));
                 }
             }
         }
@@ -249,90 +342,94 @@ final class Issues {
 
     /// An issue of Jira: its type, status, parent, labels, assignee, summary, and description.
     void show(String key) {
-        JsonNode fields = site.get(SHOWN.formatted(key)).path("fields");
+        JsonNode fields = site.get(SHOWN.formatted(key)).path(Field.FIELDS);
         out.println(
                 ISSUE_LINE.formatted(
                         key,
-                        Site.text(fields.path("issuetype").path("name")),
-                        Site.text(fields.path("status").path("name"))));
-        out.println(PARENT_LINE.formatted(or(Site.text(fields.path("parent").path("key")))));
-        out.println(LABELS_LINE.formatted(joined(fields.path("labels"), " ")));
+                        Site.text(fields.path(Field.TYPE).path(Field.NAME)),
+                        Site.text(fields.path(Field.STATUS).path(Field.NAME))));
+        out.println(
+                PARENT_LINE.formatted(or(Site.text(fields.path(Field.PARENT).path(Field.KEY)))));
+        out.println(LABELS_LINE.formatted(joined(fields.path(Field.LABELS), " ")));
         out.println(
                 ASSIGNEE_LINE.formatted(
-                        or(Site.text(fields.path("assignee").path("displayName"))),
-                        Site.text(fields.path("assignee").path("accountId"))));
+                        or(Site.text(fields.path(Field.ASSIGNEE).path(Field.DISPLAY_NAME))),
+                        Site.text(fields.path(Field.ASSIGNEE).path(Field.ACCOUNT))));
         out.println();
-        out.println(Pages.TITLE + Site.text(fields.path("summary")));
+        out.println(Pages.TITLE + Site.text(fields.path(Field.SUMMARY)));
         out.println();
-        out.println(Site.text(fields.path("description")));
+        out.println(Site.text(fields.path(Field.DESCRIPTION)));
+    }
+
+    /// A JQL as an address carries it: a space is %20, where a form writes a plus.
+    static String inAnAddress(String jql) {
+        return URLEncoder.encode(jql, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     /// The issues of the project, or of the JQL, a line per issue, tab separated: key, type,
     /// status, assignee, parent, priority, updated, labels, summary.
     void list(String jql) {
-        String query =
-                URLEncoder.encode(
-                                jql == null ? OF_THE_PROJECT.formatted(project) : jql,
-                                StandardCharsets.UTF_8)
-                        .replace("+", "%20");
+        String query = inAnAddress(jql == null ? OF_THE_PROJECT.formatted(project) : jql);
         String next = "";
         do {
             JsonNode page =
                     site.get(
                             SEARCH.formatted(query) + (next.isEmpty() ? "" : NEXT.formatted(next)));
-            for (JsonNode issue : page.path("issues")) {
-                JsonNode fields = issue.path("fields");
-                String updated = Site.text(fields.path("updated"));
+            for (JsonNode issue : page.path(Field.ISSUES)) {
+                JsonNode fields = issue.path(Field.FIELDS);
+                String updated = Site.text(fields.path(Field.UPDATED));
                 out.println(
                         String.join(
                                 BETWEEN,
-                                Site.text(issue.path("key")),
-                                Site.text(fields.path("issuetype").path("name")),
-                                Site.text(fields.path("status").path("name")),
-                                or(Site.text(fields.path("assignee").path("displayName"))),
-                                or(Site.text(fields.path("parent").path("key"))),
-                                or(Site.text(fields.path("priority").path("name"))),
+                                Site.text(issue.path(Field.KEY)),
+                                Site.text(fields.path(Field.TYPE).path(Field.NAME)),
+                                Site.text(fields.path(Field.STATUS).path(Field.NAME)),
+                                or(Site.text(fields.path(Field.ASSIGNEE).path(Field.DISPLAY_NAME))),
+                                or(Site.text(fields.path(Field.PARENT).path(Field.KEY))),
+                                or(Site.text(fields.path(Field.PRIORITY).path(Field.NAME))),
                                 updated.length() < 10 ? updated : updated.substring(0, 10),
-                                joined(fields.path("labels"), " "),
-                                Site.text(fields.path("summary"))));
+                                joined(fields.path(Field.LABELS), " "),
+                                Site.text(fields.path(Field.SUMMARY))));
             }
-            next = Site.text(page.path("nextPageToken"));
+            next = Site.text(page.path(Field.NEXT_PAGE));
         } while (!next.isEmpty());
     }
 
     /// The issue types of the project, the highest level first: level, id, name.
     void types() {
         List<JsonNode> types = new ArrayList<>();
-        site.get(PROJECT.formatted(project)).path("issueTypes").forEach(types::add);
-        types.sort(Comparator.comparingInt(type -> -type.path("hierarchyLevel").asInt()));
+        site.get(PROJECT.formatted(project)).path(Field.TYPES).forEach(types::add);
+        types.sort(Comparator.comparingInt(type -> -type.path(Field.LEVEL).asInt()));
         for (JsonNode type : types) {
             out.println(
                     String.join(
                             BETWEEN,
-                            Site.text(type.path("hierarchyLevel")),
-                            Site.text(type.path("id")),
-                            Site.text(type.path("name")),
-                            type.path("subtask").asBoolean() ? SUB_TASK : ""));
+                            Site.text(type.path(Field.LEVEL)),
+                            Site.text(type.path(Field.ID)),
+                            Site.text(type.path(Field.NAME)),
+                            type.path(Field.SUBTASK).asBoolean() ? SUB_TASK : ""));
         }
     }
 
     /// Moves an issue of Jira to the status, by the transition that leads to it.
     void move(String key, String status) {
-        JsonNode transitions = site.get(TRANSITIONS.formatted(key)).path("transitions");
+        JsonNode transitions = site.get(TRANSITIONS.formatted(key)).path(Field.TRANSITIONS);
         List<String> reached = new ArrayList<>();
         for (JsonNode transition : transitions) {
-            String to = Site.text(transition.path("to").path("name"));
+            String to = Site.text(transition.path(Field.TO).path(Field.NAME));
             reached.add(to);
             if (to.equalsIgnoreCase(status)) {
                 site.send(
                         Site.POST,
                         TRANSITIONS.formatted(key),
-                        Map.of("transition", Map.of("id", Site.text(transition.path("id")))));
+                        Map.of(
+                                Field.TRANSITION,
+                                Map.of(Field.ID, Site.text(transition.path(Field.ID)))));
                 out.println(UPDATE.formatted(key, status));
                 return;
             }
         }
-        throw new Refused(NO_TRANSITION, key, status, String.join(", ", reached));
+        throw new Refused(NO_TRANSITION, key, status, String.join(AND, reached));
     }
 
     /// Adds the text, Jira wiki markup, as a paragraph at the end of the description of an issue.
@@ -350,24 +447,27 @@ final class Issues {
         describe(key, description.replace(text, newText));
     }
 
-    /// Sends a comment of an issue, which stays as it is: the Markdown of a file of the folder, or
-    /// else the text, Jira wiki markup. A name of a file is told by its ending, so one that is
-    /// mistyped is refused and never sent.
-    void comment(String key, Path from, String said) {
-        String body = said.endsWith(Pages.MD) ? Wiki.render(from.resolve(said)) : said;
-        site.send(Site.POST, COMMENTS.formatted(key), Map.of("body", body));
+    /// Sends the text, Jira wiki markup, as a comment of an issue, which stays as it is.
+    void comment(String key, String text) {
+        site.send(Site.POST, COMMENTS.formatted(key), Map.of(Field.BODY, text));
         out.println(UPDATE.formatted(key, LINK.formatted(host, key)));
     }
 
+    /// Sends the Markdown of the file as a comment of an issue, rendered as a description is.
+    void comment(String key, Path file) {
+        comment(key, Wiki.render(file));
+    }
+
     private String description(String key) {
-        return Site.text(site.get(DESCRIBED.formatted(key)).path("fields").path("description"));
+        return Site.text(
+                site.get(DESCRIBED.formatted(key)).path(Field.FIELDS).path(Field.DESCRIPTION));
     }
 
     private void describe(String key, String description) {
         site.send(
                 Site.PUT,
                 OF_KEY.formatted(key),
-                Map.of("fields", Map.of("description", description)));
+                Map.of(Field.FIELDS, Map.of(Field.DESCRIPTION, description)));
         out.println(CHANGED.formatted(key));
     }
 
@@ -376,37 +476,34 @@ final class Issues {
     void retype(String key, String type, String parent) {
         String ofProject = key.replaceFirst("-.*", "");
         String typeId = "";
-        for (JsonNode known : site.get(PROJECT.formatted(ofProject)).path("issueTypes")) {
-            if (Site.text(known.path("name")).equals(type)) {
-                typeId = Site.text(known.path("id"));
+        for (JsonNode known : site.get(PROJECT.formatted(ofProject)).path(Field.TYPES)) {
+            if (Site.text(known.path(Field.NAME)).equals(type)) {
+                typeId = Site.text(known.path(Field.ID));
             }
         }
         if (typeId.isEmpty()) {
             throw new Refused(NO_TYPE, ofProject, type);
         }
         String typed = TYPED.formatted(key);
-        if (!Site.text(site.get(typed).path("fields").path("issuetype").path("name"))
+        if (!Site.text(site.get(typed).path(Field.FIELDS).path(Field.TYPE).path(Field.NAME))
                 .equals(type)) {
             Map<String, Object> sources = new LinkedHashMap<>();
-            sources.put("issueIdsOrKeys", List.of(key));
-            sources.put("inferClassificationDefaults", true);
-            sources.put("inferFieldDefaults", true);
-            sources.put("inferStatusDefaults", true);
-            sources.put("inferSubtaskTypeDefault", true);
+            sources.put(Field.MOVED, List.of(key));
+            Field.INFERRED.forEach(inferred -> sources.put(inferred, true));
             Map<String, Object> move = new LinkedHashMap<>();
-            move.put("sendBulkNotification", true);
-            move.put("targetToSourcesMapping", Map.of(ofProject + "," + typeId, sources));
-            String task = Site.text(site.send(Site.POST, MOVE, move).path("taskId"));
+            move.put(Field.NOTIFY, true);
+            move.put(Field.TARGETS, Map.of(TARGET.formatted(ofProject, typeId), sources));
+            String task = Site.text(site.send(Site.POST, MOVE, move).path(Field.QUEUED));
             while (true) {
                 JsonNode queued = site.get(QUEUE.formatted(task));
-                String status = Site.text(queued.path("status"));
-                if (status.equals("COMPLETE")) {
-                    if (!queued.path("failedAccessibleIssues").isEmpty()) {
+                String status = Site.text(queued.path(Field.STATUS));
+                if (status.equals(COMPLETE)) {
+                    if (!queued.path(Field.LEFT).isEmpty()) {
                         throw new Refused(MOVE_FAILED, key, type, queued);
                     }
                     break;
                 }
-                if (!status.equals("ENQUEUED") && !status.equals("RUNNING")) {
+                if (!WAITING.contains(status)) {
                     throw new Refused(MOVE_FAILED, key, type, queued);
                 }
                 try {
@@ -421,14 +518,14 @@ final class Issues {
             site.send(
                     Site.PUT,
                     OF_KEY.formatted(key),
-                    Map.of("fields", Map.of("parent", Map.of("key", parent))));
+                    Map.of(Field.FIELDS, Map.of(Field.PARENT, Map.of(Field.KEY, parent))));
         }
-        JsonNode fields = site.get(typed).path("fields");
+        JsonNode fields = site.get(typed).path(Field.FIELDS);
         out.println(
                 RETYPED.formatted(
                         key,
-                        Site.text(fields.path("issuetype").path("name")),
-                        or(Site.text(fields.path("parent").path("key")))));
+                        Site.text(fields.path(Field.TYPE).path(Field.NAME)),
+                        or(Site.text(fields.path(Field.PARENT).path(Field.KEY)))));
     }
 
     private static String or(String value) {

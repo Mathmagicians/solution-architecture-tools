@@ -25,6 +25,33 @@ final class ConfluenceFixtures {
     /// the day every page of the stand-in was written
     static final LocalDate WRITTEN_ON = LocalDate.of(2026, 12, 1);
 
+    /// A line of the plan: its sign, and what it says.
+    static String line(Plan.Sign sign, String what) {
+        return Plan.LINE.formatted(sign.sign, what);
+    }
+
+    /// A line of the plan that says something of a page.
+    static String line(Plan.Sign sign, String page, Object what) {
+        return line(sign, Plan.OF_A_PAGE.formatted(page, what));
+    }
+
+    /// The lines of a page a push creates, from a file that names no status.
+    static String created(String page) {
+        return FileFixtures.printed(
+                line(Plan.Sign.CREATE, page), line(Plan.Sign.STATUS, page, Trench.DRAFT));
+    }
+
+    /// A line of the tree Confluence has: the sign of the page, how deep it stands under the top,
+    /// its id, and its title.
+    static String listed(Plan.Sign sign, int deep, String id, String title) {
+        return line(sign, Plan.DEEPER.repeat(deep) + Plan.LISTED.formatted(id, title));
+    }
+
+    /// The line the lines of a set of pages stand under.
+    static String ofTheSet(String name) {
+        return FileFixtures.printed(Confluence.HEADING.formatted(name));
+    }
+
     static String paragraph(String text) {
         return "<p>%s</p>\n".formatted(text);
     }

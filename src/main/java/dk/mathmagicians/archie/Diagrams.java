@@ -87,6 +87,11 @@ final class Diagrams {
                     ".mermaid",
                     MERMAID_LANGUAGE);
 
+    /// its subcommands of its own, as they are typed
+    static final String GENERATE = "generate";
+
+    static final String STATUS = "status";
+
     private static final String SVG = ".svg";
 
     /// the style as the jar holds it
@@ -96,7 +101,8 @@ final class Diagrams {
     private static final String KROKI = "archie-kroki";
 
     private static final String MERMAID = KROKI + "-mermaid";
-    private static final String DOCKER = "docker";
+    private static final String DOCKER = Archie.DOCKER;
+    private static final String NETWORK = "network";
     private static final String FILTER = "--filter";
     private static final String OURS = "name=" + KROKI;
     private static final String FORMAT = "--format";
@@ -208,11 +214,11 @@ final class Diagrams {
             List<String> words) {
         Diagrams diagrams = new Diagrams(folder, out, err, docker, kroki);
         switch (words.size() == 1 ? words.get(0) : "") {
-            case "generate" -> diagrams.generate();
-            case "status" -> diagrams.status();
-            case "up" -> diagrams.up();
-            case "check" -> diagrams.check();
-            case "down" -> diagrams.down();
+            case GENERATE -> diagrams.generate();
+            case STATUS -> diagrams.status();
+            case Archie.UP -> diagrams.up();
+            case Archie.CHECK -> diagrams.check();
+            case Archie.DOWN -> diagrams.down();
             default -> throw Refused.usage(USAGE);
         }
     }
@@ -374,7 +380,7 @@ final class Diagrams {
     private void start() {
         if (!kroki.answers()) {
             // a network or a container that is there already is left as it is
-            docker.run(List.of(DOCKER, "network", "create", KROKI));
+            docker.run(List.of(DOCKER, NETWORK, "create", KROKI));
             docker.run(
                     List.of(
                             DOCKER,
@@ -426,16 +432,16 @@ final class Diagrams {
     /// Stops what of Kroki is up, and prints it; Docker is asked first, so a run with nothing up
     /// stops nothing.
     private void down() {
-        List<String> up = listed(List.of(DOCKER, "ps", FILTER, OURS, FORMAT, "{{.Names}}"));
+        List<String> up = listed(List.of(DOCKER, Slidev.PS, FILTER, OURS, FORMAT, "{{.Names}}"));
         if (!up.isEmpty()) {
             List<String> stop = new ArrayList<>(List.of(DOCKER, "stop"));
             stop.addAll(up);
             docker(stop);
         }
         // the name of the container that draws Mermaid starts as the network is named
-        if (listed(List.of(DOCKER, "network", "ls", FILTER, OURS, FORMAT, "{{.Name}}"))
+        if (listed(List.of(DOCKER, NETWORK, "ls", FILTER, OURS, FORMAT, "{{.Name}}"))
                 .contains(KROKI)) {
-            docker(List.of(DOCKER, "network", "rm", KROKI));
+            docker(List.of(DOCKER, NETWORK, "rm", KROKI));
         }
         if (up.isEmpty()) {
             err.println(Archie.said(NOTHING_UP));

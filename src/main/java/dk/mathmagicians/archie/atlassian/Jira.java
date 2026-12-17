@@ -12,6 +12,22 @@ public final class Jira {
 
     public static final String COMMAND = "jira";
 
+    /// its subcommands, as they are typed
+    public static final String RENDER = Atlassian.RENDER;
+
+    public static final String STATUS = "status";
+    public static final String PUSH = "push";
+    public static final String DIFF = "diff";
+    public static final String PULL = "pull";
+    public static final String SHOW = "show";
+    public static final String LIST = "list";
+    public static final String TYPES = "types";
+    public static final String MOVE = "move";
+    public static final String RETYPE = "retype";
+    public static final String APPEND = "append";
+    public static final String REPLACE = "replace";
+    public static final String COMMENT = "comment";
+
     public static final String HELP =
             """
             Mirror the issues of Jira.
@@ -31,7 +47,7 @@ public final class Jira {
               retype:       An issue of Jira to another issue type, and parent
               append:       A paragraph at the end of the description of an issue of Jira
               replace:      A text of the description of an issue of Jira, replaced
-              comment:      The Markdown of a file, or a text, as a comment on an issue of Jira
+              comment:      A text, or after -- the Markdown of a file, as a comment on an issue
 
             FLAGS
               -h, --help   Show help for a command
@@ -45,15 +61,15 @@ public final class Jira {
     public static final String ISSUES = "jira.issues";
 
     private static final String HOST = Confluence.HOST;
-    private static final String PROJECT = "jira.project";
+    public static final String PROJECT = "jira.project";
     private static final String ANSWERS = "Jira answers at %s: the project %s has %d issue types";
 
     /// the account and its token, and the cloud id of the site, as `.archie` or the environment
     /// names them; the account of Confluence is the one of Jira where none is named
-    private static final String USER = "JIRA_USER";
+    public static final String USER = "JIRA_USER";
 
-    private static final String USER_OF_CONFLUENCE = "CONFLUENCE_USER";
-    private static final String TOKEN = "JIRA_API_TOKEN";
+    private static final String USER_OF_CONFLUENCE = Confluence.USER;
+    public static final String TOKEN = "JIRA_API_TOKEN";
     private static final String CLOUD_ID = "JIRA_CLOUD_ID";
 
     private static final String SYNC_USAGE =
@@ -67,20 +83,21 @@ public final class Jira {
                    archie jira retype <key> <type> [<parent key>]
                    archie jira append <key> <text>
                    archie jira replace <key> <text> <new text>
-                   archie jira comment <key> <file.md | text>""";
+                   archie jira comment <key> <text>
+                   archie jira comment <key> -- <file>""";
 
     private static final List<String> OF_THE_SITE =
-            List.of(
-                    "status", "push", "show", "list", "types", "move", "retype", "append",
-                    "replace", "comment");
+            List.of(STATUS, PUSH, SHOW, LIST, TYPES, MOVE, RETYPE, APPEND, REPLACE, COMMENT);
 
     /// an issue edited in Jira is not seen yet: a push writes over it
-    private static final List<String> NOT_YET = List.of("diff", "pull");
+    private static final List<String> NOT_YET = List.of(DIFF, PULL);
 
     private Jira() {}
 
-    /// Runs the command the arguments name, in the folder of `archie.yaml`.
-    public static void run(Path folder, Account account, PrintStream out, String... args) {
+    /// Runs the command the arguments name, in the folder of `archie.yaml`. Where `--` was typed,
+    /// the words from `filesFrom` on are files; without it, `filesFrom` is negative.
+    public static void run(
+            Path folder, Account account, PrintStream out, int filesFrom, String... args) {
         if (args.length == 0 || !OF_THE_SITE.contains(args[0])) {
             Atlassian.run(COMMAND, NOT_YET, folder, out, args, () -> Wiki::render);
             return;
@@ -98,38 +115,41 @@ public final class Jira {
                         out);
         int given = rest.size();
         switch (args[0]) {
-            case "status", "push" -> {
+            case STATUS, PUSH -> {
                 need(given <= 1);
-                issues.plan(
-                        given == 1 ? folder.resolve(rest.get(0)) : null, args[0].equals("push"));
+                issues.plan(given == 1 ? folder.resolve(rest.get(0)) : null, args[0].equals(PUSH));
             }
-            case "show" -> {
+            case SHOW -> {
                 need(given == 1);
                 issues.show(rest.get(0));
             }
-            case "list" -> {
+            case LIST -> {
                 need(given <= 1);
                 issues.list(given == 1 ? rest.get(0) : null);
             }
-            case "types" -> {
+            case TYPES -> {
                 need(given == 0);
                 issues.types();
             }
-            case "move" -> {
+            case MOVE -> {
                 need(given == 2);
                 issues.move(rest.get(0), rest.get(1));
             }
-            case "retype" -> {
+            case RETYPE -> {
                 need(given == 2 || given == 3);
                 issues.retype(rest.get(0), rest.get(1), given == 3 ? rest.get(2) : null);
             }
-            case "append" -> {
+            case APPEND -> {
                 need(given == 2);
                 issues.append(rest.get(0), rest.get(1));
             }
-            case "comment" -> {
+            case COMMENT -> {
                 need(given == 2);
-                issues.comment(rest.get(0), folder, rest.get(1));
+                if (filesFrom < 0) {
+                    issues.comment(rest.get(0), rest.get(1));
+                } else {
+                    issues.comment(rest.get(0), folder.resolve(rest.get(1)));
+                }
             }
             default -> {
                 need(given == 3);
@@ -147,7 +167,7 @@ public final class Jira {
     }
 
     static void check(Site site, String host, String project, PrintStream out) {
-        int types = site.get(Issues.PROJECT.formatted(project)).path("issueTypes").size();
+        int types = site.get(Issues.PROJECT.formatted(project)).path(Issues.Field.TYPES).size();
         out.println(ANSWERS.formatted(host, project, types));
     }
 
