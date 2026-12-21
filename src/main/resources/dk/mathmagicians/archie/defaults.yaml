@@ -1,0 +1,57 @@
+# The defaults of the tool: the value of every setting archie.yaml may leave out. A setting of archie.yaml
+# wins over its line here.
+#
+# A section that needs something outside the tool is off, enabled: false, until archie init <section> turns it
+# on: a site of Atlassian, Docker, claude. adr needs nothing, and has no such line.
+
+confluence:
+  enabled: false
+  default-status: Draft
+  # how wide an image of a page is shown, by the name its line gives the size
+  sizes:
+    sm: 48
+    md: 320
+    lg: 640
+
+jira:
+  enabled: false
+
+slidev:
+  enabled: false
+  decks: docs/slides
+  # the one port slidev up plays a deck on
+  port: 3333
+  # where slidev build writes the site of a deck, a folder per deck, and the path the site is served under
+  site: build/site
+  base: /
+  # where slidev export writes a deck as a PDF and a PowerPoint: generated, and committed with the repository
+  exports: docs/generated/slides
+
+diagrams:
+  enabled: false
+  sources: docs/diagrams
+  # where diagrams generate writes a diagram as an SVG: generated, and committed with the repository
+  drawings: docs/generated/diagrams
+  # the CSS diagrams generate writes into each SVG; without the file a drawing is as Kroki drew it
+  style: docs/diagrams/diagrams.css
+  # the port Kroki answers on, on this machine only
+  port: 4747
+  # Kroki, which draws PlantUML, and the container beside it that draws Mermaid: each named by its tag and the
+  # digest of that tag, and a bump changes both
+  image: yuzutech/kroki:0.38.0@sha256:9aba2e09c41bffffe211550d361f94f8e040ed0bfdb39e23658a079ded563fc8
+  mermaid-image: yuzutech/kroki-mermaid:0.38.0@sha256:138a25b34406ff50f26499027c0215fec722ff0c65e59aa8d9c820bfe38b2b76
+
+adr:
+  records: docs/adr
+  # the statuses of a record on its way: written, in a pull request, merged
+  draft: Draft
+  in-review: In review
+  decided: Decided
+
+brief:
+  enabled: false
+  # the program a brief is asked of, which gets the prompt and what is briefed
+  program: claude
+  # the size and the detail of a brief that names none
+  size: s
+  detail: 2

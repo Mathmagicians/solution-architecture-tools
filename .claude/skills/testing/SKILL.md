@@ -17,6 +17,10 @@ code that follows is what turns it green.
   a new answer, a changed default, is a behaviour: its test comes first, in its own step.
 - A report names each behaviour a change added with the test that proves it. A behaviour without a test is not
   done.
+- A row of the plan that says `no test` is a row that is not done, whatever the command does at a terminal. A
+  play at a terminal shows a behaviour once; only a test keeps it.
+- Code that was written without its test gets the test before anything else is built on it. A test that is red
+  on it is a finding, with the run.
 
 ## The levels
 
@@ -36,6 +40,26 @@ words. A test without a reason is deleted:
 - a constant compared with a constant, or with its own literal
 - a record, a getter, or a default read back as it was built
 - the language, or a library, doing what it documents
+
+## Dry and parameterized
+
+- A behaviour with several inputs is one parameterized test. A case is a line of its source: the rule it proves
+  first, in the domain's words, then its input and what is expected.
+- Each case proves something new: a branch, a refusal, an edge no other case reaches. A case that passes for the
+  reason another one does is deleted.
+- What tests share has one home: a fixture, a helper, a constant of the code. The state a class of tests starts
+  from is written once, and a case says only what differs from it.
+- A test names nothing the code names. A path, a key of a header, a message, a format, a colour is the constant
+  of the code, opened to the package where it was private: `Issues.NO_TYPE.formatted(...)`, never its words
+  typed again. A test class holds no constant of its own.
+- Markup is built, never typed: a file by `FileFixtures` and `NuggetFixtures`, the JSON of a site by
+  `JsonFixtures`, the storage format by `ConfluenceFixtures`. The invented team the tests play on is `Trench`.
+  A string with a marker, a header, a tag, or an escaped quote in a test is a finding.
+- What the code spells inline, with no constant to refer to, is built in one fixture, and named as a finding.
+- A class that talks to a site is proven on `StandInSite`, the site a test stands in for: the test gives the
+  answers, and asserts what was asked, sent, and attached. Nothing is called, and no token is read.
+- What a seam does not reach is named in the report as unproven, with the reason: a command that builds its
+  own site, a wait on a queue.
 
 ## The lowest level
 

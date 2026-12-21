@@ -7,6 +7,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      # the folder of the records, as ADR_RECORDS of the Makefile names it: a filter reads no variable
       - docs/adr/**
   pull_request_review:
     types: [submitted]
@@ -18,6 +19,7 @@ jobs:
   in-review:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,6 +44,7 @@ jobs:
       && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.review.author_association)
       && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: write
       actions: write

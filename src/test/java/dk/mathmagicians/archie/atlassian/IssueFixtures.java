@@ -1,0 +1,166 @@
+package dk.mathmagicians.archie.atlassian;
+
+import static dk.mathmagicians.archie.atlassian.JsonFixtures.keyed;
+import static dk.mathmagicians.archie.atlassian.JsonFixtures.named;
+import static dk.mathmagicians.archie.atlassian.JsonFixtures.object;
+
+import dk.mathmagicians.archie.atlassian.Issues.Field;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/// An issue as Jira holds it and as it is sent, built field by field in the names Jira has for
+/// them, and what Jira answers about a project: an issue type, a transition, a task of a move.
+final class IssueFixtures {
+
+    private final Map<String, Object> fields = new LinkedHashMap<>();
+
+    private IssueFixtures() {}
+
+    static IssueFixtures issue() {
+        return new IssueFixtures();
+    }
+
+    IssueFixtures summary(String summary) {
+        return with(Field.SUMMARY, summary);
+    }
+
+    /// A description, null where the issue has none.
+    IssueFixtures description(String description) {
+        return with(Field.DESCRIPTION, description);
+    }
+
+    IssueFixtures labels(List<String> labels) {
+        return with(Field.LABELS, labels);
+    }
+
+    IssueFixtures type(String type) {
+        return with(Field.TYPE, named(type));
+    }
+
+    IssueFixtures status(String status) {
+        return with(Field.STATUS, named(status));
+    }
+
+    IssueFixtures priority(String priority) {
+        return with(Field.PRIORITY, named(priority));
+    }
+
+    IssueFixtures parent(String key) {
+        return with(Field.PARENT, keyed(key));
+    }
+
+    IssueFixtures project(String key) {
+        return with(Field.PROJECT, keyed(key));
+    }
+
+    IssueFixtures updated(String at) {
+        return with(Field.UPDATED, at);
+    }
+
+    /// The assignee as an issue is sent: the account.
+    IssueFixtures assignedTo(String account) {
+        return with(Field.ASSIGNEE, object(Field.ACCOUNT, account));
+    }
+
+    /// The assignee as Jira answers: the name it shows, and the account where one is given.
+    IssueFixtures assignee(String shown, String account) {
+        Map<String, Object> assignee = object(Field.DISPLAY_NAME, shown);
+        if (account != null) {
+            assignee.put(Field.ACCOUNT, account);
+        }
+        return with(Field.ASSIGNEE, assignee);
+    }
+
+    /// Jira answers that nobody is assigned.
+    IssueFixtures unassigned() {
+        return with(Field.ASSIGNEE, null);
+    }
+
+    private IssueFixtures with(String field, Object value) {
+        fields.put(field, value);
+        return this;
+    }
+
+    /// The issue as it is sent, and as one is answered: its fields.
+    Map<String, Object> fields() {
+        return object(Field.FIELDS, fields);
+    }
+
+    /// The issue as a list answers it: its key, and its fields.
+    Map<String, Object> keyedAs(String key) {
+        return object(Field.KEY, key, Field.FIELDS, fields);
+    }
+
+    /// A part of a list of issues, and the token of the part that follows, null at the end.
+    static Map<String, Object> issues(String next, Object... issues) {
+        Map<String, Object> page = object(Field.ISSUES, List.of(issues));
+        if (next != null) {
+            page.put(Field.NEXT_PAGE, next);
+        }
+        return page;
+    }
+
+    /// The project as Jira answers it: its issue types.
+    static Map<String, Object> types(Object... types) {
+        return object(Field.TYPES, List.of(types));
+    }
+
+    /// An issue type of a project: its id, its name, its level, and whether it is a sub-task.
+    static Map<String, Object> issueType(String id, String name, int level, boolean subtask) {
+        Map<String, Object> type = object(Field.ID, id, Field.NAME, name, Field.LEVEL, level);
+        if (subtask) {
+            type.put(Field.SUBTASK, true);
+        }
+        return type;
+    }
+
+    /// The statuses an issue can go to, each a transition with its id.
+    static Map<String, Object> transitions(Object... transitions) {
+        return object(Field.TRANSITIONS, List.of(transitions));
+    }
+
+    static Map<String, Object> transition(String id, String to) {
+        return object(Field.ID, id, Field.TO, named(to));
+    }
+
+    /// What is sent to take a transition.
+    static Map<String, Object> taking(String id) {
+        return object(Field.TRANSITION, object(Field.ID, id));
+    }
+
+    /// The move of an issue to a type of a project, as it is sent.
+    static Map<String, Object> move(String key, String project, String typeId) {
+        Map<String, Object> sources = object(Field.MOVED, List.of(key));
+        Field.INFERRED.forEach(inferred -> sources.put(inferred, true));
+        return object(
+                Field.NOTIFY,
+                true,
+                Field.TARGETS,
+                object(Issues.TARGET.formatted(project, typeId), sources));
+    }
+
+    /// What Jira answers a move with: the task that carries it out.
+    static Map<String, Object> queuedAs(String task) {
+        return object(Field.QUEUED, task);
+    }
+
+    /// A task of a move in a status, and the issues it left, none where it left none.
+    static Map<String, Object> task(String status, Map<String, Object> left) {
+        Map<String, Object> task = object(Field.STATUS, status);
+        if (left != null) {
+            task.put(Field.LEFT, left);
+        }
+        return task;
+    }
+
+    /// The hash a push left on an issue, as its property answers.
+    static Map<String, Object> valued(Object value) {
+        return object(Field.VALUE, value);
+    }
+
+    /// A comment, as it is sent.
+    static Map<String, Object> comment(String body) {
+        return object(Field.BODY, body);
+    }
+}

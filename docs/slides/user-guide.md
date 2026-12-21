@@ -1,7 +1,7 @@
 ---
 theme: default
 title: archie, the user guide
-info: The areas of archie, a slide each, with the commands to type.
+info: The areas of archie, with the commands to type - the settings, the decision records and how one is decided, the nuggets, the drawings, Confluence and Jira, and the decks.
 transition: slide-left
 layout: cover
 ---
@@ -65,12 +65,13 @@ Archie's law: a token in a repository is a token on the internet.
 # 📜 Decision records: `archie adr`
 
 ```bash
-archie adr init                       # the template, to make your own
+archie init adr                       # the template, to make your own
 archie adr add We dig upwards         # adr001-we-dig-upwards.md, numbered for you
 archie adr list                       # number, status, date, title
-archie adr edit 1                     # in your $EDITOR, where you live
-archie adr review                     # Draft becomes In review: the pipeline of a pull request
-archie adr decide                     # ... becomes Decided, approved by you: the merge to main
+archie adr review                     # Draft becomes In review, before the pull request
+archie adr decide                     # ... becomes Decided, approved by you: the pipeline, on an approval
+archie adr diff 1                     # what changed since it was decided
+archie adr update 1 we dig sideways   # back in review, with a line in its changelog
 ```
 
 <v-clicks>
@@ -80,6 +81,42 @@ archie adr decide                     # ... becomes Decided, approved by you: th
 - Nobody numbers a record by hand. Nobody argues about the next number in a meeting.
 
 </v-clicks>
+
+---
+
+# 📜 A record is decided in a pull request
+
+<div class="text-sm mt-6">
+
+<!-- nugget: README.md#adr-review -->
+
+</div>
+
+---
+
+# 📜 An approval is a commit
+
+<v-clicks>
+
+<!-- nugget: README.md#adr-approval -->
+
+</v-clicks>
+
+---
+
+# 📜 A decision that changes is decided again
+
+<div class="text-sm mt-6">
+
+<!-- nugget: README.md#adr-update -->
+
+</div>
+
+---
+
+# 📜 More than one set of records: `--records`
+
+<!-- nugget: README.md#adr-records -->
 
 ---
 
@@ -107,11 +144,37 @@ archie nugget docs/adr/adr001-we-dig-upwards.md#the-decision     # that nugget
 
 ---
 
-# 📚 Confluence and Jira: `archie atlassian`
+# 💎 A nugget lives in any file, marked with its comment
+
+<div class="text-sm mt-6">
+
+<!-- nugget: README.md#nugget-comments -->
+
+</div>
+
+---
+
+# 🖍️ Drawings: `archie diagrams`
+
+<!-- nugget: README.md#diagrams-commands -->
+
+<div class="text-sm">
+
+<v-clicks>
+
+<!-- nugget: README.md#diagrams-rules -->
+
+</v-clicks>
+
+</div>
+
+---
+
+# 📚 Confluence and Jira: `archie confluence`, `archie jira`
 
 ```bash
-archie atlassian confluence render page.md    # the page as Confluence gets it, nothing sent
-archie atlassian jira render issue.md         # the issue as Jira gets it, nothing sent
+archie confluence render page.md    # the page as Confluence gets it, nothing sent
+archie jira render issue.md         # the issue as Jira gets it, nothing sent
 ```
 
 <v-clicks>
@@ -122,18 +185,12 @@ archie atlassian jira render issue.md         # the issue as Jira gets it, nothi
 
 </v-clicks>
 
-<div v-click class="mt-6 text-sm opacity-70">
-
-`status`, `pull`, and `push` are on the roadmap: Archie is digging an IT project out of a trench, and says so
-when you type them.
-
-</div>
-
 ---
 
 # 🎤 Slideware: `archie slidev`
 
 ```bash
+archie slidev list                # the decks, a line each with its title
 archie slidev up user-guide       # this deck, in your browser, with live reload
 archie slidev check               # what is up, and where
 archie slidev down                # stop it
