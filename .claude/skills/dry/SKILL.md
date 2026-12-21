@@ -24,7 +24,7 @@ copies.
 | The names of the storage format: its macros, their parameters, its tags | `Storage.Name` | `Storage`, `FromStorage`, `StorageFixtures` |
 | What a test builds: a file of settings, a line of the command, an issue, a record, a fragment of a page | the `*Fixtures` class of that thing, a factory or a builder | the tests, which type no part of it |
 | A skill the tool brings | `.claude/skills/archie-<name>/SKILL.md` of this repository | the build packs it, `archie init` writes it, the code names it by `Brief.skill` |
-| The version | the git tag | Gradle, `make version`, the release |
+| The version | the git tag; the next minor or major, the line `release` of `gradle.properties` | Gradle, `make version`, the release |
 | How anything runs | the Makefile | humans, every workflow step, the README's commands |
 | What we do and how | README | `CLAUDE.md` and the skills point at it and never restate it |
 | A release's features, their states, and gate dates | the overview's catalog in `docs/releases/<folder>/`, headed `# Release <version>` | the folder's phase files, by link; a feature's rules are its map's |

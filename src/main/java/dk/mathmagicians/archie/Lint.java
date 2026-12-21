@@ -64,7 +64,6 @@ final class Lint {
     private static final Set<String> NAMES_WHAT_IS_THERE =
             Set.of(
                     Confluence.PAGES,
-                    Confluence.PEOPLE,
                     Confluence.MIRRORED_FILES,
                     Jira.ISSUES,
                     Adr.OWN_TEMPLATE,

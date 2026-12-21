@@ -59,7 +59,7 @@ format:    ## format the Java sources in place, without a build
 clean:     ## remove build output
 	@$(GRADLE) clean
 
-version:   ## Gradle's, from git tags: 1.2.3 at tag v1.2.3, 1.2.4-SNAPSHOT after it, 0.1.0-SNAPSHOT before the first tag
+version:   ## Gradle's, from git tags: 1.2.3 at tag v1.2.3, 1.2.4-SNAPSHOT after it, or the release gradle.properties names while it is above that
 	@echo $(VERSION)
 
 next-version:   ## the SNAPSHOT without its suffix

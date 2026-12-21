@@ -44,6 +44,13 @@ final class Trench {
     static final String DEEPER = "Six meters deep.";
     static final String WARNING = "Mind the water.";
 
+    /// what the ladder says of its rungs: as it was pushed, as its file says since, and as a
+    /// colleague says in Confluence
+    static final String FIVE_RUNGS = "Five rungs.";
+
+    static final String FOUR_RUNGS = "Four rungs.";
+    static final String SIX_RUNGS = "Six rungs.";
+
     /// the words its project of Jira has: the types with their ids beside Task, two statuses, a
     /// priority, the labels
     static final String STORY = "Story";

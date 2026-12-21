@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -129,6 +130,7 @@ final class Plan {
     private int said;
     private final Map<Path, String> ids = new HashMap<>();
     private final List<String> edited = new ArrayList<>();
+    private final Set<Path> marked = new LinkedHashSet<>();
     private final Push push;
     private final boolean force;
     private String spaceId = "";
@@ -399,6 +401,9 @@ final class Plan {
 
     private void plan(Pages.Page page) {
         Path file = page.file();
+        if (Markdown.marked(Text.lines(file))) {
+            marked.add(file);
+        }
         String title = page.title();
         List<Path> images = images(file);
         String hash = hash(file, images);
@@ -453,7 +458,12 @@ final class Plan {
                     edited.add(seen);
                 } else {
                     say(Sign.PULLED, seen);
-                    pull.write(id, file);
+                    boolean merged = !written.isEmpty();
+                    if (merged && pull.write(id, file, written)) {
+                        marked.add(file);
+                    } else if (!merged) {
+                        pull.write(id, file);
+                    }
                     Push.keep(site, id, WRITTEN, version, writtenAs);
                 }
                 ids.put(file, id);
@@ -527,6 +537,11 @@ final class Plan {
     /// The pages that were edited in Confluence since the last push, a line each.
     List<String> edited() {
         return edited;
+    }
+
+    /// The files a pull left a mark in: a block of each is edited in both places, and not settled.
+    List<Path> marked() {
+        return List.copyOf(marked);
     }
 
     /// Prints a line of the plan; a page that is the same has none, as a file of git has none.

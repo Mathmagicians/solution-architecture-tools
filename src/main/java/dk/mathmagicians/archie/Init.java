@@ -253,7 +253,8 @@ final class Init {
             out.println(SETTINGS);
         }
         Settings settings = Settings.of(folder);
-        if (settings.on(Confluence.COMMAND) || settings.on(Jira.COMMAND)) {
+        Settings here = Settings.of(folder, account);
+        if (ofTheSite(settings) || ofTheSite(here)) {
             ignored(folder, Cache.FILE, out);
         }
         if (settings.on(Brief.SECTION)) {
@@ -272,7 +273,7 @@ final class Init {
             }
             needed(folder, folder.resolve(Adr.SKILL), Adr.seed(), false, out, err);
         }
-        onThisMachine(Settings.of(folder, account), onThePath, err);
+        onThisMachine(here, onThePath, err);
         if (asked.reset() && account != null) {
             if (account.forget(false, Adr.APPROVER)) {
                 err.println(Archie.said(FORGOT_NAME.formatted(Adr.APPROVER, Account.FILE)));
@@ -292,7 +293,8 @@ final class Init {
     }
 
     /// Writes the line `<SECTION>_ENABLED` of each section into the person's own file, and with a
-    /// reset takes it out, so the section follows `archie.yaml` again. The repository gets nothing.
+    /// reset takes it out, so the section follows `archie.yaml` again. The repository gets the line
+    /// of the cache in `.gitignore`, and nothing else.
     private static int forThePerson(
             Path folder,
             PrintStream out,
@@ -321,8 +323,17 @@ final class Init {
         if (written) {
             out.println(place);
         }
-        onThisMachine(Settings.ofOrDefaults(folder, account), onThePath, err);
+        Settings here = Settings.ofOrDefaults(folder, account);
+        if (ofTheSite(here)) {
+            ignored(folder, Cache.FILE, out);
+        }
+        onThisMachine(here, onThePath, err);
         return Archie.OK;
+    }
+
+    /// A section that learns from the site is on, so the cache is written beside `archie.yaml`.
+    private static boolean ofTheSite(Settings settings) {
+        return settings.on(Confluence.COMMAND) || settings.on(Jira.COMMAND);
     }
 
     /// Says each section the person turned against `archie.yaml`, and what a section that is on

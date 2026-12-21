@@ -17,7 +17,7 @@ class LintTest {
     private static final String SETTINGS = "archie.yaml";
     private static final int OK = 0;
     private static final int REFUSED = 1;
-    private static final String NO_PEOPLE = "pages/people.yaml";
+    private static final String NOWHERE = "pages/mirrored";
 
     @TempDir Path folder;
 
@@ -66,7 +66,6 @@ class LintTest {
     @ValueSource(
             strings = {
                 "confluence.pages",
-                "confluence.people",
                 "confluence.mirrored-files",
                 "jira.issues",
                 "adr.template",
@@ -135,11 +134,11 @@ class LintTest {
         assertEquals(
                 REFUSED,
                 lint(
-                        "confluence:\n  pages: pages\n  people: %s\njira:\n  issues: issues\n"
-                                .formatted(NO_PEOPLE)));
+                        "confluence:\n  pages: pages\n  mirrored-files: %s\njira:\n  issues: issues\n"
+                                .formatted(NOWHERE)));
 
         assertEquals(
-                "archie.yaml:3: confluence.people: %s is not there\n".formatted(NO_PEOPLE)
+                "archie.yaml:3: confluence.mirrored-files: %s is not there\n".formatted(NOWHERE)
                         + "archie.yaml:5: jira.issues: issues is not there\n",
                 err.portable());
     }

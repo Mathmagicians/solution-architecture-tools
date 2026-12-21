@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
@@ -86,10 +87,20 @@ final class Pull {
     }
 
     private String read(String path, Path file) {
+        List<String> lines = Text.lines(file);
+        List<String> kept = page(path, lines);
+        if (storage != null) {
+            kept = Markdown.withTheBlocksOf(ours(lines), kept, says(file, lines));
+        }
+        return String.join("\n", kept) + "\n";
+    }
+
+    /// The page the site has at the path as lines of Markdown, with the comments and the fences of
+    /// the lines of its file.
+    private List<String> page(String path, List<String> lines) {
         JsonNode page = site.get(path);
         String storage = Site.text(page.path("body").path("storage").path("value"));
         learn(site, people, storage);
-        List<String> lines = Text.lines(file);
         Map<String, StringBuilder> fences = new HashMap<>();
         String name = "";
         for (String line : lines) {
@@ -126,15 +137,25 @@ final class Pull {
                 markdown.append(line).append('\n');
             }
         }
-        List<String> kept = Markdown.withTheCommentsOf(lines, Text.lines(markdown.toString()));
-        if (this.storage != null) {
-            List<String> images = List.copyOf(new TreeSet<>(Storage.namedImages(lines)));
-            List<String> ours = lines.subList(Pages.body(lines), lines.size());
-            // the title is of the page and of no block: a block is read as one of that page
-            List<String> titled = ours.isEmpty() ? List.of() : List.of(ours.get(0), "");
-            kept = Markdown.withTheBlocksOf(ours, kept, block -> says(file, titled, block, images));
+        return Markdown.withTheCommentsOf(lines, Text.lines(markdown.toString()));
+    }
+
+    /// The page of the lines of a file: what stands under its header.
+    private static List<String> ours(List<String> lines) {
+        return lines.subList(Pages.body(lines), lines.size());
+    }
+
+    /// What a pull reads of a block of the file once a push wrote it, for each block of the lines:
+    /// nothing where no set of pages is named.
+    private Function<List<String>, String> says(Path file, List<String> lines) {
+        if (storage == null) {
+            return block -> null;
         }
-        return String.join("\n", kept) + "\n";
+        List<String> images = List.copyOf(new TreeSet<>(Storage.namedImages(lines)));
+        List<String> ours = ours(lines);
+        // the title is of the page and of no block: a block is read as one of that page
+        List<String> titled = ours.isEmpty() ? List.of() : List.of(ours.get(0), "");
+        return block -> says(file, titled, block, images);
     }
 
     /// What a pull reads of a block of the file once a push wrote it, without the way its lines are
@@ -150,10 +171,26 @@ final class Pull {
         }
     }
 
+    /// The file holds the page and what the file changed since the version it last held, as git
+    /// merges the two. It says whether a block edited in both places is left between the marks.
+    boolean write(String id, Path file, String version) {
+        List<String> lines = Text.lines(file);
+        List<String> merged =
+                Markdown.merged(
+                        ours(lines),
+                        page(VERSION_OF.formatted(id, version), lines),
+                        page(PAGE.formatted(id), lines),
+                        says(file, lines));
+        write(file, lines, String.join("\n", merged) + "\n");
+        return Markdown.marked(merged);
+    }
+
     /// The file holds the page: its header as it is, and the Markdown of the page after it.
     void write(String id, Path file) {
-        String markdown = markdown(id, file);
-        List<String> lines = Text.lines(file);
+        write(file, Text.lines(file), markdown(id, file));
+    }
+
+    private static void write(Path file, List<String> lines, String markdown) {
         StringBuilder text = new StringBuilder();
         for (String line : lines.subList(0, Pages.body(lines))) {
             text.append(line).append('\n');
@@ -185,10 +222,9 @@ final class Pull {
         return List.of(from, to);
     }
 
-    /// The page of a file: what stands under its header.
+    /// The page of a file, as its text.
     private static String ours(Path file) {
-        List<String> lines = Text.lines(file);
-        return String.join("\n", lines.subList(Pages.body(lines), lines.size())) + "\n";
+        return String.join("\n", ours(Text.lines(file))) + "\n";
     }
 
     private static void beside(Path side, String markdown) {

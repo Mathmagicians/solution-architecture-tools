@@ -32,8 +32,10 @@ breaks, the process a page travels by, and the patterns a change follows.
 For every page, every time, in this order. It holds for one page and for a whole tree.
 
 1. **Pull.** `archie confluence pull`, by rule 3 and rule 4.
-2. **Fix.** Where the page was edited in Confluence, merge: what was written there stays as written, and what
-   the file held and the page lacks goes back in. Then `archie lint` and `archie confluence render`.
+2. **Fix.** Where the page was edited in Confluence, the pull merged: what was written there stays as written,
+   and what the file changed stays beside it. A file the pull names holds a block edited in both places,
+   between the marks `<<<<<<< files` and `>>>>>>> confluence`: the owner says which edit stays, by rule 2, and
+   the marks go out. Then `archie lint` and `archie confluence render`.
 3. **Push.** `archie confluence push`, by rule 1 and rule 5.
 4. **Check.** `archie confluence status` has no line for the page: it is as its file.
 

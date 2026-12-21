@@ -5,7 +5,6 @@ import dk.mathmagicians.archie.Refused;
 import dk.mathmagicians.archie.Settings;
 import java.io.OutputStream;
 import java.io.PrintStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -41,7 +40,8 @@ public final class Confluence {
                         it was written, who wrote it, and its message, nothing written
               diff:     What a push changes in a page, as git shows a difference; after a
                         version or two, what changed from the one to the other, or to the file
-              pull:     Each page edited in Confluence, into its file
+              pull:     Each page edited in Confluence, merged into its file as git merges; a
+                        block edited in both places stands between marks, and ends it red
               push:     The pages as the files; --force writes over an edit in Confluence
 
             FLAGS
@@ -80,6 +80,14 @@ public final class Confluence {
     private static final String EDITED =
             "nothing is pushed: edited in Confluence since the last push\n  %s\n"
                     + "pull brings an edit into its file, and push --force writes over it";
+
+    /// what is said of the files a pull left a mark in, with the two marks and the files
+    private static final String BOTH_EDITS =
+            "both edits are in the file, between the marks %s and %s\n  %s\n"
+                    + "keep what is right, take the marks out, and push";
+
+    static final String CONFLICT = "edited in the file and in Confluence: " + BOTH_EDITS;
+    static final String MARKED = "nothing is pushed: " + BOTH_EDITS;
     public static final String DRAWIO_MACRO = "confluence.drawio-macro";
 
     public static final String HOST = "atlassian-host";
@@ -99,7 +107,6 @@ public final class Confluence {
     public static final String NO_ACCOUNT = Atlassian.NO_ACCOUNT;
 
     public static final String PAGES = "confluence.pages";
-    public static final String PEOPLE = "confluence.people";
     public static final String JIRA_SERVER = "confluence.jira-server";
     public static final String MIRRORED_FILES = "confluence.mirrored-files";
     public static final String SIZES = "confluence.sizes";
@@ -261,6 +268,7 @@ public final class Confluence {
                                 people(folder),
                                 settings.value(HOST),
                                 Storage.sizes(settings.byName(SIZES)));
+        List<Path> marked = new ArrayList<>();
         for (Tree tree : trees) {
             heading(tree, out);
             Plan plan = plan(folder, tree, site, out, null, false);
@@ -272,9 +280,20 @@ public final class Confluence {
                 plan.print(only);
             } else if (args[0].equals(PULL)) {
                 plan.pull(pull, only);
+                marked.addAll(plan.marked());
             } else {
                 plan.diff(pull, only);
             }
+        }
+        settled(CONFLICT, marked);
+    }
+
+    /// A file a pull left a mark in ends the command red, by its name: a block of it is edited in
+    /// both places, and which edit stays is for the one who reads the two.
+    private static void settled(String refusal, List<Path> marked) {
+        if (!marked.isEmpty()) {
+            String files = String.join("\n  ", marked.stream().map(Path::toString).toList());
+            throw new Refused(refusal, Markdown.OURS_MARK, Markdown.THEIRS_MARK, files);
         }
     }
 
@@ -284,11 +303,14 @@ public final class Confluence {
             Path folder, Site site, PrintStream out, boolean force, List<Tree> trees, Path only) {
         PrintStream nowhere = new PrintStream(OutputStream.nullOutputStream());
         List<String> edited = new ArrayList<>();
+        List<Path> marked = new ArrayList<>();
         for (Tree tree : trees) {
             Plan read = plan(folder, tree, site, nowhere, null, force);
             read.print(only);
             edited.addAll(read.edited());
+            marked.addAll(read.marked());
         }
+        settled(MARKED, marked);
         if (!edited.isEmpty()) {
             throw new Refused(EDITED, String.join("\n  ", edited));
         }
@@ -361,18 +383,8 @@ public final class Confluence {
         return sets.isEmpty() ? List.of(settings.path(PAGES)) : List.copyOf(sets.values());
     }
 
-    /// The file of the people: the one the setting names, or the cache beside `archie.yaml`, one
-    /// for every set of pages. The file they were, beside the pages, is refused there.
+    /// The file of the people: the cache beside `archie.yaml`, one for every set of pages.
     static Path people(Path folder) {
-        Settings settings = Settings.of(folder);
-        Path named = settings.pathOr(PEOPLE, null);
-        if (named != null) {
-            return named;
-        }
-        Path before = folders(settings).get(0).resolve(People.BEFORE);
-        if (Files.exists(before)) {
-            throw People.notRead(before);
-        }
         return folder.resolve(People.FILE);
     }
 

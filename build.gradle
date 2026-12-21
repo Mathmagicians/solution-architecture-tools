@@ -7,15 +7,23 @@ plugins {
 }
 
 // version from git tags: at v1.2.3 it is 1.2.3, after it 1.2.4-SNAPSHOT, with no tag or no commit 0.1.0-SNAPSHOT,
-// so the first release is 0.1.0
+// so the first release is 0.1.0. A next minor or major is named by the line release of gradle.properties
 def describe = providers.exec {
     commandLine 'git', 'describe', '--tags', '--match', 'v*', '--long', '--always'
     ignoreExitValue = true
 }.standardOutput.asText.get().trim()
 def tagged = describe =~ /^v(\d+)\.(\d+)\.(\d+)-(\d+)-g[0-9a-f]+$/
 def (major, minor, patch, commits) = tagged.matches() ? (1..4).collect { tagged[0][it] as int } : [0, 1, -1, 1]
+// the release gradle.properties names wins over the next patch while it is above it
+def named = providers.gradleProperty('release').orNull
+if (named != null && !(named ==~ /\d+\.\d+\.\d+/)) {
+    throw new GradleException("release=${named} of gradle.properties is no version, as 0.2.0")
+}
+def patched = [major, minor, patch + 1]
+def asked = named == null ? patched : named.tokenize('.').collect { it as int }
+def above = (0..2).collect { asked[it] <=> patched[it] }.find { it != 0 } == 1 ? asked : patched
 // the version to release: the tag's on a tagged commit, so a release run again releases the same version
-def nextVersion = commits == 0 ? "${major}.${minor}.${patch}" : "${major}.${minor}.${patch + 1}"
+def nextVersion = commits == 0 ? "${major}.${minor}.${patch}" : above.join('.')
 version = commits == 0 ? nextVersion : "${nextVersion}-SNAPSHOT"
 group = 'dk.mathmagicians.tools'
 

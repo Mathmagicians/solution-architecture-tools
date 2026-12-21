@@ -67,6 +67,7 @@ class InitTest {
 
     private static final String GRETAS_NAME = line(Adr.APPROVER, GRETA);
     private static final String JIRA_OFF = line(Settings.line(Jira.COMMAND), false);
+    private static final String CONFLUENCE_ON = line(Settings.line(Confluence.COMMAND), true);
 
     private final Printed out = new Printed();
     private final Printed err = new Printed();
@@ -123,7 +124,6 @@ class InitTest {
                 named(Confluence.HOST),
                 named(Confluence.ROOT_PAGE),
                 named(Confluence.PAGES),
-                named(Confluence.PEOPLE),
                 named(DEFAULT_STATUS),
                 LEFT_OUT.formatted(named(JIRA_SERVER)),
                 LEFT_OUT.formatted(named(DRAWIO_MACRO)),
@@ -398,8 +398,27 @@ class InitTest {
         assertEquals(theirs.strip() + "\n" + lines(Cache.FILE), Files.readString(ignored));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {LOCAL, GLOBAL})
+    void aSectionOfTheSiteTurnedOnForThePersonHasTheCacheGitIgnored(String place)
+            throws IOException {
+        archie(Init.COMMAND, Confluence.COMMAND, place);
+
+        assertEquals(lines(Cache.FILE), Files.readString(repository.resolve(Init.IGNORED)));
+    }
+
     @Test
-    void initOfASectionThatAsksNoSiteNamesNothingGitNeverTakes() {
+    void initWhereALineOfThePersonTurnsASectionOfTheSiteOnHasTheCacheGitIgnored()
+            throws IOException {
+        AccountTest.own(repository, lines(CONFLUENCE_ON));
+
+        init();
+
+        assertEquals(lines(Cache.FILE), Files.readString(repository.resolve(Init.IGNORED)));
+    }
+
+    @Test
+    void initOfASectionThatAsksNoSiteHasNothingGitIgnored() {
         init(asked(Slidev.SECTION));
 
         assertFalse(Files.exists(repository.resolve(Init.IGNORED)));

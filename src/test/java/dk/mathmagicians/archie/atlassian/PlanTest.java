@@ -17,11 +17,13 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.table;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.updated;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.withAnId;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.betweenTheMarks;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.drawio;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.label;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.lines;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.printed;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.row;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
@@ -32,9 +34,14 @@ import static dk.mathmagicians.archie.atlassian.StandInSite.POST;
 import static dk.mathmagicians.archie.atlassian.StandInSite.PUT;
 import static dk.mathmagicians.archie.atlassian.StandInSite.call;
 import static dk.mathmagicians.archie.atlassian.StandInSite.sent;
+import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
+import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
 import static dk.mathmagicians.archie.atlassian.Trench.DRAFT;
+import static dk.mathmagicians.archie.atlassian.Trench.FIVE_RUNGS;
+import static dk.mathmagicians.archie.atlassian.Trench.FOUR_RUNGS;
 import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
 import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
+import static dk.mathmagicians.archie.atlassian.Trench.SIX_RUNGS;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -49,10 +56,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,13 +81,27 @@ class PlanTest {
         return ofThePages;
     }
 
-    /// The lines of the file of the ladder: its title, and its text.
-    private static List<String> theLadder(String text) {
-        return List.of(title(THE_LADDER), "", text);
+    /// The lines of the file of the ladder: its title, and each block of its text after an empty
+    /// line.
+    private static List<String> theLadder(Object... blocks) {
+        List<Object> parts = new ArrayList<>(List.of(title(THE_LADDER)));
+        for (Object block : blocks) {
+            parts.add("");
+            parts.add(block);
+        }
+        return lines(parts);
     }
 
+    /// The blocks as Confluence holds them, a paragraph each.
+    private static String paragraphs(String... blocks) {
+        return Stream.of(blocks).map(ConfluenceFixtures::paragraph).collect(Collectors.joining());
+    }
+
+    /// the version of the ladder a colleague wrote in Confluence, after the one a push wrote
+    private static final String A_LATER_VERSION = "4";
+
     private static List<String> fiveRungs() {
-        return theLadder("Five rungs.");
+        return theLadder(FIVE_RUNGS);
     }
 
     /// What a plan says of the ladder that was edited in Confluence, at the version.
@@ -200,7 +223,7 @@ class PlanTest {
 
     static Stream<Arguments> aPageAndWhereItsDayGoes() {
         String day = "2026-12-14";
-        String text = paragraph("Five rungs.");
+        String text = paragraph(FIVE_RUNGS);
         String status = ConfluenceFixtures.row(TD, "Status", DRAFT);
         String headed = ConfluenceFixtures.row(TH, "Status", DRAFT);
         return Stream.of(
@@ -262,7 +285,7 @@ class PlanTest {
                         "Decided"),
                 Arguments.of("another word is taken as written", row("Status", "Parked"), "Parked"),
                 Arguments.of("an empty cell is the default", row("Status", ""), DRAFT),
-                Arguments.of("a file without the row has the default", "Five rungs.", DRAFT));
+                Arguments.of("a file without the row has the default", FIVE_RUNGS, DRAFT));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -525,7 +548,7 @@ class PlanTest {
         String written = created.body().path("body").path("value").asString();
         assertTrue(
                 Stream.of(before, today())
-                        .anyMatch(day -> written.equals(updated(day) + paragraph("Five rungs."))),
+                        .anyMatch(day -> written.equals(updated(day) + paragraph(FIVE_RUNGS))),
                 written);
         String property = call(POST, Plan.PROPERTIES.formatted(id));
         assertEquals(
@@ -607,7 +630,7 @@ class PlanTest {
 
     @Test
     void aPageThatSaysWhatItsFileSaysHasNoLineThoughItsHashIsOfAnOlderFile() {
-        theLadderHolds(withAnId(paragraph("Five rungs.")));
+        theLadderHolds(withAnId(paragraph(FIVE_RUNGS)));
         inConfluence();
 
         status().print(null);
@@ -617,7 +640,7 @@ class PlanTest {
 
     @Test
     void aPushOfAPageThatSaysWhatItsFileSaysWritesNoVersionOfIt() {
-        theLadderHolds(withAnId(paragraph("Five rungs.")));
+        theLadderHolds(withAnId(paragraph(FIVE_RUNGS)));
         inConfluence();
 
         plan(push(), false).print(null);
@@ -630,7 +653,7 @@ class PlanTest {
     void aPushWritesTheLineThatChangedAndLeavesTheRestAsConfluenceHoldsIt() throws IOException {
         String fourHold = withAnId(paragraph("Four hold."));
         theLadderHolds(
-                withAnId(paragraph("Five rungs.")), fourHold, withAnId(paragraph("One is loose.")));
+                withAnId(paragraph(FIVE_RUNGS)), fourHold, withAnId(paragraph("One is loose.")));
         inConfluence();
         Files.writeString(ladder, file(fiveRungs(), "", "Four hold.", "", "All hold."));
 
@@ -658,7 +681,7 @@ class PlanTest {
     @Test
     void anImageThePageHoldsAsItsFileIsIsNotAttachedAgainWhereALineOfThePageChanges()
             throws IOException {
-        theLadderShowsTheHat("Four rungs.", checksum("png"));
+        theLadderShowsTheHat(FOUR_RUNGS, checksum("png"));
 
         plan(push(), false).print(null);
 
@@ -669,7 +692,7 @@ class PlanTest {
     @Test
     void anImageWhoseFileChangedIsAttachedAndThePageThatSaysTheSameGetsNoVersion()
             throws IOException {
-        theLadderShowsTheHat("Five rungs.", checksum("an older png"));
+        theLadderShowsTheHat(FIVE_RUNGS, checksum("an older png"));
 
         plan(push(), false).print(null);
 
@@ -687,7 +710,7 @@ class PlanTest {
             throws IOException {
         String drawing = "The ladder-17.drawio";
         Files.writeString(ladder, file(fiveRungs(), "", drawio(drawing)));
-        theLadderHolds(withAnId(paragraph("Five rungs.")));
+        theLadderHolds(withAnId(paragraph(FIVE_RUNGS)));
         inConfluence();
 
         Refused refused = assertThrows(Refused.class, () -> plan(push(), false).print(null));
@@ -764,25 +787,65 @@ class PlanTest {
         assertEquals(List.of(), confluence.sent);
     }
 
+    /// The ladder as a push wrote it, in the storage format, and as a colleague edited it in
+    /// Confluence since, a version later.
+    private void theLadderWasEditedInConfluence(String pushed, String edited) {
+        There page = theTrenchAsPushed();
+        page.version = A_LATER_VERSION;
+        page.storage = edited;
+        there.atVersion(LADDER, page.written, pushed);
+        inConfluence();
+    }
+
     @Test
     void aPullWritesAPageEditedInConfluenceIntoItsFileAndKeepsItsVersion() throws IOException {
-        There page = theTrenchAsPushed();
-        page.version = "4";
-        page.storage = paragraph("Six rungs.");
-        inConfluence();
+        theLadderWasEditedInConfluence(paragraph(FIVE_RUNGS), paragraph(SIX_RUNGS));
 
         status().pull(pull(), null);
 
-        assertEquals(printed(line(Sign.PULLED, seen("4"))), out.text());
-        assertEquals(file(theLadder("Six rungs.")), Files.readString(ladder));
+        assertEquals(printed(line(Sign.PULLED, seen(A_LATER_VERSION))), out.text());
+        assertEquals(file(theLadder(SIX_RUNGS)), Files.readString(ladder));
         String written = idOf(Plan.WRITTEN, LADDER);
         assertEquals(
                 List.of(
                         sent(
                                 PUT,
                                 Push.PROPERTY.formatted(LADDER, written),
-                                object("key", Plan.WRITTEN, "value", "4", "version", numbered(2)))),
+                                object(
+                                        "key",
+                                        Plan.WRITTEN,
+                                        "value",
+                                        A_LATER_VERSION,
+                                        "version",
+                                        numbered(2)))),
                 confluence.sent);
+    }
+
+    @Test
+    void aPullKeepsABlockOnlyTheFileChangedBesideTheBlockEditedInConfluence() throws IOException {
+        Files.writeString(ladder, file(theLadder(FOUR_RUNGS, DEEP)));
+        theLadderWasEditedInConfluence(
+                paragraphs(FIVE_RUNGS, DEEP), paragraphs(FIVE_RUNGS, DEEPER));
+        Plan plan = status();
+
+        plan.pull(pull(), null);
+
+        assertEquals(file(theLadder(FOUR_RUNGS, DEEPER)), Files.readString(ladder));
+        assertEquals(List.of(), plan.marked());
+    }
+
+    @Test
+    void aPullOfABlockEditedInBothPlacesLeavesBothBetweenTheMarksAndNamesTheFile()
+            throws IOException {
+        Files.writeString(ladder, file(theLadder(FOUR_RUNGS)));
+        theLadderWasEditedInConfluence(paragraph(FIVE_RUNGS), paragraph(SIX_RUNGS));
+        Plan plan = status();
+
+        plan.pull(pull(), null);
+
+        assertEquals(
+                file(theLadder(betweenTheMarks(FOUR_RUNGS, SIX_RUNGS))), Files.readString(ladder));
+        assertEquals(List.of(ladder), plan.marked());
     }
 
     static Stream<Arguments> aPageNoPullBrings() {
@@ -800,7 +863,7 @@ class PlanTest {
     void aPullLeavesAFileWhosePageWasNotEditedInConfluence(String rule, Consumer<There> change)
             throws IOException {
         There page = theTrenchAsPushed();
-        page.storage = paragraph("Six rungs.");
+        page.storage = paragraph(SIX_RUNGS);
         change.accept(page);
         inConfluence();
 
@@ -813,13 +876,13 @@ class PlanTest {
 
     @Test
     void aDiffShowsALineOfConfluenceThatGoesAndTheLineOfTheFileThatComes() {
-        theTrenchAsPushed().storage = paragraph("Six rungs.");
+        theTrenchAsPushed().storage = paragraph(SIX_RUNGS);
         inConfluence();
 
         status().diff(pull(), null);
 
-        assertTrue(out.text().contains("-Six rungs."), out.text());
-        assertTrue(out.text().contains("+Five rungs."), out.text());
+        assertTrue(out.text().contains("-" + SIX_RUNGS), out.text());
+        assertTrue(out.text().contains("+" + FIVE_RUNGS), out.text());
         assertEquals(List.of(), confluence.sent);
     }
 }

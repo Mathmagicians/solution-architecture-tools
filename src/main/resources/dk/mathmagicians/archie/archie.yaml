@@ -60,10 +60,6 @@ confluence:
   #       folder: docs/guild
   #       root-page: 2002
   # A command takes every set, or the one --pages <name> names. A set has titles of its own
-  # The people a page mentions are kept by the tool, in .archie.cache.yaml beside this file, git ignored.
-  # Name a file here to commit them: it starts with people:, and has a line per person under it,
-  # First.Last: <the account id of Atlassian>
-  people:
   # The status a page gets when its file names none
   default-status: Draft
   # For a page with a fence jira, and no other: the id Confluence has for the Jira of your site, the parameter

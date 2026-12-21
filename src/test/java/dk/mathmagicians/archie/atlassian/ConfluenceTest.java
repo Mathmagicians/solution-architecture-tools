@@ -6,6 +6,7 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.logged;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.ofTheSet;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.version;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.betweenTheMarks;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.printed;
@@ -15,11 +16,14 @@ import static dk.mathmagicians.archie.atlassian.StandInSite.call;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
 import static dk.mathmagicians.archie.atlassian.Trench.DRAFT;
+import static dk.mathmagicians.archie.atlassian.Trench.FIVE_RUNGS;
+import static dk.mathmagicians.archie.atlassian.Trench.FOUR_RUNGS;
 import static dk.mathmagicians.archie.atlassian.Trench.GRETA;
 import static dk.mathmagicians.archie.atlassian.Trench.GRETAS_ACCOUNT;
 import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
 import static dk.mathmagicians.archie.atlassian.Trench.OLAVS_ACCOUNT;
 import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
+import static dk.mathmagicians.archie.atlassian.Trench.SIX_RUNGS;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -72,6 +76,9 @@ class ConfluenceTest {
     private static final String THE_PUSHED_VERSION = "3";
 
     private static final String A_LATER_VERSION = "4";
+
+    /// what a push left on a page whose file a pull changed since
+    private static final String THE_HASH_BEFORE_THE_PULL = "the hash before the pull";
 
     /// The file of a page that is a folder of its set.
     private static String under(String set, String page) {
@@ -289,19 +296,6 @@ class ConfluenceTest {
     }
 
     @Test
-    void theFileThePeopleWereBesideThePagesIsRefusedAndNotPassedBy() throws IOException {
-        written(theBurrowAndTheGuild());
-        Path before = Files.createDirectories(folder.resolve(BURROW)).resolve(People.BEFORE);
-        Files.writeString(before, "");
-
-        Refused refused = assertThrows(Refused.class, () -> Confluence.people(folder));
-
-        assertEquals(
-                People.NOT_READ.formatted(before, People.SECTION, Cache.FILE, Confluence.PEOPLE),
-                refused.getMessage());
-    }
-
-    @Test
     void aStatusPrintsTheLinesOfEachSetUnderItsNameInTheOrderOfTheFile() throws IOException {
         twoSetsWithAPageToCreateEach();
 
@@ -382,6 +376,47 @@ class ConfluenceTest {
         sync(false, GUILD, Confluence.PULL);
 
         assertEquals(ofTheSet(GUILD) + printed(Plan.NOTHING_TO_PULL), out.text());
+    }
+
+    /// The file of the burrow with the lines under its title, in the repository of the two sets.
+    private Path theBurrowSays(Object... lines) throws IOException {
+        written(theBurrowAndTheGuild());
+        Path burrow = page(md(BURROW, BURROW), OF_THE_BURROW);
+        return Files.writeString(burrow, file(title(OF_THE_BURROW), "", List.of(lines)));
+    }
+
+    /// What a command is refused with over the file a pull left a mark in.
+    private static String settled(String refusal, Path file) {
+        return refusal.formatted(Markdown.OURS_MARK, Markdown.THEIRS_MARK, file);
+    }
+
+    @Test
+    void aPullThatLeavesAMarkInAFileEndsRedAndNamesTheFile() throws IOException {
+        Path burrow = theBurrowSays(FOUR_RUNGS);
+        There page = pushed(tree(BURROW, ROOT), ROOT, "", burrow);
+        page.version = A_LATER_VERSION;
+        page.storage = paragraph(SIX_RUNGS);
+        there.atVersion(ROOT, THE_PUSHED_VERSION, paragraph(FIVE_RUNGS));
+        there.answer();
+
+        Refused refused = assertThrows(Refused.class, () -> sync(false, BURROW, Confluence.PULL));
+
+        assertEquals(settled(Confluence.CONFLICT, burrow), refused.getMessage());
+        assertEquals(
+                file(title(OF_THE_BURROW), "", betweenTheMarks(FOUR_RUNGS, SIX_RUNGS)),
+                Files.readString(burrow));
+    }
+
+    @Test
+    void aPushOfAFileAPullLeftAMarkInIsRefusedAndWritesNothing() throws IOException {
+        Path burrow = theBurrowSays(betweenTheMarks(FOUR_RUNGS, SIX_RUNGS));
+        pushed(tree(BURROW, ROOT), ROOT, "", burrow).hash = THE_HASH_BEFORE_THE_PULL;
+        there.answer();
+
+        Refused refused = assertThrows(Refused.class, () -> sync(false, BURROW, Confluence.PUSH));
+
+        assertEquals(settled(Confluence.MARKED, burrow), refused.getMessage());
+        assertEquals(List.of(), confluence.sent);
     }
 
     /// The burrow, the page its set hangs under, as a push of its file left it; it answers the name

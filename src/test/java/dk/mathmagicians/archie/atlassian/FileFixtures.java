@@ -53,6 +53,12 @@ public final class FileFixtures {
         return List.of(FromStorage.DRAWIO + name, Markdown.FENCE);
     }
 
+    /// A block edited in both places, as a pull leaves it: the file's lines, then the page's.
+    static List<String> betweenTheMarks(String ours, String theirs) {
+        return List.of(
+                Markdown.OURS_MARK, ours, Markdown.BETWEEN_MARK, theirs, Markdown.THEIRS_MARK);
+    }
+
     /// A row of a table, a cell each.
     static String row(String... cells) {
         String between = " %s ".formatted(Markdown.BAR);

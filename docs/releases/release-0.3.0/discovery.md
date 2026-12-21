@@ -1,0 +1,378 @@
+# Discovery, release 0.3.0
+
+The maps of the features in [the catalog](release-0.3.0.md): the rules that are open, and the questions of each.
+What is built is a row of [the archive of 0.2.0](../archived/release-0.2.0/release-0.2.0.md) and a line of the
+README. A path under `docs/atlassian` is a file of `data-contracts-poc`.
+
+## The decision records are mirrored from a pipeline, with the status of the change
+
+**Goal:** a GitOps repository runs the tool in its pipeline: on a pull request the decision records of the
+change are mirrored to Confluence as In review, and a push to `main` shows them as Decided. themathmagician,
+2026-12-12.
+
+**Story:** Archie Diagnome wants to change a decision record in a pull request, and sees her colleagues read it in
+Confluence as in review before it is merged and as decided after, so that the page never says more than the
+repository has agreed.
+
+### Rule: The status of a page follows the change it comes from
+
+- a push from a developer's machine, no status named: the page shows what its file says, Draft where it says
+  nothing
+- the pipeline of a pull request: the decision records of the pull request show In review
+- the pipeline of a push to `main`: the decision records show Decided
+
+### Rule: The author commits the status, and an approval is a commit by the one who approves
+
+- the pipeline calls `archie adr review` and `archie adr decide`, and the three make targets, built in
+  [release 0.1.1](../archived/release-0.1.1/release-0.1.1.md); an approval by a second person is not played
+- with a team: `main` requires one approving review, and a `CODEOWNERS` file names who approves `docs/adr`.
+  Parked, 2026-12-12: one person works on the repository
+
+### Rule: The tool runs in a pipeline without a file of tokens
+
+- a job with the account and its tokens as variables of the environment, `archie confluence push`: the pages
+  are mirrored, and the job's log holds no token
+- a page a colleague edited in Confluence: the job ends red and names the page
+
+**Questions**
+
+1. A pull request writes the page that is live, marked In review, as drawn; or a copy of the page, and the
+   page that is live changes at the merge?
+2. Which pages a run of the pipeline takes: the folder of the decision records, as drawn; or the files the
+   change touched; or every page?
+3. Two pull requests that change the same decision record: the last run of a pipeline wins, as drawn?
+4. A pull request that is closed without a merge: the page goes back to what `main` says, by a run on the
+   close, as drawn; or it stays?
+5. How a pipeline gets the tool: the download of the release, as drawn; or an action of GitHub of its own?
+
+## archie confluence, a push knows of a draft
+
+**Goal:** themathmagician, 2026-12-18: "i just want to know that there is a draft, so we dont overwrite in
+doubles".
+
+- Confluence merges a page that is updated through its API into the draft a colleague has of it: the body "will
+  be attempted to be merged into the draft version through a content reconciliation algorithm",
+  `PUT /pages/{id}`, https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json, read 2026-12-18.
+- `GET /pages/{id}` takes `get-draft`, "Retrieve the draft version of this page.", and `include-collaborators`.
+  No field says that a page has a draft, and what `get-draft` answers for a page without one is not in the
+  specification: the same file. Not played on a site.
+- Two pages of a repository that takes the tool show blocks twice. On both, the first version with a block
+  twice is a colleague's, the one right after a version a push wrote: `archie confluence log` and
+  `diff <version>`, 2026-12-18, as its session reports. Whether the colleague had a draft before the push is
+  not checked.
+
+**Story:** Archie pushes a page a colleague has open in the editor, and is told so before anything is written,
+so that no block stands twice after the colleague publishes.
+
+### Rule: A push says that a page has a draft, and writes it only forced
+
+- `archie confluence status`: a page that has a draft has a line that says so
+- `archie confluence push`: nothing is pushed, and the refusal names the page
+- `archie confluence push --force`: the page is written
+
+**Questions**
+
+1. How the tool knows of a draft, where the specification does not say: read on a site first, with a command
+   that writes nothing, as drawn; or built on what `get-draft` is expected to answer?
+2. Who has the draft: named in the line, as themathmagician first asked, 2026-12-18; or left out, as drawn?
+
+## archie confluence, a pull keeps what the file holds
+
+**Goal:** a page edited in its file and in Confluence since the last push is pulled as git merges: both edits
+are in the file, and a conflict is marked where they meet. themathmagician, 2026-12-16.
+
+The merge is built, 2026-12-21: the row `A pull merges as git merges` of
+[the archive of 0.2.0](../archived/release-0.2.0/release-0.2.0.md). It compares the file as the worktree has
+it, committed or not, with the page as it is, and takes as what the two started from the version of the page
+the last push or pull kept, read from Confluence. themathmagician, 2026-12-21.
+
+- The merge is of blocks, `Markdown.merged`: two edits in one paragraph stand between the marks.
+- The number of the version a file last held is a property of the page, `Plan.WRITTEN`, one for every checkout:
+  a pull in one checkout moves it for the others, whose files then show no `U`. Another branch is such a copy,
+  and so is a pulled file that git puts back as it was. Read in the code, not played.
+- A file that still holds a mark is merged again where its page was edited again: a pull of it is not refused.
+- The merge is not played on a site.
+
+**Questions**
+
+1. Where the number of the version a file last held is kept: on the page, as built; or per checkout, in
+   `.archie.cache.yaml`, as git keeps `origin/main` in `.git`?
+
+## archie confluence, a diff after a push is empty
+
+**Goal:** `status` and `diff` say the same of a page: one that a push leaves as it is has no line in either.
+
+- After a push of a page, `status` says the pages are as the files, and `diff` prints 85 to 201 lines for it:
+  found on a site with the build of 2026-12-16. Since 2026-12-18 `diff` reads the page as a pull does,
+  `Pull.sideBySide`; no test plays a diff after a push, and it is not played on a site since.
+
+**Story:** Archie wants to read `archie confluence diff` after a push and see nothing, so that a line it prints
+is a change she made.
+
+### Rule: A page that a push leaves as it is has no line in a diff
+
+- a paragraph that wraps at another column in its file than in what a pull gives: no line
+- a mention, `@Greta.Gnome` in the file: no line. Found: the name on the side of Confluence, and the account
+  id on the side of the file
+- a link whose address is a placeholder, `[the board](<URL of the board>)`: no line. Found: the link on the
+  side of the file, and its text alone on the side of Confluence
+- a page whose file changed: the lines that changed, and no other
+
+**Questions**
+
+1. The link with a placeholder for its address: is it the push that writes its text alone, or the diff that
+   shows it so? Not checked.
+
+## archie confluence and jira, the help says what a command takes
+
+**Goal:** what `--help` says of a command is what the command takes.
+
+- The help says `[--] [<file>...]`, and a command takes one file: `archie help confluence`, run 2026-12-18.
+- The letters of a line of `status` are explained in the README, and in no help.
+- `archie confluence push --`, with no file after the two dashes, takes every page: a variable of a shell that
+  is empty makes that line of `archie confluence push -- $file`. Found on a site, 2026-12-16.
+
+**Story:** Archie wants to read the help of a command and type what it says, so that a command does what she
+read, and a push never sends more pages than she named.
+
+### Rule: The help names the files a command takes as its usage does
+
+- `archie --help`, `archie confluence --help`, and `archie jira --help`: `[--] [<file>]`
+- `archie confluence status one.md two.md`: answered with the usage, as before
+
+### Rule: The help says what the letters of a line of `status` mean
+
+- `archie confluence --help`: a line per letter, as the README has them
+- `archie jira --help`: `A` and `M`
+
+### Rule: Two dashes with no file after them name no page
+
+- `archie confluence push --`: answered with the usage, and nothing is pushed
+- `archie confluence push`: every page, as before
+
+**Questions**
+
+1. Two dashes with no file after them: answered with the usage, as drawn; or every page, as it is?
+2. More than one file for a command: one, as drawn; or as many as are named, as the help says?
+
+## archie confluence, two columns, the picture beside its text
+
+**Goal:** a section of a page shows its picture in the right column, and in the left its text with the snippet
+under it. themathmagician, 2026-12-16.
+
+- The header takes one word, `confluence-columns: code-right`: the README, Two columns. With it an image
+  stands in the left column with the text, and the code is the right.
+- A cell of a table takes one line: `<br>` in a cell is rendered as the text `&lt;br&gt;`, run on a site,
+  2026-12-16.
+
+**Story:** Archie wants to show a drawing beside the text that explains it, with the snippet under that text, on
+the page her colleagues read, so that they see the three at once, and she writes a heading, an image, a
+paragraph, and a code block, top to bottom.
+
+### Rule: A word of the header puts the pictures of a section right, and what else it holds left
+
+- the line `confluence-columns: picture-right`, and a section with a heading, an image, a paragraph, and a
+  code block: a layout, `ac:layout`, with the heading as wide as the page, and under it two cells, the
+  paragraph with the code block under it left, and the image right
+- a section with an image and text, and no code block: the text left, the image right
+- a section with two images, each with its paragraph, and one code block: the two paragraphs and the code
+  block left, in the order they are written, and the two images right, one under the other
+- the text after the last code block of a section is left, under the code
+- a section without an image is as wide as the page, and a page with the line and no image has no layout
+- a page with `code-right` is written as before, and a page without the line too
+- a word the header does not take refuses the page, and the refusal names the words there are
+- a pull of a page in a layout gives the Markdown top to bottom, as it was written
+
+**Questions**
+
+1. The word the header takes: `picture-right`, as drawn; or another?
+2. A section with two images, each with its paragraph: one row, the images under each other in the right cell,
+   as drawn; or a row per image, its paragraph beside it?
+3. A line break in a cell of a table, `<br>`: left out, since the word of the header gives the page, as drawn;
+   or built beside it?
+4. What a site shows for an image in a cell of a layout, beside a code block, is not checked: it is seen on the
+   first push.
+
+## archie confluence and jira, the people are a cache the tool keeps
+
+**Goal:** The people a page mentions are a cache the tool keeps, `.archie.cache.yaml`, starting with
+`people:`, git ignored: nobody writes a file of people by hand, and the tool has one reader less.
+themathmagician, 2026-12-17. The cache is the one file of the people, 2026-12-21: no setting names another.
+
+- A name the cache does not know stays as its text on the page, `Storage.mentions`, until a pull or a push
+  learns it from a page that mentions the person. `GET /wiki/rest/api/search/user` finds a person by a name,
+  read 2026-12-17; whether the token may search people is not played.
+
+**Questions**
+
+1. A name the cache does not know, on a push or as an `assignee:`: asked of Confluence and kept, as drawn; or
+   left as text until a pull learns it, as built?
+
+## archie
+
+**Goal:** one command line for a solution architect, `archie`, in the repository `solution-architecture-tools`.
+Its commands read as git's: an area, then what it does. The README lists them.
+
+**Story:** Archie wants one command line to download, and sees it tell what it does and what it needs from her, so
+that she mirrors her first page without reading its sources.
+
+### Rule: Nothing of a company is in the tool
+
+Decided 2026-12-12: absolutely nothing company specific goes with the tool.
+
+- The tool's sources, its tests, its examples, its README, and its history hold no host, no id of a page, a
+  server, or a macro, no key of a project, no name of a person, a client, or a system, and no page or issue of a
+  company
+- The repository starts on a history of its own: no commit of `data-contracts-poc` is carried over
+- The carve out is reviewed for it once, by themathmagician, before the repository is public
+
+### Rule: The settings are linted, and a command comes back red when one fails
+
+- a command that reads the settings lints them first: with a finding it prints the findings, does nothing else,
+  and ends red
+- a set of pages whose folder is not there, and a set without its `root-page`: a finding each
+
+### Rule: A section that needs something outside the tool is off until it is turned on
+
+- `archie brief` played with `claude`, and `archie check` played with a site, with Docker, and with `claude`
+- a section of the README for the briefs, beside the workflows it has
+
+### Rule: The tool is a package, its version named once
+
+- a release puts the tool on GitHub Packages under its version, so a build takes it as a dependency
+
+### Rule: The README says how to set the tool up and how a page is written
+
+- each scope of a token with the command that needs it
+
+**Questions**
+
+1. A plan in a public repository names `data-contracts-poc` and its files as the tool's first user, as drawn, or
+   names no repository?
+2. The tool on GitHub Packages: still wanted, now that a repository takes the tool by `archiew`, the jar of a
+   release?
+3. `architecture-discovery` moves into `solution-architecture-tools` and becomes `archie architecture`, or
+   stays where it is, as drawn?
+
+## archie confluence and jira, what the scripts do today
+
+**Goal:** the cut: what `confluence-sync.sh` and `jira-sync.sh` of `data-contracts-poc` do today, behind the
+tool's commands. The commands are built; that they do what the scripts do is open.
+
+**Story:** Archie wants to run the tool where she ran the scripts, and sees her pages and her issues mirrored as
+before, so that the cut changes what does the sync and nothing of what it does.
+
+### Rule: The tool gives each page as the script of today does
+
+- `archie confluence render <file>`, for every page of `docs/atlassian/confluence`: the storage format the
+  script gives today, to the byte
+- `archie confluence status`, on the tree as it stands: it names the same pages as the script's plan
+- `archie jira render <file>`, for every issue of `docs/atlassian/jira`: the Jira wiki markup the script gives
+  today, to the byte
+
+### Rule: A page the script wrote is the same to the tool
+
+- `archie confluence status` and `archie jira status`, on a tree the script synced last, no file changed: no
+  page and no issue has a line
+- a page the script wrote, edited in Confluence since: `U`
+
+### Rule: The first run against a site is a dry run
+
+- the first run of the commands against a site is from `data-contracts-poc`: `status`, which writes nothing, on
+  its pages and its issues, beside its scripts. The merge follows that run. themathmagician, 2026-12-12
+
+### Rule: What the Confluence script does beside the sync is a command each
+
+themathmagician, 2026-12-13: the baseline is what the scripts do, so the workflow of today goes on with the tool.
+
+- `archie confluence show <page id>`, any page of the site: its title, its parent's id, and its storage format
+- `archie confluence markdown <page id>`: that page as Markdown, nothing changed
+- `archie confluence attachments <page id>`: the attachments of the page, a line each, id, media type,
+  version, title; with the title of one, the content of that one
+- `archie confluence moved <page id> <file>`: the line the page gets at its top, the status CONTENT MOVED and a
+  link to the page of the file, which holds its content now; nothing written
+
+**Questions**
+
+1. `moved` writes to a page no file names. The script shows the line and writes it with `--apply`: the tool
+   writes it with `moved --apply`, as drawn, or with a word of its own?
+
+## data-contracts-poc takes archie as a dependency
+
+**Goal:** the sync is cut out of `data-contracts-poc`, and the repository pulls it in as a dependency that is a
+command line.
+
+**Story:** Archie wants to mirror her pages and her issues with a tool she takes as a dependency, at a version she
+names, and sees the sync kept in one place, so that her repository holds her content and the settings of her site.
+
+### Rule: The repository holds its content and its settings, and no code of the sync
+
+- `docs/atlassian` after the cut: the pages, the issues, the company's people in the cache of the tool, git
+  ignored, and `archie.yaml`, with the values the scripts hold today
+- `confluence-sync.sh` and `jira-sync.sh` are out of the repository, and the targets of
+  `docs/atlassian/Makefile` call the tool
+- the account and its tokens move from `.env.private` to `.archie`; the guard of `data-contracts-poc` on
+  `.env*` gets a line for `.archie`, themathmagician's to write
+
+### Rule: The tool comes as a dependency, its version named once
+
+Decided 2026-12-12: the dependency is `archiew`, the jar of a release.
+
+- a fresh checkout, `make confluence-status` in `docs/atlassian`: `./archiew` takes the jar of the version
+  `archiew.properties` names, checks its SHA-256, and runs it; nothing is installed by hand
+- a newer version of the tool is a change of the two lines of `archiew.properties`
+
+## archie jira, the push and pull workflow
+
+**Goal:** the workflow is one for Confluence and for Jira: pull first, then push. Decided 2026-12-12. It is
+built for Confluence, and `jira status` and `jira push` are built.
+
+### Rule: An issue edited in Jira is pulled before it is pushed
+
+- `archie jira status`: the issues changed in Jira, to pull
+- `archie jira pull`: each issue edited in Jira is written into its file as Markdown
+- `archie jira push`, with an issue edited in Jira since the last pull: refused, as a push of pages is, and
+  `--force` writes over it
+- `archie jira diff <file>`: what a push would change on that issue
+
+## archie adr export
+
+**Goal:** what the tool generates is exportable: a decision record comes as a PDF, as a deck does, to send to a
+board that reads no repository. themathmagician, 2026-12-12.
+
+**Story:** Archie wants a decision record as a PDF, so that a steering committee reads the decision, its impact
+at a glance, and its drawing, as the repository has them.
+
+### Rule: A record is exported as a PDF, into the folder of what is generated
+
+- `archie adr export 1`: the record is `docs/generated/adr/adr001-<title>.pdf`, and the command prints the file
+- `archie adr export`: every record, a PDF each
+- the PDF has the title, the table of the status, the impact at a glance, the text, and a drawing as a picture
+- a nugget's two lines: the PDF has the text, and neither line
+- a record that changes, exported again: the PDF is written again, and the record stays as it is
+- no Docker on the machine: the command is refused, and says what it needs
+- a number no record has: the command is refused, and names the records there are
+
+**Questions**
+
+1. What prints the PDF: the record written as a deck, a slide per `## ` heading, exported by Slidev in Docker,
+   as drawn, where a long section is cut at the edge of its slide; or a page of HTML that Chromium prints,
+   which needs a converter from Markdown to HTML, an external or one of our own?
+2. The other things the tool gives, a page as Confluence gets it, an issue, a nugget: exported as a PDF too, or
+   are the records and the decks all?
+
+## archie slides
+
+**Goal:** the tool brings an image of Slidev. Parked.
+
+### Rule: The tool brings an image of Slidev
+
+themathmagician, 2026-12-12: the tool pulls its own image, published with a release; the setting
+`slidev.dockerfile` names a Dockerfile of the user's instead, and the tool builds and plays that one.
+
+- `archie slidev up <deck>`, no `slidev.dockerfile` named: the image of the tool's release is pulled and plays
+  the deck. Today the command is refused without the setting, and says to name a Dockerfile
+
+**Questions**
+
+1. Slidev and its theme are externals of the image, each proposed with its security review before it enters.

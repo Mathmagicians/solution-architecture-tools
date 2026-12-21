@@ -382,15 +382,16 @@ archie confluence render pages/trench/the-way-out.md
 ```
 
 Colleagues edit the pages in Confluence too. Their edits come into your files first, so a push never writes over
-them.
+them. The workflow is pull, compare, push, on the one branch that holds the pages as Confluence has them:
 
 | Step | Command | Gives |
 |---|---|---|
-| 1. Look | `archie confluence status` | what a push changes, a line per page, nothing written |
-| 2. Pull | `archie confluence pull` | each page edited in Confluence, in its file as Markdown: the change is the diff of the file in git |
-| 3. Edit | the `.md` files | `archie confluence render <file>` shows a page as Confluence gets it, nothing sent |
-| 4. Compare | `archie confluence diff` | what a push changes in each page, as git shows a difference |
-| 5. Push | `archie confluence push` | the pages as the files |
+| 1. Look | `archie confluence status` | what a push changes, a line per page, nothing written; `U` is a page a colleague edited |
+| 2. Pull | `archie confluence pull` | each page edited in Confluence, merged into its file as git merges: your edits stay beside theirs |
+| 3. Commit | `git diff`, and `git commit` | what the pull changed in each file, kept in git |
+| 4. Edit | the `.md` files | `archie confluence render <file>` shows a page as Confluence gets it, nothing sent |
+| 5. Compare | `archie confluence diff` | what a push changes in each page, as git shows a difference |
+| 6. Push | `archie confluence push` | the pages as the files |
 
 A line of `status` starts with a letter, as a line of `git status` does, and a page that is the same has no line:
 
@@ -417,6 +418,23 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
 - A pull changes what was edited in Confluence, and nothing else: a block of the file that says what the
   page says stays as the file writes it, with its line breaks, its links, and its comments. A page nobody
   edited gives its file back character by character.
+- A pull merges as git does: it compares the file as it is on your disk, committed or not, with the page, and
+  with the version of the page the file last held, which Confluence keeps. A block you changed since the last
+  push or pull stays, beside the blocks a colleague edited in Confluence.
+- A block edited in both places is in the file twice, between the marks git writes, yours first. The pull ends
+  red and names the file. Keep what is right and take the marks out: a push of a file with a mark is refused.
+
+  ```markdown
+  <<<<<<< files
+  We dig sideways, because the rock is above.
+  =======
+  We dig upwards, with a ladder.
+  >>>>>>> confluence
+  ```
+
+- A pulled file is committed before anything else. Confluence takes a page as pulled once a pull wrote it into
+  its file: a file git puts back as it was, by `git restore` or `git stash`, and the file of another branch,
+  show no `U`, and a push of one writes over the colleague's edit.
 - A push is all or nothing: with a page marked `U`, nothing is pushed. `pull` brings the edit into its file, and
   `push --force` writes over it.
 - A push writes what changed and leaves the rest: an element of the page that says what its file says stays as
@@ -467,8 +485,7 @@ confluence:
 - A set has titles of its own: a name in a text is a link to a page of its set.
 - One folder, `pages: docs/pages` beside `root-page`, has no name and needs none. Beside sets, `root-page`
   is refused: a set names its own.
-- The people are one cache for every set, `.archie.cache.yaml` beside `archie.yaml`, or the file the setting
-  `confluence.people` names.
+- The people are one cache for every set, `.archie.cache.yaml` beside `archie.yaml`.
 
 ### Jira
 
@@ -660,10 +677,8 @@ fenced code, `code`, **bold**, and links. A page takes more, each written as Mar
 - A person is named as `@First.Last`, and the tool keeps who that is: the section `people:` of its cache,
   `.archie.cache.yaml` beside `archie.yaml`, a line per person, `First.Last: <the account id of Atlassian>`.
   A pull adds a person a page mentions, and so does a push before it writes that page: a mention stays a
-  mention on a machine whose cache is empty. The file is git ignored. The setting `confluence.people` names
-  a file of the same form that you commit. [`example/`](example/.archie.cache.yaml) has no site to learn
-  from: its cache is written by hand, and committed. A `people.tsv` is refused, and the refusal says the
-  form it takes.
+  mention on a machine whose cache is empty. The file is git ignored. [`example/`](example/.archie.cache.yaml)
+  has no site to learn from: its cache is written by hand, and committed.
 - A push writes the day into the page, as a row `Updated` of the table the page opens with, or else as its first
   line.
 - The file a fence names, a `.yaml` or a `.yml`, is beside the page, or in a folder under the setting
@@ -730,8 +745,9 @@ On Windows, `make` runs in Git Bash, the shell Git for Windows brings: `make ins
 - A release is one build. The pipeline builds it once, at the version it is released as, and checks it; that
   build is the jar and the download on the release, and the tool that publishes the site, whose line gets that
   release.
-- The next minor or major is named once: run the workflow `cicd` on `main` with the input `version`, as
-  `gh workflow run cicd -f version=0.2.0`, and the patches count on from there.
+- The next minor or major is named once, by the line `release=0.2.0` of `gradle.properties`: it is the next
+  release while it is above the next patch of the last tag, and the patches count on from there. The input
+  `version` of the workflow `cicd` names the version of one run, as `gh workflow run cicd -f version=0.2.0`.
 
 ## Tech Stack
 
@@ -759,8 +775,8 @@ The plan is in [`docs/releases`](docs/releases), a folder per release.
 
 - [x] [0.1.1](docs/releases/archived/release-0.1.1/release-0.1.1.md), the command line and its download: the
   decision records, the nuggets, the decks, and a page and an issue rendered as Atlassian gets them
-- [x] [0.1.2](docs/releases/archived/release-0.1.2/release-0.1.2.md), the pages of Confluence and the issues of
+- [x] [0.2.0](docs/releases/archived/release-0.2.0/release-0.2.0.md), the pages of Confluence and the issues of
   Jira, mirrored from Markdown
-- [ ] [0.2.0](docs/releases/release-0.2.0/release-0.2.0.md), the tool in the pipeline of a GitOps repository: the
+- [ ] [0.3.0](docs/releases/release-0.3.0/release-0.3.0.md), the tool in the pipeline of a GitOps repository: the
   architecture decision records mirrored to Confluence with the status of the change, Draft, In review for a pull
   request, Decided for a push to `main`
