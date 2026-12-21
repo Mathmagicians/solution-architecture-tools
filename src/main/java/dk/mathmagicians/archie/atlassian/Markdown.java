@@ -2,6 +2,7 @@ package dk.mathmagicians.archie.atlassian;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /// The Markdown a page and an issue are written in, as both renderers read it: what a link, a
@@ -170,6 +171,98 @@ final class Markdown {
         move(before, kept);
         move(after, kept);
         return kept;
+    }
+
+    /// The lines of a page as they are pulled, with each block of the file that says what a block
+    /// of the page says as the file writes it: its line breaks, its links, and its comments. A
+    /// block is what stands between two empty lines, and a fence and a fold are one each. `says` is
+    /// what a pull reads of lines of the file once a push wrote them, null where it reads none.
+    static List<String> withTheBlocksOf(
+            List<String> file, List<String> pulled, Function<List<String>, String> says) {
+        List<List<String>> ours = blocks(file);
+        List<List<String>> theirs = blocks(pulled);
+        List<String> written = ours.stream().map(Markdown::said).toList();
+        List<String> pushed = ours.stream().map(says).toList();
+        List<String> held = theirs.stream().map(Markdown::said).toList();
+        boolean[][] same = new boolean[ours.size()][theirs.size()];
+        int[][] common = new int[ours.size() + 1][theirs.size() + 1];
+        for (int our = ours.size() - 1; our >= 0; our--) {
+            for (int their = theirs.size() - 1; their >= 0; their--) {
+                String page = held.get(their);
+                same[our][their] = page.equals(written.get(our)) || page.equals(pushed.get(our));
+                common[our][their] =
+                        same[our][their]
+                                ? 1 + common[our + 1][their + 1]
+                                : Math.max(common[our + 1][their], common[our][their + 1]);
+            }
+        }
+        List<String> kept = new ArrayList<>();
+        boolean asTheFileEnds = false;
+        int our = 0;
+        int their = 0;
+        while (their < theirs.size()) {
+            if (our < ours.size() && same[our][their]) {
+                asTheFileEnds = our == ours.size() - 1;
+                their++;
+                block(ours.get(our++), kept);
+            } else if (our < ours.size() && common[our + 1][their] >= common[our][their + 1]) {
+                our++;
+            } else {
+                asTheFileEnds = false;
+                block(theirs.get(their++), kept);
+            }
+        }
+        while (!asTheFileEnds && !kept.isEmpty() && blank(kept.get(kept.size() - 1))) {
+            kept.remove(kept.size() - 1);
+        }
+        return kept;
+    }
+
+    /// A block after the ones that are kept, an empty line between them.
+    private static void block(List<String> block, List<String> kept) {
+        if (!kept.isEmpty() && !blank(kept.get(kept.size() - 1))) {
+            kept.add("");
+        }
+        kept.addAll(block);
+    }
+
+    /// The blocks of the lines, each with the empty lines after it. A block that shows nothing, a
+    /// comment on lines of its own, goes with the block after it, and the last one with the block
+    /// before it.
+    private static List<List<String>> blocks(List<String> lines) {
+        List<List<String>> blocks = new ArrayList<>();
+        List<String> block = new ArrayList<>();
+        boolean inFence = false;
+        int folds = 0;
+        boolean ended = false;
+        for (String line : lines) {
+            if (ended && !blank(line) && !said(block).isEmpty()) {
+                blocks.add(block);
+                block = new ArrayList<>();
+            }
+            ended = false;
+            block.add(line);
+            if (line.startsWith(FENCE)) {
+                inFence = !inFence;
+            } else if (!inFence && line.equals(FOLD)) {
+                folds++;
+            } else if (!inFence && line.equals(FOLD_END)) {
+                folds = Math.max(0, folds - 1);
+            } else if (!inFence && folds == 0 && blank(line)) {
+                ended = true;
+            }
+        }
+        if (said(block).isEmpty() && !blocks.isEmpty()) {
+            blocks.get(blocks.size() - 1).addAll(block);
+        } else if (!block.isEmpty()) {
+            blocks.add(block);
+        }
+        return blocks;
+    }
+
+    /// What lines show a reader, without their comments and the way they are broken.
+    static String said(List<String> lines) {
+        return String.join(" ", shown(lines)).replaceAll("\\s+", " ").strip();
     }
 
     private static void move(List<String> comments, List<String> kept) {

@@ -378,6 +378,33 @@ class InitTest {
         assertFalse(Files.exists(repository.resolve(Brief.skill(Init.PAGES))));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {Confluence.COMMAND, Jira.COMMAND})
+    void initOfASectionOfTheSiteKeepsTheCacheOutOfGitOnce(String section) throws IOException {
+        init(asked(section));
+        init(asked(section));
+
+        assertEquals(lines(Cache.FILE), Files.readString(repository.resolve(Init.IGNORED)));
+        assertEquals(List.of(Init.SETTINGS, Init.IGNORED), out.portable().lines().toList());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"build/\n", "build/"})
+    void theLinesGitIgnoresStayAndTheCacheIsALineMore(String theirs) throws IOException {
+        Path ignored = Files.writeString(repository.resolve(Init.IGNORED), theirs);
+
+        init(asked(Confluence.COMMAND));
+
+        assertEquals(theirs.strip() + "\n" + lines(Cache.FILE), Files.readString(ignored));
+    }
+
+    @Test
+    void initOfASectionThatAsksNoSiteNamesNothingGitNeverTakes() {
+        init(asked(Slidev.SECTION));
+
+        assertFalse(Files.exists(repository.resolve(Init.IGNORED)));
+    }
+
     @Test
     void initOfTheDrawingsWritesTheStyleAndLeavesOneThatIsThere() throws IOException {
         String ours = "our own style\n";

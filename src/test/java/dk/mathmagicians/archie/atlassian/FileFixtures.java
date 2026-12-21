@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie.atlassian;
 
+import dk.mathmagicians.archie.SettingsFixtures;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -95,8 +96,13 @@ public final class FileFixtures {
         return String.join(Issues.BETWEEN, cells);
     }
 
-    /// A line of the file of the people.
-    static String person(String name, String account) {
-        return People.LINE.formatted(name, account);
+    /// The file of the people: a name as a page writes it, `@First.Last`, and its account id, and
+    /// the next name.
+    static String people(String... namesAndAccounts) {
+        String[] entries = namesAndAccounts.clone();
+        for (int at = 0; at < entries.length; at += 2) {
+            entries[at] = entries[at].substring(People.AT.length());
+        }
+        return SettingsFixtures.settings().section(People.SECTION, entries).text();
     }
 }

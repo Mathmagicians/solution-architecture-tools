@@ -37,7 +37,9 @@ archie adr update <number> [<summary>...] [--ai-summary]
 archie nugget <file>[#<nugget>]
 archie confluence status
 archie confluence list
+archie confluence log <file>
 archie confluence diff
+archie confluence diff <version> [<version>] <file>
 archie confluence pull
 archie confluence render <file>
 archie confluence push
@@ -185,6 +187,8 @@ The jar and a Java 25 are all `archie help`, `archie init`, `archie nugget`, and
    - With `brief` and `confluence` both on, `archie init` writes the skill
      `.claude/skills/archie-confluence/SKILL.md` too: the rules and the process `claude` keeps your pages by,
      to change as your own.
+   - With `confluence` or `jira` on, `archie init` adds the line `.archie.cache.yaml` to `.gitignore`: the
+     cache of the tool, what it learned from your site, as the people a page mentions.
 
 4. Turn a section on or off for yourself, where your machine differs from the repository: a private computer
    without Jira, a laptop without Docker. The line is written into your own `.archie`, and `archie.yaml` stays
@@ -241,6 +245,7 @@ A section is on or off in four places, and the first one that says it wins:
 | `archie.yaml` | the settings of the repository | yes |
 | `.archie` | your account, your tokens, your name for an approval, and your own lines | never |
 | `~/.archie` | the same, for every repository on this machine | never |
+| `.archie.cache.yaml` | what the tool learned from your site and keeps: the people a page mentions | never |
 
 `.archie` is written for its owner only. One that git tracks, or that others on the machine can read, is
 refused.
@@ -405,6 +410,13 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
 - `archie confluence list` lists the tree Confluence has under your pages, as `archie adr list` lists the
   records: each page with its id and its title under its parent, and a page no file names with the sign
   `?`. With a `<file>` it is the tree under that page. It reads, and writes nothing.
+- `archie confluence log <file>` lists the versions Confluence has of a page, as `git log` lists commits:
+  the latest first, a line each with its number, when it was written, who wrote it, and its message.
+  `archie confluence diff 12 14 -- <file>` shows what changed from version 12 to version 14, and
+  `archie confluence diff 12 -- <file>` version 12 beside the file. Both read, and write nothing.
+- A pull changes what was edited in Confluence, and nothing else: a block of the file that says what the
+  page says stays as the file writes it, with its line breaks, its links, and its comments. A page nobody
+  edited gives its file back character by character.
 - A push is all or nothing: with a page marked `U`, nothing is pushed. `pull` brings the edit into its file, and
   `push --force` writes over it.
 - A push writes what changed and leaves the rest: an element of the page that says what its file says stays as
@@ -448,14 +460,15 @@ confluence:
 ```
 
 - A command takes every set, in the order of `archie.yaml`, and prints the lines of a set under its name,
-  `guild:`. A push is all or nothing over all of them.
-- `--pages <name>` names the one set `status`, `list`, `diff`, or `pull` works on. A `<file>` is of the set
-  whose folder holds it.
+  `guild:`. A push is all or nothing over the sets it takes.
+- `--pages <name>` names the one set a command works on: `archie confluence push --pages guild` pushes the
+  pages of the guild, and an edit in Confluence on a page of the burrow does not stop it. A `<file>` is of
+  the set whose folder holds it.
 - A set has titles of its own: a name in a text is a link to a page of its set.
 - One folder, `pages: docs/pages` beside `root-page`, has no name and needs none. Beside sets, `root-page`
   is refused: a set names its own.
-- The file of the people is the one of the setting `confluence.people`, or else `people.tsv` in the folder
-  of the first set.
+- The people are one cache for every set, `.archie.cache.yaml` beside `archie.yaml`, or the file the setting
+  `confluence.people` names.
 
 ### Jira
 
@@ -612,7 +625,7 @@ What a file says that is no text of its page is in its header, its first lines, 
 | `type: Story` | the issue type. Without the line it is `Task` |
 | `labels: trench ladder` | the labels, a space between them |
 | `priority: High` | the priority |
-| `assignee: @Greta.Gnome` | the one the issue is assigned to, a name of the file of the people |
+| `assignee: @Greta.Gnome` | the one the issue is assigned to, a name the people of the cache have |
 | `jira-sync: children` | beside its `jira-key`: the issue is another's and stays as it is, and its children are yours |
 
 #### The text
@@ -644,8 +657,13 @@ fenced code, `code`, **bold**, and links. A page takes more, each written as Mar
 - A status the tool knows has its colour, Draft, Ready for review, In review, In progress, Approved, and
   Decided, and another word is taken as written. A page without the row has the status of the setting
   `confluence.default-status`.
-- A person is named as `@First.Last` in the file of the people, the setting `confluence.people`, or else
-  `people.tsv` in the folder of the pages: a line per person, the name, a tab, the account id of Atlassian.
+- A person is named as `@First.Last`, and the tool keeps who that is: the section `people:` of its cache,
+  `.archie.cache.yaml` beside `archie.yaml`, a line per person, `First.Last: <the account id of Atlassian>`.
+  A pull adds a person a page mentions, and so does a push before it writes that page: a mention stays a
+  mention on a machine whose cache is empty. The file is git ignored. The setting `confluence.people` names
+  a file of the same form that you commit. [`example/`](example/.archie.cache.yaml) has no site to learn
+  from: its cache is written by hand, and committed. A `people.tsv` is refused, and the refusal says the
+  form it takes.
 - A push writes the day into the page, as a row `Updated` of the table the page opens with, or else as its first
   line.
 - The file a fence names, a `.yaml` or a `.yml`, is beside the page, or in a folder under the setting
@@ -741,8 +759,8 @@ The plan is in [`docs/releases`](docs/releases), a folder per release.
 
 - [x] [0.1.1](docs/releases/archived/release-0.1.1/release-0.1.1.md), the command line and its download: the
   decision records, the nuggets, the decks, and a page and an issue rendered as Atlassian gets them
-- [ ] [0.1.2](docs/releases/release-0.1.2/release-0.1.2.md), the pages of Confluence and the issues of Jira,
-  mirrored from Markdown
+- [x] [0.1.2](docs/releases/archived/release-0.1.2/release-0.1.2.md), the pages of Confluence and the issues of
+  Jira, mirrored from Markdown
 - [ ] [0.2.0](docs/releases/release-0.2.0/release-0.2.0.md), the tool in the pipeline of a GitOps repository: the
   architecture decision records mirrored to Confluence with the status of the change, Draft, In review for a pull
   request, Decided for a push to `main`

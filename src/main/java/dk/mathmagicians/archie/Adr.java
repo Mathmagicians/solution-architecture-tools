@@ -24,6 +24,9 @@ import java.util.stream.Stream;
 /// folder of the records, `adr<number>-<the title in small letters>.md`.
 final class Adr {
 
+    /// the example the help of the tool shows too
+    static final String EXAMPLE = "archie adr add We mirror our pages from Markdown";
+
     static final String HELP =
             """
             I keep your architecture decision records (ADRs): one Markdown file per decision, in
@@ -114,7 +117,7 @@ final class Adr {
             glasses: [0]-[0]. The rest of the record is yours.
 
             EXAMPLES
-              $ archie adr add We mirror our pages from Markdown
+              $ %s
               $ archie adr list | grep Draft
               $ archie adr review 1
               $ archie adr decide 1 --approver @Archie.Diagnome --approver @Greta.Gnome
@@ -125,7 +128,8 @@ final class Adr {
               $ archie adr list --records guild
 
             Lost? Start with archie adr list: it only reads.
-            """;
+            """
+                    .formatted(EXAMPLE);
 
     /// The template of a folder: a sample, so that it is no page of the folder.
     static final String TEMPLATE = "adr-template.md.sample";

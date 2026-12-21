@@ -31,6 +31,9 @@ final class Init {
 
     static final String SETTINGS = "archie.yaml";
 
+    /// the example the help of the tool shows too
+    static final String EXAMPLE = "archie init";
+
     static final String HELP =
             """
             Set this folder up for archie. Without a section, it writes archie.yaml, the settings
@@ -76,16 +79,20 @@ final class Init {
               archie.yaml   The settings of the repository, committed
               .archie       Your account, your tokens, and your own lines, never committed
               ~/.archie     The same, for every repository on this machine
+              .archie.cache.yaml
+                            What archie learned from your site and keeps, as the people a page
+                            mentions; with confluence or jira on, its line goes into .gitignore
 
             EXAMPLES
-              $ archie init
+              $ %s
               $ archie init confluence jira
               $ archie init slidev --off
               $ archie init jira --off --global
               $ archie init brief --local
               $ archie init --reset --global
               $ archie init brief && archie check
-            """;
+            """
+                    .formatted(EXAMPLE);
 
     static final String NEXT =
             """
@@ -135,6 +142,9 @@ final class Init {
 
     /// A section needs a program or a setting; the other is null.
     private record Needs(String section, Function<Settings, String> program, String setting) {}
+
+    /// the file that names what git ignores
+    static final String IGNORED = ".gitignore";
 
     /// the skill claude keeps the pages of Confluence by
     static final String PAGES = "archie-confluence";
@@ -243,6 +253,9 @@ final class Init {
             out.println(SETTINGS);
         }
         Settings settings = Settings.of(folder);
+        if (settings.on(Confluence.COMMAND) || settings.on(Jira.COMMAND)) {
+            ignored(folder, Cache.FILE, out);
+        }
         if (settings.on(Brief.SECTION)) {
             needed(folder, folder.resolve(Brief.SKILL), Brief.seed(), false, out, err);
             skill(folder, DRY, out, err);
@@ -422,6 +435,18 @@ final class Init {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /// The file the line names is git ignored: the line is in `.gitignore` of the folder, once, and
+    /// the lines that are there stay.
+    private static void ignored(Path folder, String line, PrintStream out) {
+        Path file = folder.resolve(IGNORED);
+        String there = Files.isRegularFile(file) ? read(file) : "";
+        if (there.lines().anyMatch(line::equals)) {
+            return;
+        }
+        write(file, (there.isEmpty() || there.endsWith("\n") ? there : there + "\n") + line + "\n");
+        out.println(IGNORED);
     }
 
     /// A name with a folder in it is looked for as a path, a bare name in the folders of PATH only.

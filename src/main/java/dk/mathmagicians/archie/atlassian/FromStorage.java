@@ -29,6 +29,27 @@ final class FromStorage {
     private static final Pattern UPDATED =
             Pattern.compile("^(\\| Updated \\| [0-9-]+ \\||Updated: [0-9-]+)$");
 
+    /// an entity: a name, or a number in tens or in sixteens
+    private static final Pattern ENTITY =
+            Pattern.compile("&(#[0-9]{1,7}|#x[0-9A-Fa-f]{1,6}|[A-Za-z][A-Za-z0-9]*);");
+
+    /// the names HTML gives the letters and the signs of Latin-1, in their order from 160 on
+    private static final int FIRST_OF_LATIN_1 = 160;
+
+    private static final List<String> LATIN_1 =
+            List.of(
+                    ("nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg"
+                                    + " macr deg plusmn sup2 sup3 acute micro para middot cedil"
+                                    + " sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute"
+                                    + " Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc"
+                                    + " Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute"
+                                    + " Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml"
+                                    + " Yacute THORN szlig agrave aacute acirc atilde auml aring"
+                                    + " aelig ccedil egrave eacute ecirc euml igrave iacute icirc"
+                                    + " iuml eth ntilde ograve oacute ocirc otilde ouml divide"
+                                    + " oslash ugrave uacute ucirc uuml yacute thorn yuml")
+                            .split(" "));
+
     /// an image: its alt text, its path or its URL, and the title that names its size
     private static final String IMAGE = "![%s](%s%s)";
 
@@ -503,7 +524,28 @@ final class FromStorage {
                 .replace("&ndash;", "–")
                 .replace("&rarr;", "→")
                 .replace("&middot;", "·")
+                .transform(FromStorage::lettered)
                 .replace("&amp;", "&");
+    }
+
+    /// A letter or a sign Confluence writes as an entity, by its name or by its number, as the
+    /// letter: `&uuml;` is `ü`. An entity that is none of Latin-1 stays as it is written.
+    private static String lettered(String s) {
+        return ENTITY.matcher(s)
+                .replaceAll(
+                        entity -> {
+                            String name = entity.group(1);
+                            int letter = LATIN_1.indexOf(name);
+                            if (name.startsWith("#x")) {
+                                letter = Integer.parseInt(name.substring(2), 16);
+                            } else if (name.startsWith("#")) {
+                                letter = Integer.parseInt(name.substring(1));
+                            } else if (letter >= 0) {
+                                letter += FIRST_OF_LATIN_1;
+                            }
+                            return Matcher.quoteReplacement(
+                                    letter < 0 ? entity.group() : Character.toString(letter));
+                        });
     }
 
     /// The title that names the size nearest to the width of the image, the smaller of two as near,

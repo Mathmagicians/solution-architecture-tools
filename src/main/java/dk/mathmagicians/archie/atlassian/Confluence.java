@@ -5,6 +5,7 @@ import dk.mathmagicians.archie.Refused;
 import dk.mathmagicians.archie.Settings;
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -12,12 +13,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /// The commands of `archie confluence`.
 public final class Confluence {
 
     public static final String COMMAND = "confluence";
+
+    /// the example the help of the tool shows too: the record its `adr add` wrote, as a page
+    public static final String EXAMPLE =
+            "archie confluence render -- adr/adr001-we-mirror-our-pages-from-markdown.md";
 
     public static final String HELP =
             """
@@ -31,32 +37,46 @@ public final class Confluence {
               status:   What a push changes, a line per page, nothing written
               list:     The tree Confluence has under your pages, a line per page, with the
                         sign ? on a page no file names, nothing written
-              diff:     What a push changes in a page, as git shows a difference
+              log:      The versions Confluence has of a page, a line each: its number, when
+                        it was written, who wrote it, and its message, nothing written
+              diff:     What a push changes in a page, as git shows a difference; after a
+                        version or two, what changed from the one to the other, or to the file
               pull:     Each page edited in Confluence, into its file
               push:     The pages as the files; --force writes over an edit in Confluence
 
             FLAGS
-                  --pages <name>   The one set of pages status, list, diff, or pull works on
+                  --pages <name>   The one set of pages a command works on
               -h, --help           Show help for a command
 
             EXAMPLES
-              $ archie confluence render -- adr/0001-we-mirror.md
+              $ %s
               $ archie confluence status
-            """;
+              $ archie confluence list --pages guild
+              $ archie confluence log -- pages/trench/the-way-out.md
+              $ archie confluence diff 12 14 -- pages/trench/the-way-out.md
+            """
+                    .formatted(EXAMPLE);
 
     /// its subcommands, as they are typed
     public static final String RENDER = Atlassian.RENDER;
 
     public static final String STATUS = "status";
     public static final String LIST = "list";
+    public static final String LOG = "log";
     public static final String PUSH = "push";
     public static final String PULL = "pull";
     public static final String DIFF = "diff";
-    private static final List<String> SYNC = List.of(STATUS, LIST, DIFF, PULL, PUSH);
+    private static final List<String> SYNC = List.of(STATUS, LIST, LOG, DIFF, PULL, PUSH);
     private static final List<String> NOT_YET = List.of();
     private static final String SYNC_USAGE =
             "archie confluence status|list|diff|pull [--pages <name> | [--] <file>]\n"
-                    + "       archie confluence push [--force] [--] [<file>]";
+                    + "       archie confluence push [--force] [--pages <name> | [--] <file>]\n"
+                    + "       archie confluence log [--] <file>\n"
+                    + "       archie confluence diff <version> [<version>] [--] <file>";
+
+    /// a version of a page, as a line names one
+    private static final Pattern A_VERSION = Pattern.compile("[0-9]+");
+
     private static final String EDITED =
             "nothing is pushed: edited in Confluence since the last push\n  %s\n"
                     + "pull brings an edit into its file, and push --force writes over it";
@@ -115,12 +135,13 @@ public final class Confluence {
             String... args) {
         if (args.length >= 1 && SYNC.contains(args[0])) {
             Settings.of(folder, account).needs(COMMAND);
-            // one file, only a push is forced, and a set is named in place of a file, for what
-            // writes nothing in Confluence
-            boolean pushed = args[0].equals(PUSH);
-            if (args.length > 2
-                    || force && !pushed
-                    || named != null && (pushed || args.length == 2)) {
+            // one file, only a push is forced, and a set is named in place of a file; a log is of
+            // one page, and a difference of one too where it names a version or two before it
+            int versions = versions(args);
+            if (args.length > 2 + versions
+                    || force && !args[0].equals(PUSH)
+                    || named != null && args.length >= 2
+                    || args[0].equals(LOG) && args.length != 2) {
                 throw Refused.usage(SYNC_USAGE);
             }
             sync(folder, site(folder, account), out, force, named, args);
@@ -130,6 +151,20 @@ public final class Confluence {
             throw Refused.usage(SYNC_USAGE);
         }
         Atlassian.run(COMMAND, NOT_YET, folder, out, args, () -> renderer(folder));
+    }
+
+    /// How many versions a line names between `diff` and its file: one, or two, and none where the
+    /// words before the file are not all numbers.
+    private static int versions(String[] args) {
+        if (!args[0].equals(DIFF) || args.length < 3 || args.length > 4) {
+            return 0;
+        }
+        for (int at = 1; at < args.length - 1; at++) {
+            if (!A_VERSION.matcher(args[at]).matches()) {
+                return 0;
+            }
+        }
+        return args.length - 2;
     }
 
     /// The sets of pages a command works on, in the order of `archie.yaml`: every set, or the one
@@ -202,7 +237,7 @@ public final class Confluence {
     static void sync(
             Path folder, Site site, PrintStream out, boolean force, String named, String... args) {
         Settings settings = Settings.of(folder);
-        Path only = args.length == 2 ? folder.resolve(args[1]) : null;
+        Path only = args.length >= 2 ? folder.resolve(args[args.length - 1]) : null;
         List<Tree> trees =
                 only == null
                         ? trees(settings, named)
@@ -219,7 +254,7 @@ public final class Confluence {
             return;
         }
         Pull pull =
-                args[0].equals(STATUS)
+                args[0].equals(STATUS) || args[0].equals(LOG)
                         ? null
                         : new Pull(
                                 site,
@@ -229,7 +264,11 @@ public final class Confluence {
         for (Tree tree : trees) {
             heading(tree, out);
             Plan plan = plan(folder, tree, site, out, null, false);
-            if (args[0].equals(STATUS)) {
+            if (args[0].equals(LOG)) {
+                plan.log(only);
+            } else if (args.length > 2) {
+                plan.diff(pull, only, args[1], args.length == 4 ? args[2] : null);
+            } else if (args[0].equals(STATUS)) {
                 plan.print(only);
             } else if (args[0].equals(PULL)) {
                 plan.pull(pull, only);
@@ -239,8 +278,8 @@ public final class Confluence {
         }
     }
 
-    /// A push is all or nothing, as one of git is: the plan of every set is read first, and a page
-    /// that was edited in Confluence stops it before a page is written.
+    /// A push is all or nothing, as one of git is: the plan of each set it takes is read first, and
+    /// a page that was edited in Confluence stops it before a page is written.
     private static void push(
             Path folder, Site site, PrintStream out, boolean force, List<Tree> trees, Path only) {
         PrintStream nowhere = new PrintStream(OutputStream.nullOutputStream());
@@ -322,11 +361,19 @@ public final class Confluence {
         return sets.isEmpty() ? List.of(settings.path(PAGES)) : List.copyOf(sets.values());
     }
 
-    /// The file of the people, of the setting or beside the pages: where the pages are sets, in the
-    /// folder of the first.
+    /// The file of the people: the one the setting names, or the cache beside `archie.yaml`, one
+    /// for every set of pages. The file they were, beside the pages, is refused there.
     static Path people(Path folder) {
         Settings settings = Settings.of(folder);
-        return settings.pathOr(PEOPLE, folders(settings).get(0).resolve(People.FILE));
+        Path named = settings.pathOr(PEOPLE, null);
+        if (named != null) {
+            return named;
+        }
+        Path before = folders(settings).get(0).resolve(People.BEFORE);
+        if (Files.exists(before)) {
+            throw People.notRead(before);
+        }
+        return folder.resolve(People.FILE);
     }
 
     /// What renders a file: with the names and the images of the set whose folder holds it.
@@ -346,7 +393,7 @@ public final class Confluence {
                         .render(file);
     }
 
-    private static Storage storage(Path folder, Path pages) {
+    static Storage storage(Path folder, Path pages) {
         Settings settings = Settings.of(folder);
         return new Storage(
                 pages,

@@ -153,7 +153,7 @@ public final class Archie {
               ----
               adr:         Keep the architecture decision records: list, add, review, decide, update, diff
               nugget:      Dig a named part out of a file, for a page and a slide to share
-              confluence:  Mirror the pages of Confluence: render, status, list, diff, pull, push
+              confluence:  Mirror the pages of Confluence: render, status, list, log, diff, pull, push
               jira:        Mirror the issues of Jira: render, status, push, and an issue by its key
               slidev:      Present, export, and publish a talk written as Markdown: list, up, check, down, export, build
               diagrams:    Draw the diagrams written as text, PlantUML and Mermaid, as SVG: generate, status, up, check, down
@@ -172,17 +172,18 @@ public final class Archie {
                   --version   Show the version of the tool
 
             EXAMPLES
-              $ archie init
-              $ archie adr add We mirror our pages from Markdown
-              $ archie confluence render -- adr/adr001-we-mirror-our-pages-from-markdown.md
-              $ archie jira render issue.md | less
+              $ %s
+              $ %s
+              $ %s
+              $ %s
 
             LEARN MORE
               Use `archie <command> --help` for more about a command.
               What a command gives goes to standard output, what it has to say to standard error.
               It ends with 0, with 1 when it does not do what it was asked, and with 2 for a
               command or a flag it does not know.
-            """;
+            """
+                    .formatted(Init.EXAMPLE, Adr.EXAMPLE, Confluence.EXAMPLE, Jira.EXAMPLE);
 
     /// The files the tool brings, beside its classes: the manual, the logo, and what the build says
     /// of itself, the version under its key.

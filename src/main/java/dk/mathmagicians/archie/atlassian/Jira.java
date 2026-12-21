@@ -28,6 +28,9 @@ public final class Jira {
     public static final String REPLACE = "replace";
     public static final String COMMENT = "comment";
 
+    /// the example the help of the tool shows too
+    public static final String EXAMPLE = "archie jira render issue.md | less";
+
     public static final String HELP =
             """
             Mirror the issues of Jira.
@@ -53,9 +56,10 @@ public final class Jira {
               -h, --help   Show help for a command
 
             EXAMPLES
-              $ archie jira render issue.md | less
+              $ %s
               $ archie jira show TRENCH-12
-            """;
+            """
+                    .formatted(EXAMPLE);
 
     /// the setting that names the folder of the issues
     public static final String ISSUES = "jira.issues";

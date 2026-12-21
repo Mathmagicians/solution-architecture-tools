@@ -145,4 +145,9 @@ class FromStorageTest {
     void aFoldIsPulledAsABlockWithItsTitleAndItsBody(String rule, String storage, String block) {
         assertEquals(block, pulled(storage));
     }
+
+    @Test
+    void aLetterConfluenceWritesAsAnEntityIsPulledAsTheLetter() {
+        assertEquals("`Grün`", pulled(paragraph("<code>Gr&uuml;n</code>")));
+    }
 }

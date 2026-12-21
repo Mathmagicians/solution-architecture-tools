@@ -66,6 +66,6 @@ final class Trench {
 
     /// The file of the people with Greta in it.
     static String people() {
-        return FileFixtures.person(GRETA, GRETAS_ACCOUNT);
+        return FileFixtures.people(GRETA, GRETAS_ACCOUNT);
     }
 }

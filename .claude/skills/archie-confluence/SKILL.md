@@ -86,8 +86,12 @@ say so, and a new page is created on their word.
 
 ## What a page reads like
 
-- It opens with what it is for and the few pages a reader needs next. That is the one reading aid of a page.
+- It opens with what it is for, whom it is for, and the few pages a reader needs next. That is the one reading
+  aid of a page.
 - A page it names is a link that works. Children are listed by the page, never typed by hand.
+- A step, a section, or a page it refers to is a link to it: "step 4" alone sends a reader searching.
+- A page of a procedure gives each task its input, its output, how it is seen to be done, and the role that
+  permits or approves it.
 - Its status says where it stands, and changes when the owner signs it off, a page at a time.
 - A drawing is a drawing on the page, never its source as code. It follows one notation on every page, and its
   labels say what a thing is.

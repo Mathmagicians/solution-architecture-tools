@@ -1,9 +1,10 @@
-# Test plan, release 0.1.2
+# Test plan, release 0.2.0
 
-How each rule of [the catalog](release-0.1.2.md) is proven. A rule is proven once, at the lowest level that can
+How each rule of [the catalog](release-0.2.0.md) is proven. A rule is proven once, at the lowest level that can
 prove it, and its test is red before its code is written. The rules and their examples are in
-[the maps](discovery.md) and, for what is built, in [the archive](../archived/release-0.1.2/release-0.1.2.md);
-a row here names a rule by its title. No row here is played yet.
+[the maps](discovery.md) and, for what is built, in [the archive](../archived/release-0.1.2/release-0.1.2.md),
+which names the unit test of each row; a row here names a rule by its title. The component, e2e, and parity
+levels are not built, and no row of them is played yet.
 
 ## The levels
 
@@ -45,7 +46,7 @@ The command line, `init`, the settings, the account, and the example are proven 
 
 | Rule | Example | Level | Proven by |
 |---|---|---|---|
-| Nothing of a company is in the tool | no host but the placeholder, no account id but a mock one, in any file git tracks | lint | a check over the tracked files: a host of Atlassian that is not the example's, and an account id `people.tsv` of the example does not hold, fail the build |
+| Nothing of a company is in the tool | no host but the placeholder, no account id but a mock one, in any file git tracks | lint | a check over the tracked files: a host of Atlassian that is not the example's, and an account id the cache of the example, `example/.archie.cache.yaml`, does not hold, fail the build |
 | | no name of a person, a client, or a system | by hand | the review of the carve out, themathmagician's |
 | The settings are linted, and a command comes back red when one fails | a command that reads the settings, with a finding: the findings, nothing else, and red | unit | a test per command that reads the settings |
 | A section that needs something outside the tool is off until it is turned on | `archie brief` gives a brief, and `archie check` a line per section that is on | by hand | played once, with `claude`, Docker, and a site |
@@ -73,7 +74,7 @@ The command line, `init`, the settings, the account, and the example are proven 
 | | a page edited in Confluence refuses the whole push, and nothing is written | component | a scenario with a `U` and an `M` |
 | | `push --force` writes the file over the edited page | component | a scenario |
 | A pull writes a page edited in Confluence into its file | a page in another version is written into its file, under the header it had, marked `<` | component | a scenario, the stand-in holding the later version; the file is compared |
-| | a person `people.tsv` does not name gets a line there | component | a scenario, on `people.tsv` of a copy of the example |
+| | a person the cache does not name gets a line there | component | a scenario, on `.archie.cache.yaml` of a copy of the example |
 | | storage format to Markdown, each convention | unit | a page of the example, rendered and read back, is the file it started as |
 | A diff shows what a push changes | the Markdown of Confluence beside the file, as git shows a difference | component | a scenario, on what is printed |
 | A push of Jira creates and updates the issues | an issue no file names is created under the issue of its folder, and its file gets `jira-key`; an issue whose file changed is updated | component | a scenario each, on the requests the stand-in received and on the file |
@@ -119,7 +120,8 @@ The command line, `init`, the settings, the account, and the example are proven 
    holds nothing of a company.
 7. A feature that writes to the test site leaves its pages and issues there, under a root page and a project
    of the run, and the next run starts from what is there, as drawn; or each run removes what it wrote?
-2. The stand-in for Atlassian is question 2 of the map `archie confluence and jira, what the scripts do today`.
+2. The stand-in for Atlassian at the unit level is `StandInSite`, a `Site` of the test. One over HTTP, for the
+   component level, is open with question 1.
 3. The golden files are written by the script from the example of invented pages, as drawn. A convention the
    example misses stays unproven until the parity target finds it: is every page of `docs/atlassian/confluence`
    rendered once more into a folder that is never committed, to list the conventions the example must carry?

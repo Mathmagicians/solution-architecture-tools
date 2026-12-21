@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -69,6 +70,13 @@ final class Plan {
     static final String LISTED = "%s %s";
 
     static final String DEEPER = "  ";
+
+    /// a version of a page: its number, when it was written, who wrote it, and its message
+    static final String VERSION = "%s  %s  %s  %s";
+
+    /// when a version was written: its day, and its time as the site says it
+    static final String WHEN = "%s %s";
+
     static final String NOT_THERE_YET = "%s is not in Confluence: a push creates its page";
     static final String NOTHING = "nothing to push, the pages are as the files";
     static final String NOTHING_TO_PULL = "nothing to pull, no page was edited in Confluence";
@@ -84,6 +92,7 @@ final class Plan {
     static final String PAGE = PAGES + "/%s";
     static final String STORAGE_OF = PAGE + "?body-format=storage";
     static final String CHILDREN = PAGE + "/direct-children?limit=250";
+    static final String VERSIONS = PAGE + "/versions?limit=250";
     static final String PROPERTIES = PAGE + "/properties";
 
     /// the property of a page that has the key
@@ -149,13 +158,13 @@ final class Plan {
 
     /// Each page edited in Confluence since the last push is written into its file, and printed.
     void pull(Pull pull, Path only) {
-        this.pull = pull;
+        this.pull = pull.of(storage);
         print(only);
     }
 
     /// What a push changes in each page Confluence has, as git shows a difference.
     void diff(Pull pull, Path only) {
-        this.pull = pull;
+        this.pull = pull.of(storage);
         try {
             sideBySide = Files.createTempDirectory("archie");
             print(only);
@@ -163,6 +172,69 @@ final class Plan {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /// What changed in the page of the file from a version to a later one, or from a version to the
+    /// file where no later one is named, as git shows a difference.
+    void diff(Pull pull, Path only, String version, String later) {
+        String id = theIdOf(only);
+        Path name = folder.toAbsolutePath().relativize(only.toAbsolutePath());
+        try {
+            Path sides = Files.createTempDirectory("archie");
+            List<String> named = pull.of(storage).sideBySide(id, only, name, sides, version, later);
+            Pull.difference(sides, named.get(0), named.get(1), out);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /// Prints the versions Confluence has of the page of the file, the latest first: the number of
+    /// each, when it was written, who wrote it, and its message. It reads, and no page is written.
+    void log(Path only) {
+        String id = theIdOf(only);
+        List<JsonNode> versions = new ArrayList<>();
+        String next = VERSIONS.formatted(id);
+        while (!next.isEmpty()) {
+            JsonNode some = site.get(next);
+            some.path("results").forEach(versions::add);
+            next = Site.text(some.path("_links").path("next"));
+        }
+        versions.sort(
+                Comparator.comparingLong((JsonNode version) -> version.path("number").asLong())
+                        .reversed());
+        for (JsonNode version : versions) {
+            String at = Site.text(version.path("createdAt"));
+            String when = at.length() < 16 ? at : WHEN.formatted(day(at), at.substring(11, 16));
+            String who = storage.who(site, Site.text(version.path("authorId")));
+            String message = Site.text(version.path("message"));
+            out.println(
+                    VERSION.formatted(Site.text(version.path("number")), when, who, message)
+                            .stripTrailing());
+        }
+    }
+
+    /// The id Confluence has for the page of the file. A file that is no page of the folder is
+    /// refused, and so is a page Confluence does not have yet.
+    private String theIdOf(Path only) {
+        List<Pages.Page> pages = Pages.of(folder);
+        readRemote(pages);
+        Pages.Page one =
+                pages.stream()
+                        .filter(page -> same(page.file(), only))
+                        .findFirst()
+                        .orElseThrow(() -> new Refused(NO_PAGE_OF, only, folder));
+        String id = idOf(one);
+        if (id.isEmpty()) {
+            throw new Refused(NOT_THERE_YET, only);
+        }
+        return id;
+    }
+
+    /// The day of a time as the site says it, as a plan prints a day.
+    private static String day(String at) {
+        return at.length() < 10
+                ? at
+                : at.substring(8, 10) + "-" + at.substring(5, 7) + "-" + at.substring(0, 4);
     }
 
     /// Prints the tree Confluence has under the root page and under each page a folder hangs on, or
@@ -374,15 +446,7 @@ final class Plan {
             }
             boolean editedThere = !version.equals(written);
             if (editedThere && !force) {
-                String at = Site.text(asItIs.path("createdAt"));
-                String day =
-                        at.length() < 10
-                                ? at
-                                : at.substring(8, 10)
-                                        + "-"
-                                        + at.substring(5, 7)
-                                        + "-"
-                                        + at.substring(0, 4);
+                String day = day(Site.text(asItIs.path("createdAt")));
                 String seen = SEEN.formatted(title, version, day, id);
                 if (pull == null) {
                     say(Sign.EDITED, seen);
@@ -416,6 +480,11 @@ final class Plan {
                                         .path("body")
                                         .path("storage")
                                         .path("value"));
+                // a file that names a person the page mentions says what the page says
+                if (storage.learn(site, held)) {
+                    hash = hash(file, images);
+                    differs = editedThere || !Site.text(hashed.path("value")).equals(hash);
+                }
                 body = differs ? storage.kept(held, dated(file)) : held;
                 Push.drawable(file, body);
                 unsent = differs ? Push.unsent(site, id, images) : unsent;

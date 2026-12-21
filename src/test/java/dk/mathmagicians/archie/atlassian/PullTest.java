@@ -9,7 +9,7 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.fence;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
-import static dk.mathmagicians.archie.atlassian.FileFixtures.person;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.people;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.object;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.results;
@@ -35,6 +35,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class PullTest {
+
+    /// Olav as the letters of `Olav O'Hill` name him
+    private static final String OLAV_OHILL = "@Olav.OHill";
 
     @TempDir Path folder;
 
@@ -114,27 +117,28 @@ class PullTest {
 
     static Stream<Arguments> aPersonThePeopleDoNotNameAndWhatIsLearned() {
         String greta = Trench.people();
-        String another = person(OLAV, "99:other");
-        String byAccount = "@" + OLAVS_ACCOUNT;
+        String gretaAndOlav = people(GRETA, GRETAS_ACCOUNT, OLAV, OLAVS_ACCOUNT);
+        String another = people(OLAV, "99:other");
+        String byAccount = People.AT + OLAVS_ACCOUNT;
         return Stream.of(
                 Arguments.of(
                         "the name the site says is a line of the file, and the page names it",
                         "Olav Underhill",
                         greta,
-                        greta + person(OLAV, OLAVS_ACCOUNT),
+                        gretaAndOlav,
                         OLAV),
                 Arguments.of(
                         "of a name of several words, the first and the last are taken",
                         "Olav of the Underhill",
                         greta,
-                        greta + person(OLAV, OLAVS_ACCOUNT),
+                        gretaAndOlav,
                         OLAV),
                 Arguments.of(
                         "of a word, its letters are taken",
                         "Olav O'Hill",
                         greta,
-                        greta + person("@Olav.OHill", OLAVS_ACCOUNT),
-                        "@Olav.OHill"),
+                        people(GRETA, GRETAS_ACCOUNT, OLAV_OHILL, OLAVS_ACCOUNT),
+                        OLAV_OHILL),
                 Arguments.of(
                         "a name of one word leaves the mention as its account id",
                         "Olav",

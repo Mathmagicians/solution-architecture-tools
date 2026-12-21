@@ -27,7 +27,7 @@ public final class SettingsFixtures {
     private SettingsFixtures() {}
 
     /// The settings with nothing in them.
-    static SettingsFixtures settings() {
+    public static SettingsFixtures settings() {
         return new SettingsFixtures();
     }
 
@@ -53,8 +53,9 @@ public final class SettingsFixtures {
         return section(section, false, keysAndValues);
     }
 
-    /// A section without the line `enabled`, with its settings.
-    SettingsFixtures section(String section, String... keysAndValues) {
+    /// A section without the line `enabled`, with its settings: a section of the cache is written
+    /// the same way.
+    public SettingsFixtures section(String section, String... keysAndValues) {
         lines.add(OPENS.formatted(section));
         for (int at = 0; at < keysAndValues.length; at += 2) {
             lines.add(UNDER.formatted(key(section, keysAndValues[at]), keysAndValues[at + 1]));

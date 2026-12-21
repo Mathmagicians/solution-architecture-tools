@@ -23,7 +23,7 @@ public final class Settings {
 
     private static final String NOT_THERE =
             "%s is not in this folder: archie init writes it, with every setting a command needs";
-    private static final String NO_YAML = "%s is no YAML: %s";
+    static final String NO_YAML = "%s is no YAML: %s";
     static final String NO_VALUE = "%s: %s has no value";
     static final String DEFAULTS = "defaults.yaml";
 
@@ -44,7 +44,7 @@ public final class Settings {
     private final Account account;
 
     /// The settings a text of YAML holds, none where it holds no map.
-    private static Map<?, ?> read(String yaml) {
+    static Map<?, ?> read(String yaml) {
         Object read = new Yaml(new SafeConstructor(new LoaderOptions())).load(yaml);
         return read instanceof Map<?, ?> map ? map : Map.of();
     }

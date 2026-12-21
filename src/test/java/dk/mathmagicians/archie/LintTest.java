@@ -17,6 +17,7 @@ class LintTest {
     private static final String SETTINGS = "archie.yaml";
     private static final int OK = 0;
     private static final int REFUSED = 1;
+    private static final String NO_PEOPLE = "pages/people.yaml";
 
     @TempDir Path folder;
 
@@ -134,10 +135,11 @@ class LintTest {
         assertEquals(
                 REFUSED,
                 lint(
-                        "confluence:\n  pages: pages\n  people: pages/people.tsv\njira:\n  issues: issues\n"));
+                        "confluence:\n  pages: pages\n  people: %s\njira:\n  issues: issues\n"
+                                .formatted(NO_PEOPLE)));
 
         assertEquals(
-                "archie.yaml:3: confluence.people: pages/people.tsv is not there\n"
+                "archie.yaml:3: confluence.people: %s is not there\n".formatted(NO_PEOPLE)
                         + "archie.yaml:5: jira.issues: issues is not there\n",
                 err.portable());
     }

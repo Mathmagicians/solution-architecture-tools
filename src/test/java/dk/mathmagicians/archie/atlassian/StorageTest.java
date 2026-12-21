@@ -17,7 +17,7 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.label;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
-import static dk.mathmagicians.archie.atlassian.FileFixtures.person;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.people;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.row;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.cell;
@@ -110,7 +110,7 @@ class StorageTest {
 
     @BeforeEach
     void thePagesOfArchie() throws IOException {
-        Files.writeString(pages.resolve(People.FILE), person(ARCHIE, ARCHIES_ACCOUNT));
+        Files.writeString(pages.resolve(People.FILE), people(ARCHIE, ARCHIES_ACCOUNT));
         Files.writeString(pages.resolve(md("burrow")), file(title(THE_BURROW)));
         Files.writeString(pages.resolve(HAT), "png");
     }

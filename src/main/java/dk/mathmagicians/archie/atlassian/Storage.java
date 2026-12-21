@@ -165,6 +165,7 @@ final class Storage {
     }
 
     private final Map<String, String> people = new HashMap<>();
+    private final Path fileOfThePeople;
     private final String jiraServer;
     private final Path mirroredFiles;
 
@@ -190,6 +191,7 @@ final class Storage {
         this.jiraServer = jiraServer;
         this.mirroredFiles = mirroredFiles;
         this.sizes = sizes;
+        this.fileOfThePeople = people;
         this.people.putAll(People.of(people));
         for (String full : titles(pagesFolder)) {
             String name = lastPart(full);
@@ -207,6 +209,30 @@ final class Storage {
                 named.add(at, name);
             }
         }
+    }
+
+    /// A person the page of Confluence mentions is known from here on, as a pull learns one: a
+    /// mention the page holds stays a mention where the file is rendered. It says whether a person
+    /// was learned.
+    boolean learn(Site site, String held) {
+        if (!Pull.learn(site, fileOfThePeople, held)) {
+            return false;
+        }
+        people.putAll(People.of(fileOfThePeople));
+        return true;
+    }
+
+    /// The person of an account, as a page names one: learned from the site where the file of the
+    /// people does not know the account, and the account itself where the site does not say.
+    String who(Site site, String account) {
+        if (Pull.learn(site, fileOfThePeople, List.of(account))) {
+            people.putAll(People.of(fileOfThePeople));
+        }
+        return people.entrySet().stream()
+                .filter(person -> person.getValue().equals(account))
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElse(People.AT + account);
     }
 
     /// The sizes as the settings name them, each with its width as a number: what a push and a pull
@@ -253,6 +279,14 @@ final class Storage {
         Page page = new Page(file);
         page.render(Markdown.shown(lines));
         return columns.isEmpty() ? page.topToBottom() : page.inColumns();
+    }
+
+    /// Lines of the file as storage format, top to bottom: what a block of the page says by itself,
+    /// for a pull to compare with the block Confluence holds.
+    String render(Path file, List<String> lines) {
+        Page page = new Page(file);
+        page.render(Markdown.shown(lines));
+        return page.topToBottom();
     }
 
     /// What a push writes of a page: the storage format of its file, with each element the page

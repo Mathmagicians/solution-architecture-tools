@@ -22,8 +22,27 @@ final class ConfluenceFixtures {
 
     static final String TD = "td";
 
-    /// the day every page of the stand-in was written
+    /// the day every page of the stand-in was written, the time of that day, and the two as the
+    /// site says them
     static final LocalDate WRITTEN_ON = LocalDate.of(2026, 12, 1);
+
+    private static final String AT_NINE = "09:00";
+    private static final String WRITTEN_AT = WRITTEN_ON + "T" + AT_NINE + ":00.000Z";
+
+    /// A version as the list of the versions of a page names it: its number, who wrote it, and its
+    /// message.
+    static Map<String, Object> version(String number, String account, String message) {
+        Map<String, Object> version = version(Integer.parseInt(number), message);
+        version.put("createdAt", WRITTEN_AT);
+        version.put("authorId", account);
+        return version;
+    }
+
+    /// A line of the log of a page: a version, when it was written, who wrote it, and its message.
+    static String logged(String number, String who, String message) {
+        String when = Plan.WHEN.formatted(WRITTEN_ON.format(Plan.DAY), AT_NINE);
+        return Plan.VERSION.formatted(number, when, who, message).stripTrailing();
+    }
 
     /// A line of the plan: its sign, and what it says.
     static String line(Plan.Sign sign, String what) {
@@ -62,6 +81,11 @@ final class ConfluenceFixtures {
 
     static String mention(String account) {
         return "<ac:link><ri:user ri:account-id=\"%s\"/></ac:link>".formatted(account);
+    }
+
+    /// What the site answers when it is asked who an account is: the name it shows the person by.
+    static Map<String, Object> theSiteNames(String person) {
+        return results(object("displayName", person));
     }
 
     static String image(String alt, String file) {
@@ -200,6 +224,17 @@ final class ConfluenceFixtures {
         return page;
     }
 
+    /// Confluence has the version of the page, with the storage format as its body.
+    void atVersion(String id, String number, String storage) {
+        site.answers(
+                Pull.VERSION_OF.formatted(id, number),
+                object(
+                        "title",
+                        there.get(id).title,
+                        "body",
+                        object(Push.STORAGE, object("value", storage))));
+    }
+
     /// The id Confluence has for a property of a page: the key and the page.
     static String idOf(String key, String page) {
         return key + "-" + page;
@@ -220,7 +255,7 @@ final class ConfluenceFixtures {
         Map<String, List<Object>> children = new LinkedHashMap<>();
         for (There page : there.values()) {
             Map<String, Object> version = version(Integer.parseInt(page.version), page.message);
-            version.put("createdAt", WRITTEN_ON + "T09:00:00.000Z");
+            version.put("createdAt", WRITTEN_AT);
             site.answers(
                     Plan.PAGE.formatted(page.id),
                     object(

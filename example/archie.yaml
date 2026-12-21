@@ -7,7 +7,6 @@ confluence:
   enabled: true
   root-page: 1000001
   pages: pages
-  people: pages/people.tsv
   default-status: Draft
   jira-server: 00000000-0000-4000-8000-000000000001
   drawio-macro: 00000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000003/static/drawio

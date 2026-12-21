@@ -1,6 +1,10 @@
 # the account and its tokens, and what a machine sets for make
 .archie
 *.private
+# what the tool learned from a site and keeps
+.archie.cache.yaml
+# the example has no site to learn from: its cache is written by hand, and committed
+!example/.archie.cache.yaml
 
 .gradle
 build/

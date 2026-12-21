@@ -1,21 +1,31 @@
-# Release 0.1.2, what is built
+# Release 0.1.2
 
 | **Version** | **Date** | **Updated** | **Branch** |
 |---|---|---|---|
-| 0.1.2 | 2026-12-13 | 2026-12-13 | `archie-brings-gitstyle-to-atlassian`, not merged |
+| 0.1.2 | 2026-12-13 | 2026-12-18 | `archie-brings-gitstyle-to-atlassian`, not merged |
 
-What of release 0.1.2 is built, a line each. No command of `archie confluence` or `archie jira` is played against a site yet: the
-classes of the sync are proven on `StandInSite`, the site a test stands in for. The features that are not built are in the plan of 0.1.2,
-with [the releases that follow](../../).
+`archie` mirrors the pages of Confluence and the issues of Jira from Markdown, with the commands of git:
+`status`, `list`, `log`, `diff`, `pull`, and `push`. The classes of the sync are proven on `StandInSite`, the
+site a test stands in for. A repository that takes the tool plays `status`, `list`, `pull`, and `push` on its
+site since 2026-12-16; what it found is a row here where it is built, and a row of the catalog that follows
+where it is open.
 
 A feature is told by where it lives: the class, its test, and the files beside them.
 
 | Feature | The code | Its proof |
 |---|---|---|
-| `archie confluence status`: what a push changes, a line per page with git's letters, `A`, `M`, `R`, `T`, `U`, `+`; a page that is the same has no line, and a page no file names is left alone | `atlassian/Confluence`, `Plan`, `Pages` | `PlanTest`; not played on a site |
-| `confluence diff`: a page of Confluence as Markdown beside its file, as git shows a difference | `atlassian/Pull`, `FromStorage` | `PlanTest`, `PullTest`; not played on a site |
-| `confluence pull`: each page edited in Confluence in its file as Markdown, `<`, and a person it mentions in the file of the people. The comments of the file stay, the markers of a nugget around the text they marked | `atlassian/Pull`, `FromStorage`, `Markdown` | `PlanTest`, `PullTest`, `MarkdownTest`; not played on a site |
-| `confluence push`: creates, updates, moves, sets the status, attaches the pictures, and removes nothing; all or nothing, refused while a page is `U`, and `--force` writes over it | `atlassian/Push`, `Plan` | `PushTest`, `PlanTest`, and `ArchieTest` for `--force`; the refusal while a page is `U` has no test, `Confluence` builds its own site; not played on a site |
+| `archie confluence status`: what a push changes, a line per page with git's letters, `A`, `M`, `R`, `T`, `U`, `+`; a page that is the same has no line, and a page no file names is left alone | `atlassian/Confluence`, `Plan`, `Pages` | `PlanTest` |
+| `confluence diff`: a page of Confluence as Markdown beside its file, as git shows a difference | `atlassian/Pull`, `FromStorage` | `PlanTest`, `PullTest` |
+| `confluence pull`: each page edited in Confluence in its file as Markdown, `<`, and a person it mentions in the cache of the tool. The comments of the file stay, the markers of a nugget around the text they marked | `atlassian/Pull`, `FromStorage`, `Markdown` | `PlanTest`, `PullTest`, `MarkdownTest` |
+| A pull changes what was edited in Confluence, and nothing else: a block of the file that says what the page says stays as the file writes it, with its line breaks, its links, and its double brackets, and a page nobody edited gives its file back character by character. A letter Confluence writes as an entity, `&uuml;`, is pulled as the letter | `atlassian/Markdown`, `Pull`, `Storage`, `FromStorage` | `RoundTripTest`, on every page of `example/pages`; `FromStorageTest`. A block only the file changed, on a page edited elsewhere, is the page's |
+| `confluence push`: creates, updates, moves, sets the status, attaches the pictures, and removes nothing; all or nothing, refused while a page is `U`, and `--force` writes over it | `atlassian/Push`, `Plan`, `Confluence` | `PushTest`, `PlanTest`, `ConfluenceTest` for the refusal, and `ArchieTest` for `--force` |
+| A push writes what changed and leaves the rest: an element of the page that says what its file says stays as Confluence holds it, with its width and its layout, and a comment a colleague put on words of the page stays on them. A page that says what its file says gets no version | `atlassian/Kept`, `Plan` | `KeptTest`, `PlanTest`; a comment on words that carry bold, a link, or code is not carried over |
+| `archie confluence list [--] [<file>]`: the tree Confluence has under the pages, each page with its id and its title under its parent, and the sign `?` on a page no file names; it reads, and sends nothing | `atlassian/Confluence`, `Plan` | `PlanTest`, `ConfluenceTest`, and `ArchieTest` for the usage |
+| `archie confluence log [--] <file>`: the versions Confluence has of a page, the latest first, a line each with its number, when it was written, who wrote it, and its message. `archie confluence diff <version> [<version>] [--] <file>`: what changed from the one version to the other, or a version beside the file | `atlassian/Confluence`, `Plan`, `Pull` | `ConfluenceTest`, and `ArchieTest` for the usage; played on two pages of a repository that takes the tool on 2026-12-18, as its session reports |
+| A repository keeps more than one set of pages: `confluence.pages` holds a name each with its `folder` and its `root-page`, in place of the one folder. A command takes every set, in the order of the file, under the name of each, and `--pages <name>` names the one; a push is all or nothing over the sets it takes. A set has titles of its own, and `archie check` a line per set | `atlassian/Confluence`, `Settings`, `Lint`, the template `archie.yaml` | `ConfluenceTest`, `ArchieTest`; a title that stands in two sets has no test |
+| The people a page mentions are a cache the tool keeps: the section `people:` of `.archie.cache.yaml` beside `archie.yaml`, a line `First.Last: <account id>` each, git ignored by a line `archie init confluence` and `archie init jira` write. A pull adds a person a page mentions, and so does a push before it writes that page. The setting `confluence.people` names a file of the same form to commit, and a `people.tsv` is refused with the form the file takes | `Cache`, `atlassian/People`, `Pull`, `Storage`, `Plan`, `Init`, `example/.archie.cache.yaml` | `CacheTest`, `PeopleTest`, `PullTest`, `RoundTripTest`, `ConfluenceTest`, `InitTest` |
+| A page or an issue of another stays as it is, and its children are ours: the line `confluence-sync: children` beside `confluence-id`, and `jira-sync: children` beside `jira-key` | `atlassian/Pages`, `Plan`, `Issues` | `PlanTest`, `IssuesTest` |
+| A fold is a block of `<details>` with its title in `<summary>`: on the page the macro `expand`, and a pull reads it back as the block. A drawing a colleague drew on the page with draw.io is pulled as a fence with its name, and a push leaves it on the page | `atlassian/Storage`, `FromStorage`, `Push`, `Kept` | `StorageTest`, `FromStorageTest`, `PushTest`, `KeptTest` |
 | An image of a page names its size in its title, `"sm"`, `"md"`, `"lg"`, or a name of the repository's own, and the setting `confluence.sizes` says how wide it is. Only the width is written, `ac:width`, and a pull writes the name whose width is nearest. A title that is no size, a number among them, refuses the page | `atlassian/Storage`, `FromStorage`, `Settings`, `Lint`, `defaults.yaml` | `StorageTest`, `FromStorageTest`, `SettingsTest`, `LintTest`; `render` played on the page of the example on 2026-12-14, not played on a site |
 | A page is named in double brackets by its whole title or by its last part, `[[Trench \| Decision Log]]` as `[[Decision Log]]`: one link, named by the last part | `atlassian/Storage` | `StorageTest`; played on the page of the example on 2026-12-14 |
 | `archie diagrams generate` prints the drawings on stdout and nothing else: the line that says Kroki was started goes to stderr | `Diagrams` | `DiagramsTest`; not played with Docker |
@@ -24,9 +34,10 @@ A feature is told by where it lives: the class, its test, and the files beside t
 | A comment, `<!-- -->`, is no text of a page or an issue: on a line of its own, within a line, and over several lines. A line that held a comment only is left out, so a page with a nugget named is the same page as without it, and its checksum stays. A comment in a fence or in `code` stays, and an image in a comment is none | `Markdown`, `Storage`, `Wiki`, `README.md` | `MarkdownTest`, `StorageTest`, `WikiTest` |
 | A page shows its code beside what explains it: the line `confluence-columns: code-right` of its header asks for a layout of two equal cells, what stands before a code block left and the code right, the rest as wide as the page. The text says nothing of it, a push writes the day into the first cell, and a pull brings the page back top to bottom | `Storage`, `Pages`, `Plan`, `README.md`, `example/pages/trench/the-way-out.md` | `StorageTest`, `PlanTest`, `FromStorageTest`; played on the example page on 2026-12-14; what a site shows for code in a cell of a layout is not seen before a push |
 | The README says how a page and an issue are written, How a page is written: the tree, the header, and the text, each line with what GitHub shows and what Confluence gets | `README.md` | each row read in `Storage`, `Wiki`, `Pages`, `Issues`, `Plan`, and `Push` on 2026-12-14; what GitHub shows is not played |
-| `status`, `diff`, `pull`, and `push` of one page, `[--] <file>` | `atlassian/Confluence` | `PlanTest`, and `ArchieTest` for the usage and a file after `--`; not played on a site |
+| `status`, `diff`, `pull`, and `push` of one page, `[--] <file>` | `atlassian/Confluence` | `PlanTest`, and `ArchieTest` for the usage and a file after `--` |
 | `archie jira status` and `push`: `A` and `M`, an issue created under the issue of its folder | `atlassian/Jira`, `Issues` | `IssuesTest`, and `ArchieTest` for the usage and the account; not played on a site |
 | An issue by its key: `show`, `list`, `types`, `move`, `retype`, `append`, `replace` | `atlassian/Issues` | `IssuesTest`; the wait on a move that is queued has no test; not played on a site |
+| `archie jira comment <key> <text>`, and `archie jira comment <key> -- <file>` for the Markdown of a file: a comment on the issue, which stays as it is; it prints the line of the issue with its link. After `--` a word is a file, and one that is missing is refused before the site is asked | `atlassian/Jira`, `Issues` | `IssuesTest`, `ArchieTest`; not played on a site |
 | The site over HTTP: the account, the cloud id, JSON read by Jackson, and a refusal that says where the scopes of a token are listed | `atlassian/Site` | no test: `Site.OverHttp` builds its own client and names the gateway, so nothing stands in for Atlassian; not played |
 | `archie lint`: every finding of `archie.yaml` in one run, a line each | `Lint` | `LintTest` |
 | `archie diagrams`: `generate`, `up`, `check`, `down`; a `.puml` and a `.mmd` of `docs/diagrams` as an SVG under `docs/generated/diagrams`, drawn by Kroki in Docker | `Diagrams`, `docs/diagrams` | played on the two diagrams of the repository; no test |
@@ -37,6 +48,7 @@ A feature is told by where it lives: the class, its test, and the files beside t
 | A line of the person, `<SECTION>_ENABLED`, in the environment, `.archie`, or `~/.archie`, turns a section on or off on that machine and wins over `archie.yaml`; a refusal, `archie init`, and `archie check` name the line and its place | `Settings`, `Account`, `example/.archie.sample` | `SettingsTest`, `AccountTest`, `ArchieTest`, `InitTest`; not played |
 | `archie init [<section>...] [--all] [--off]` and `--reset`: the settings, a section on or off by its one line, the skill of the briefs and the template of the records where they are missing, a line for a program or a `host` that is not found; a second run changes nothing. At a terminal it asks for the name of an approval only while no place gives it, and `--reset` takes the name out of `.archie` | `Init`, `Account` | `InitTest`; the question at a terminal not played |
 | `archie init <section>... [--off] --local` and `--global` write the line of the person, `<SECTION>_ENABLED`, into `.archie` of the folder and into `~/.archie`, and `archie.yaml` stays; `--all` takes every section, and `--reset` takes the lines out again. One of the two, with a section, `--all`, or `--reset`; `adr` is refused | `Init`, `Account` | `InitTest`, `AccountTest`; not played |
+| `archie init` writes the skills `claude` works by, each to change as your own, and leaves one that is there: with `brief` on `.claude/skills/archie-dry/SKILL.md`, every fact has one home, and with `brief` and `confluence` on `.claude/skills/archie-confluence/SKILL.md`, the rules and the process the pages are kept by. Neither names anything of a repository | `Init`, the two skills, which `build.gradle` puts in the jar | `InitTest` |
 | `archie man` prints the manual, the README of the build, which the jar brings | `Archie`, `build.gradle` | `ArchieTest`; not played on a jar |
 | A record says who and when: the rows `Created` and `Updated`, each with the day and the author, beside `Status` and `Approved by`; a record written before keeps its row `Date`, and `archie adr list` reads either | `Adr`, `adr-template.md` | `AdrTest` |
 | A record has a changelog under its header, `## Changelog`, a line per decision and per update, the oldest first; a line that is written stays as it is. `archie adr decide` adds `- <day>, <approver>: decided` | `Adr` | `AdrTest` |
@@ -53,6 +65,7 @@ A feature is told by where it lives: the class, its test, and the files beside t
 | `archie diagrams down` asks Docker what of Kroki is up, stops that, and prints it; where nothing is up it stops nothing and says so | `Diagrams` | `DiagramsTest` on a Docker of the test; played on Docker on 2026-12-14 |
 | A drawing takes the style of the repository: `archie diagrams generate` writes the file of the setting `diagrams.style` into each SVG as its `<style>`, the mark names the SHA-256 of the style, and `archie init diagrams` writes the style the tool brings, paper under a drawing | `Diagrams`, `Init`, `diagrams.css` | `DiagramsTest`, `InitTest`; not seen in a browser, on GitHub, or in Confluence |
 | `archie slidev list` prints the decks of the folder, a line each with its name and its title, and asks Docker nothing, as `archie adr list` prints the records | `Slidev` | `SlidevTest`; played on our two decks on 2026-12-14 |
+| The image of the decks takes its base from a mirror of Microsoft's registry where the line `MCR=<mirror>/` of `.archie` names one | `Slidev`, `docs/slides/Dockerfile` | `SlidevTest`; not played with a mirror |
 | Archie speaks in a line of `archie adr`: the fact first, a wink of her own in each line, and the command to type last. A record that is named and is where the command would bring it gets a line on the error stream, and the command ends with 0: `Record 3 is in review already. I will look for work elsewhere.` | `Adr`, `Archie` | `AdrTest`, `ArchieTest` |
 | `archie check`: of each section that is on, whether what it needs answers; one that does not is a line, and the others are still checked | `Archie`, `atlassian/Confluence`, `atlassian/Jira`, `Brief` | `ArchieTest`, `CheckTest` on a site of the test; no site and no `claude` played |
 | An image is named by its tag and the digest of that tag, `<tag>@sha256:<digest>`: the base of the decks' Dockerfile, the two images of Kroki the tool pulls, and an image a make target runs. `make docker-lint` holds the Dockerfile to hadolint, red on a warning, and the pipeline runs it. [ADR003](../../../adr/adr003-toolchain-security-and-dependency-management.md) | `docs/slides/Dockerfile`, `defaults.yaml`, `Makefile`, `cicd.yaml` | `SettingsTest`, `make docker-lint` |
@@ -80,8 +93,19 @@ A feature is told by where it lives: the class, its test, and the files beside t
 - What the scripts do for an issue beside the sync is a command each; the pull and the diff of Jira are not built.
 - JSON is read by Jackson, and the tool has no reader of its own.
 - `data-contracts-poc` takes the tool by `archiew`, the jar of a release.
-- The company's `people.tsv` stays in `data-contracts-poc`, named by `archie.yaml`; the tool has one of mock
-  people.
+- The people a page mentions are a cache the tool keeps, `.archie.cache.yaml`, which starts with `people:` and
+  is git ignored, 2026-12-17: nobody writes a file of people by hand. The example commits one of mock people.
+- A repository keeps its pages in sets by name under `confluence.pages`, called pages, never roots, and
+  `--pages <name>` names one for every command of the sync, a push too, 2026-12-17. The records and the pages
+  say nothing of each other.
+- The tree Confluence has below our pages is listed by `archie confluence list`, which reads and writes
+  nothing, 2026-12-17: nothing is done that can break a page of a colleague.
+- A comment of Jira takes a text as `append` does, and after `--` a file; it prints the line of the issue and
+  its link, 2026-12-17.
+- A skill the tool writes is generic, with each fact once, and one of an earlier release is never written
+  over, 2026-12-16. The rules of one home per fact are in the skill the tool writes, 2026-12-17.
+- A round trip breaks nothing that exists, 2026-12-17: a pull keeps a block of the file that says what the page
+  says, and the history of a page is read with `log` and `diff <version>`, 2026-12-18.
 - A drawing is PlantUML or Mermaid, drawn as an SVG by Kroki. The tool generates no draw.io file and converts no
   drawing into another language.
 - What is generated to keep is committed under `docs/generated`, a folder per kind; what is generated on the way
@@ -124,8 +148,14 @@ A feature is told by where it lives: the class, its test, and the files beside t
 
 ## Not played
 
-- a command of `archie confluence` or `archie jira` against a site: the first is `status`, from `data-contracts-poc`, beside its
-  scripts
-- a page of Confluence read back into Markdown, held against the file it started as
+- `archie jira comment` on a site
 - a download of the jar from a release, and the line the page hands out
 - `archie brief` with `claude`, and `archie check` with a site, with Docker, and with `claude`
+
+## Moved on
+
+What the plan of this release held and the release does not: the parity with the scripts and their removal
+from `data-contracts-poc`, the pull and the diff of Jira, a command that lints the settings before it runs,
+`archie adr export`, a nugget embedded in a page, the tool as a package, the image of Slidev the tool brings,
+and a source that cannot be drawn. They are in the catalog of [the releases that follow](../../), 0.2.0, with
+what the first runs on a site found.

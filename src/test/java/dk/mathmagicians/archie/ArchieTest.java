@@ -52,6 +52,11 @@ class ArchieTest {
     private static final String NO_RECORD = "999";
 
     private static final String GUILD = "guild";
+
+    /// a version of a page of Confluence, and the file of a page
+    private static final String VERSION_12 = "12";
+
+    private static final String A_PAGE = "ladder.md";
     private static final String A_COMMIT = "cb45b6a";
     private static final String ARCHIE = "@Archie.Diagnome";
     private static final String A_SIZE = "xs";
@@ -447,9 +452,14 @@ class ArchieTest {
         return Stream.of(
                 line(Confluence.COMMAND, Confluence.STATUS, one, two),
                 line(Confluence.COMMAND, Confluence.STATUS, Archie.FORCE),
-                line(Confluence.COMMAND, Confluence.PUSH, Confluence.PAGES_FLAG, GUILD),
                 line(Confluence.COMMAND, Confluence.LIST, Archie.FORCE),
                 line(Confluence.COMMAND, Confluence.LIST, one, two),
+                line(Confluence.COMMAND, Confluence.LOG),
+                line(Confluence.COMMAND, Confluence.LOG, one, two),
+                line(Confluence.COMMAND, Confluence.LOG, Confluence.PAGES_FLAG, GUILD),
+                line(Confluence.COMMAND, Confluence.DIFF, one, two),
+                line(Confluence.COMMAND, Confluence.DIFF, VERSION_12, VERSION_12, VERSION_12, one),
+                line(Confluence.COMMAND, Confluence.PULL, VERSION_12, one),
                 line(
                         Confluence.COMMAND,
                         Confluence.STATUS,
@@ -492,7 +502,17 @@ class ArchieTest {
                 Arguments.of(
                         line(Confluence.COMMAND, Confluence.PULL, Confluence.PAGES_FLAG, GUILD),
                         ofConfluence),
+                Arguments.of(
+                        line(Confluence.COMMAND, Confluence.PUSH, Confluence.PAGES_FLAG, GUILD),
+                        ofConfluence),
                 Arguments.of(line(Confluence.COMMAND, Confluence.LIST), ofConfluence),
+                Arguments.of(line(Confluence.COMMAND, Confluence.LOG, A_PAGE), ofConfluence),
+                Arguments.of(
+                        line(Confluence.COMMAND, Confluence.DIFF, VERSION_12, A_PAGE),
+                        ofConfluence),
+                Arguments.of(
+                        line(Confluence.COMMAND, Confluence.DIFF, VERSION_12, VERSION_12, A_PAGE),
+                        ofConfluence),
                 Arguments.of(
                         line(Confluence.COMMAND, Confluence.LIST, Confluence.PAGES_FLAG, GUILD),
                         ofConfluence),

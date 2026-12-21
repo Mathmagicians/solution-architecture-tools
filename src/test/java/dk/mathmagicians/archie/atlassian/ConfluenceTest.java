@@ -2,12 +2,23 @@ package dk.mathmagicians.archie.atlassian;
 
 import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.created;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.logged;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.ofTheSet;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.version;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.printed;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
+import static dk.mathmagicians.archie.atlassian.JsonFixtures.results;
+import static dk.mathmagicians.archie.atlassian.StandInSite.call;
+import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
+import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
 import static dk.mathmagicians.archie.atlassian.Trench.DRAFT;
+import static dk.mathmagicians.archie.atlassian.Trench.GRETA;
+import static dk.mathmagicians.archie.atlassian.Trench.GRETAS_ACCOUNT;
+import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.OLAVS_ACCOUNT;
 import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dk.mathmagicians.archie.Cache;
 import dk.mathmagicians.archie.Printed;
 import dk.mathmagicians.archie.Refused;
 import dk.mathmagicians.archie.Settings;
@@ -55,6 +67,11 @@ class ConfluenceTest {
     private static final String A_LADDER = "ladder";
 
     private static final String A_HALL = "hall";
+
+    /// the version a push wrote, and the one of a colleague who edited the page in Confluence since
+    private static final String THE_PUSHED_VERSION = "3";
+
+    private static final String A_LATER_VERSION = "4";
 
     /// The file of a page that is a folder of its set.
     private static String under(String set, String page) {
@@ -265,6 +282,26 @@ class ConfluenceTest {
     }
 
     @Test
+    void thePeopleOfEverySetAreTheCacheBesideTheSettings() throws IOException {
+        written(theBurrowAndTheGuild());
+
+        assertEquals(folder.resolve(Cache.FILE), Confluence.people(folder));
+    }
+
+    @Test
+    void theFileThePeopleWereBesideThePagesIsRefusedAndNotPassedBy() throws IOException {
+        written(theBurrowAndTheGuild());
+        Path before = Files.createDirectories(folder.resolve(BURROW)).resolve(People.BEFORE);
+        Files.writeString(before, "");
+
+        Refused refused = assertThrows(Refused.class, () -> Confluence.people(folder));
+
+        assertEquals(
+                People.NOT_READ.formatted(before, People.SECTION, Cache.FILE, Confluence.PEOPLE),
+                refused.getMessage());
+    }
+
+    @Test
     void aStatusPrintsTheLinesOfEachSetUnderItsNameInTheOrderOfTheFile() throws IOException {
         twoSetsWithAPageToCreateEach();
 
@@ -312,12 +349,28 @@ class ConfluenceTest {
     void aPushWritesNothingInAnySetWhereAPageOfOneWasEditedInConfluence() throws IOException {
         Path hall = twoSetsWithAPageToCreateEach();
         // the hall as a push left it, and edited in Confluence since
-        pushed(tree(GUILD, THE_GUILD), THE_HALL, THE_GUILD, hall).version = "4";
+        pushed(tree(GUILD, THE_GUILD), THE_HALL, THE_GUILD, hall).version = A_LATER_VERSION;
         there.answer();
 
         assertThrows(Refused.class, () -> sync(false, null, Confluence.PUSH));
 
         assertEquals(List.of(), confluence.sent);
+    }
+
+    @Test
+    void aPushOfOneSetIsNotStoppedByAPageOfAnotherThatWasEditedInConfluence() throws IOException {
+        Path hall = twoSetsWithAPageToCreateEach();
+        pushed(tree(GUILD, THE_GUILD), THE_HALL, THE_GUILD, hall);
+        // the ladder of the burrow as a push left it, and edited in Confluence since
+        Path ladder = folder.resolve(under(BURROW, A_LADDER));
+        pushed(tree(BURROW, ROOT), LADDER, ROOT, ladder).version = A_LATER_VERSION;
+        there.answer();
+
+        sync(false, GUILD, Confluence.PUSH);
+
+        assertEquals(List.of(), confluence.sent);
+        assertFalse(
+                confluence.asked.contains(Plan.PAGE.formatted(ROOT)), confluence.asked::toString);
     }
 
     @Test
@@ -329,5 +382,64 @@ class ConfluenceTest {
         sync(false, GUILD, Confluence.PULL);
 
         assertEquals(ofTheSet(GUILD) + printed(Plan.NOTHING_TO_PULL), out.text());
+    }
+
+    /// The burrow, the page its set hangs under, as a push of its file left it; it answers the name
+    /// of the file.
+    private String theBurrowAsAPushLeftIt() throws IOException {
+        written(theBurrowAndTheGuild());
+        String burrow = md(BURROW, BURROW);
+        pushed(tree(BURROW, ROOT), ROOT, "", page(burrow, OF_THE_BURROW));
+        there.answer();
+        return burrow;
+    }
+
+    @Test
+    void aLogPrintsTheVersionsOfAPageTheLatestFirstAndWritesNoPage() throws IOException {
+        String burrow = theBurrowAsAPushLeftIt();
+        Files.writeString(folder.resolve(Cache.FILE), Trench.people());
+        // the site does not say who Olav is
+        confluence.answers(
+                Plan.VERSIONS.formatted(ROOT),
+                results(
+                        version(THE_PUSHED_VERSION, OLAVS_ACCOUNT, Trench.MESSAGE),
+                        version(A_LATER_VERSION, GRETAS_ACCOUNT, "")));
+
+        sync(false, null, Confluence.LOG, burrow);
+
+        assertEquals(
+                ofTheSet(BURROW)
+                        + printed(
+                                logged(A_LATER_VERSION, GRETA, ""),
+                                logged(
+                                        THE_PUSHED_VERSION,
+                                        People.AT + OLAVS_ACCOUNT,
+                                        Trench.MESSAGE)),
+                out.text());
+        assertEquals(List.of(call(Site.POST, Pull.USERS)), confluence.sentTo());
+    }
+
+    @Test
+    void aDiffOfTwoVersionsShowsWhatChangedFromTheOneToTheOther() throws IOException {
+        String burrow = theBurrowAsAPushLeftIt();
+        there.atVersion(ROOT, THE_PUSHED_VERSION, paragraph(DEEP));
+        there.atVersion(ROOT, A_LATER_VERSION, paragraph(DEEPER));
+
+        sync(false, null, Confluence.DIFF, THE_PUSHED_VERSION, A_LATER_VERSION, burrow);
+
+        assertTrue(out.text().contains("-" + DEEP), out.text());
+        assertTrue(out.text().contains("+" + DEEPER), out.text());
+        assertEquals(List.of(), confluence.sent);
+    }
+
+    @Test
+    void aDiffOfOneVersionShowsItBesideTheFile() throws IOException {
+        String burrow = theBurrowAsAPushLeftIt();
+        there.atVersion(ROOT, THE_PUSHED_VERSION, paragraph(DEEP));
+
+        sync(false, null, Confluence.DIFF, THE_PUSHED_VERSION, burrow);
+
+        assertTrue(out.text().contains("-" + DEEP), out.text());
+        assertEquals(List.of(), confluence.sent);
     }
 }
