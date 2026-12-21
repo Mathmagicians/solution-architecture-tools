@@ -48,9 +48,9 @@ final class Lint {
               $ archie lint && archie confluence status
             """;
 
-    private static final String FINDING = "%s:%d: %s: %s";
-    private static final String UNKNOWN = "is no setting of " + Archie.NAME;
-    private static final String NOT_THERE = "%s is not there";
+    static final String FINDING = "%s:%d: %s: %s";
+    static final String UNKNOWN = "is no setting of " + Archie.NAME;
+    static final String NOT_THERE = "%s is not there";
 
     /// between a section and a setting of it, in the name of a setting
     private static final String OF = ".";

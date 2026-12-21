@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class LintTest {
 
-    private static final String SETTINGS = "archie.yaml";
+    private static final String SETTINGS = Init.SETTINGS;
     private static final int OK = 0;
     private static final int REFUSED = 1;
     private static final String NOWHERE = "pages/mirrored";
@@ -31,6 +31,11 @@ class LintTest {
 
     private Archie tool() {
         return new Archie(out.stream(), err.stream(), false, folder, AccountTest.of(folder));
+    }
+
+    /// A finding as it is printed: its line of the settings, the setting, and what fails.
+    private static String finding(int line, String setting, String fails) {
+        return Lint.FINDING.formatted(SETTINGS, line, setting, fails) + "\n";
     }
 
     @Test
@@ -78,7 +83,7 @@ class LintTest {
 
         assertEquals(REFUSED, lint(named[0] + ":\n  " + named[1] + ": nowhere\n"));
 
-        assertEquals("archie.yaml:2: " + setting + ": nowhere is not there\n", err.portable());
+        assertEquals(finding(2, setting, Lint.NOT_THERE.formatted("nowhere")), err.portable());
     }
 
     @Test
@@ -115,7 +120,7 @@ class LintTest {
     void theRecordsHaveNoLineThatTurnsThemOff() throws IOException {
         assertEquals(REFUSED, lint("adr:\n  enabled: false\n"));
 
-        assertEquals("archie.yaml:2: adr.enabled: is no setting of archie\n", err.portable());
+        assertEquals(finding(2, "adr.enabled", Lint.UNKNOWN), err.portable());
     }
 
     @Test
@@ -124,7 +129,7 @@ class LintTest {
                 REFUSED,
                 lint("atlassian-host: https://trench.example\nconfluence:\n  pagez: pages\n"));
 
-        assertEquals("archie.yaml:3: confluence.pagez: is no setting of archie\n", err.portable());
+        assertEquals(finding(3, "confluence.pagez", Lint.UNKNOWN), err.portable());
     }
 
     @Test
@@ -138,8 +143,8 @@ class LintTest {
                                 .formatted(NOWHERE)));
 
         assertEquals(
-                "archie.yaml:3: confluence.mirrored-files: %s is not there\n".formatted(NOWHERE)
-                        + "archie.yaml:5: jira.issues: issues is not there\n",
+                finding(3, "confluence.mirrored-files", Lint.NOT_THERE.formatted(NOWHERE))
+                        + finding(5, "jira.issues", Lint.NOT_THERE.formatted("issues")),
                 err.portable());
     }
 
