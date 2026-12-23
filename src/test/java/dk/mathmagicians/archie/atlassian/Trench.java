@@ -44,6 +44,12 @@ final class Trench {
     static final String DEEPER = "Six meters deep.";
     static final String WARNING = "Mind the water.";
 
+    /// what a page says of the way out, the command of a code block, and what stands after it
+    static final String WE_DIG = "We dig upwards.";
+
+    static final String DIG_UP = "dig up";
+    static final String ABOVE_GROUND = "Above ground.";
+
     /// what the ladder says of its rungs: as it was pushed, as its file says since, and as a
     /// colleague says in Confluence
     static final String FIVE_RUNGS = "Five rungs.";

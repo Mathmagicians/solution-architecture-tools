@@ -98,6 +98,46 @@ the last push or pull kept, read from Confluence. themathmagician, 2026-12-21.
 1. Where the number of the version a file last held is kept: on the page, as built; or per checkout, in
    `.archie.cache.yaml`, as git keeps `origin/main` in `.git`?
 
+## archie confluence, an anchor and a link to it
+
+**Goal:** themathmagician, 2026-12-22: an anchor is "easy to set", a pull ingests it "form a colleagues page",
+and it is "easy to refer to". A page points to a section of another page, and a term lands on its row of a
+glossary table.
+
+- A link to an anchor of the same page is `<ac:link ac:anchor="anchor">` with its text in
+  `<ac:plain-text-link-body>`; to an anchor of another page the same, with `<ri:page ri:content-title=.../>`:
+  https://confluence.atlassian.com/doc/confluence-storage-format-790796544.html, read 2026-12-22.
+- An anchor name may hold spaces and is case sensitive; a link to a heading breaks when its words change:
+  https://confluence.atlassian.com/doc/anchors-139442.html, read 2026-12-22.
+- The storage of the anchor macro itself is on neither page. The page of the macro says it "isn't available in the
+  new Confluence Cloud editor": https://confluence.atlassian.com/doc/anchor-macro-182682072.html, of 2020, read
+  2026-12-22. Not checked on a site.
+- No page a repository that takes the tool pulled holds an anchor or a link to one: its session searched,
+  2026-12-22.
+- Today a page has no anchor: `[[Page]]` links to a page, `Storage.pageLink`, and a pull reads no anchor.
+- No command prints the storage a page holds, so the markup of a page is read in the editor of the site.
+
+**Story:** Archie wants to point from a page to the row of a term in the glossary, so that a reader lands on the
+term and not on the top of the glossary.
+
+### Rule: A file places an anchor, and a push makes it the macro `anchor`
+
+- a heading, a cell of a table, or a line of a paragraph with an anchor: the page has the macro `anchor` there
+- a pull of a page a colleague gave an anchor: the file has the anchor in the same place
+
+### Rule: A link names a page and its anchor, with a text of its own
+
+- a link to an anchor of the same page, and one to an anchor of another page: an `ac:link` with `ac:anchor`
+- `archie lint`: red on a link to an anchor no file places
+
+**Questions**
+
+1. How a file writes an anchor and a link to it: `<a id="the-rung"></a>` and `[the rung](the-way-out.md#the-rung)`,
+   which GitHub follows too, as drawn; or `{anchor:the-rung}` and `[[The Way Out#the-rung]]`, in the shape of
+   `{status:...}`, which GitHub shows as words?
+2. The storage of the anchor macro and of a link to it, as a site holds them: read from one page of the test site
+   with an anchor and a link set in its editor. The red tests wait on it.
+
 ## archie confluence, a diff after a push is empty
 
 **Goal:** `status` and `diff` say the same of a page: one that a push leaves as it is has no line in either.

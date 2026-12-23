@@ -347,15 +347,25 @@ final class Storage {
         private String ownFull = "";
         private boolean noLink;
         private String paragraph = "";
-        private boolean inQuote;
-        private String quote = "";
+
+        /// the lines of the quote that is open, without their marks
+        private final List<String> quote = new ArrayList<>();
+
+        /// what a quote holds is a page within its page: it has no header and no title of its own
+        private final boolean within;
+
         private final List<String> lists = new ArrayList<>();
         private boolean inTable;
         private boolean headerColumn;
 
         Page(Path file) {
+            this(file, false);
+        }
+
+        private Page(Path file, boolean within) {
             this.file = file;
             this.folder = file.toAbsolutePath().getParent();
+            this.within = within;
             begin(Kind.TEXT);
         }
 
@@ -412,7 +422,7 @@ final class Storage {
 
         void render(List<String> lines) {
             boolean header = false;
-            boolean titled = false;
+            boolean titled = within;
             boolean inCode = false;
             boolean mirrored = false;
             boolean inJira = false;
@@ -434,7 +444,7 @@ final class Storage {
                         continue;
                     }
                 }
-                if (number == 1 && line.equals(Pages.HEADER)) {
+                if (number == 1 && !within && line.equals(Pages.HEADER)) {
                     header = true;
                 } else if (header) {
                     header = !line.equals(Pages.HEADER);
@@ -506,14 +516,11 @@ final class Storage {
                     item(line);
                 } else if (Markdown.blank(line)) {
                     closeAll();
-                } else if (line.startsWith("> ")) {
-                    if (!inQuote) {
+                } else if (Markdown.quoted(line)) {
+                    if (quote.isEmpty()) {
                         closeAll();
-                        inQuote = true;
-                        quote = "";
                     }
-                    String text = line.replaceFirst("^> +", "");
-                    quote = quote.isEmpty() ? text : quote + " " + text;
+                    quote.add(Markdown.unquoted(line));
                 } else if (!lists.isEmpty() && line.startsWith(" ")) {
                     print(" " + inline(line.replaceFirst("^ +", "")));
                 } else {
@@ -669,15 +676,21 @@ final class Storage {
             return number.find() ? Double.parseDouble(number.group().strip()) : 0;
         }
 
+        /// The quote that is open, as one info panel: its lines are rendered as a page is, so it
+        /// holds its paragraphs, its lists, and its code blocks.
         private void closeQuote() {
-            if (inQuote) {
+            if (!quote.isEmpty()) {
+                Page held = new Page(file, true);
+                held.own = own;
+                held.ownFull = ownFull;
+                held.render(quote);
+                quote.clear();
                 print(
                         macro(Name.INFO)
-                                + "<ac:rich-text-body><p>"
-                                + inline(quote)
-                                + "</p></ac:rich-text-body>"
+                                + "<ac:rich-text-body>"
+                                + held.topToBottom().stripTrailing()
+                                + "</ac:rich-text-body>"
                                 + MACRO_END);
-                inQuote = false;
             }
         }
 

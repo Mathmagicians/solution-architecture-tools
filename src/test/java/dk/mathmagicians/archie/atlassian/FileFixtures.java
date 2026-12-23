@@ -60,6 +60,13 @@ public final class FileFixtures {
                 Markdown.OURS_MARK, ours, Markdown.BETWEEN_MARK, theirs, Markdown.THEIRS_MARK);
     }
 
+    /// A quote: each of its lines behind the mark, which stands alone where a line is empty.
+    static List<String> quote(Object... parts) {
+        return lines(parts).stream()
+                .map(line -> line.isEmpty() ? Markdown.QUOTE : Markdown.QUOTED + line)
+                .toList();
+    }
+
     /// A heading under the title.
     static String heading(String text) {
         return "## " + text;

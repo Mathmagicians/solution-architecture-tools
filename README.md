@@ -671,6 +671,8 @@ fenced code, `code`, **bold**, and links. A page takes more, each written as Mar
 
 - A name of several words is a link as it stands, in a paragraph, a list, and a table. A name of one word, a
   heading, and the page itself are no link; the double brackets make a link of any name, and of a whole title.
+- A quote goes on over an empty line that holds its mark, `>`: its paragraphs, its lists, and its code blocks
+  are one info panel, and a pull reads the panel back as that quote.
 - A status the tool knows has its colour, Draft, Ready for review, In review, In progress, Approved, and
   Decided, and another word is taken as written. A page without the row has the status of the setting
   `confluence.default-status`.
@@ -745,9 +747,9 @@ On Windows, `make` runs in Git Bash, the shell Git for Windows brings: `make ins
 - A release is one build. The pipeline builds it once, at the version it is released as, and checks it; that
   build is the jar and the download on the release, and the tool that publishes the site, whose line gets that
   release.
-- The next minor or major is named once, by the line `release=0.2.0` of `gradle.properties`: it is the next
+- The next minor or major is named once, by the line `release=0.3.0` of `gradle.properties`: it is the next
   release while it is above the next patch of the last tag, and the patches count on from there. The input
-  `version` of the workflow `cicd` names the version of one run, as `gh workflow run cicd -f version=0.2.0`.
+  `version` of the workflow `cicd` names the version of one run, as `gh workflow run cicd -f version=0.3.0`.
 
 ## Tech Stack
 

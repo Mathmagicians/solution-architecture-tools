@@ -29,6 +29,11 @@ final class Markdown {
     static final String SUMMARY = "<summary>%s</summary>";
     static final Pattern SUMMARY_OF = Pattern.compile("^<summary>(.*)</summary>$");
 
+    /// what a line of a quote opens with; alone on a line, the quote goes on over an empty line
+    static final String QUOTE = ">";
+
+    static final String QUOTED = QUOTE + " ";
+
     static final String COMMENT_OPENS = "<!--";
     static final String COMMENT_CLOSES = "-->";
     private static final char CODE = '`';
@@ -57,6 +62,21 @@ final class Markdown {
 
     static boolean blank(String line) {
         return BLANK.matcher(line).matches();
+    }
+
+    /// Whether the line is one of a quote: the mark alone, or the mark and what the line says.
+    static boolean quoted(String line) {
+        return line.equals(QUOTE) || line.startsWith(QUOTED);
+    }
+
+    /// The line of a quote as it reads without its mark.
+    static String unquoted(String line) {
+        return line.length() < QUOTED.length() ? "" : line.substring(QUOTED.length());
+    }
+
+    /// The line as one of a quote: behind the mark, which stands alone where the line is empty.
+    static String inQuote(String line) {
+        return line.isEmpty() ? QUOTE : QUOTED + line;
     }
 
     /// The lines a reader of the Markdown is shown: without its comments, `<!-- -->`. A line that

@@ -69,7 +69,6 @@ final class FromStorage {
 
     private final List<String> printed = new ArrayList<>();
     private StringBuilder buf = new StringBuilder();
-    private String prefix = "";
     private boolean inParam;
     private StringBuilder param = new StringBuilder();
     private String paramName = "";
@@ -103,6 +102,13 @@ final class FromStorage {
 
     /// how deep each fold that is open stands in the macros: a macro in its body ends before it
     private final Deque<Integer> folds = new ArrayDeque<>();
+
+    /// each info panel that is open: a macro in its body ends before it, and what is printed since
+    /// it opened is its quote
+    private final Deque<Panel> panels = new ArrayDeque<>();
+
+    /// An info panel that is open: how deep it stands in the macros, and the first line of it.
+    private record Panel(int macro, int from) {}
 
     /// The people by their account id, the paths the file names its images by, the host an issue is
     /// linked at, and the width of an image by the name of its size.
@@ -415,7 +421,9 @@ final class FromStorage {
                 }
                 case Name.INFO -> {
                     flush();
-                    prefix = "> ";
+                    if (!tag.endsWith(CLOSES)) {
+                        panels.push(new Panel(macros, printed.size()));
+                    }
                 }
                 case Name.WARNING -> {
                     flush();
@@ -434,6 +442,12 @@ final class FromStorage {
             macro = "";
             return;
         }
+        if (!panels.isEmpty() && panels.peek().macro() == closed) {
+            flush();
+            quoted(panels.pop().from());
+            macro = "";
+            return;
+        }
         switch (macro) {
             case Name.CODE -> {
                 print(Markdown.FENCE + lang + (path.isEmpty() ? "" : " " + path));
@@ -443,10 +457,6 @@ final class FromStorage {
                 }
                 print(Markdown.FENCE);
                 print("");
-            }
-            case Name.INFO -> {
-                flush();
-                prefix = "";
             }
             case Name.STATUS -> {
                 buf.append("{status:")
@@ -583,26 +593,51 @@ final class FromStorage {
     }
 
     /// The paragraph that is gathered, wrapped at the width of a line, and an empty line after it.
+    /// In an info panel a line leaves room for the marks of its quote.
     private void flush() {
         String paragraph = trimmed();
         if (!paragraph.isEmpty()) {
+            int marks = panels.size() * Markdown.QUOTED.length();
             String line = "";
             for (String word : paragraph.split(" +")) {
                 if (line.isEmpty()) {
                     line = word;
-                } else if (prefix.length() + line.length() + 1 + word.length() > WIDTH) {
-                    print(prefix + line);
+                } else if (marks + line.length() + 1 + word.length() > WIDTH) {
+                    print(line);
                     line = word;
                 } else {
                     line += " " + word;
                 }
             }
             if (!line.isEmpty()) {
-                print(prefix + line);
+                print(line);
             }
             print("");
         }
         clear();
+    }
+
+    /// What is printed since an info panel opened, as one quote: each line behind the mark, an
+    /// empty line between two of them the mark alone, and none before the first or after the last.
+    private void quoted(int from) {
+        List<String> held = printed.subList(from, printed.size());
+        List<String> lines = new ArrayList<>(held);
+        held.clear();
+        boolean any = false;
+        boolean gap = false;
+        for (String line : lines) {
+            if (line.isEmpty()) {
+                gap = any;
+                continue;
+            }
+            if (gap) {
+                print(Markdown.inQuote(""));
+            }
+            print(Markdown.inQuote(line));
+            any = true;
+            gap = false;
+        }
+        print("");
     }
 
     private void item() {

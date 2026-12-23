@@ -2,7 +2,7 @@
 
 | **Version** | **Date** | **Updated** | **Branch** |
 |---|---|---|---|
-| 0.3.0 | 2026-12-12 | 2026-12-21 | not started |
+| 0.3.0 | 2026-12-12 | 2026-12-23 | `tool-evolves-as-dog-food` |
 
 The tool runs in the pipeline of a GitOps repository: a change to the architecture decision records is mirrored to
 Confluence with the status of the change, Draft, in review for a pull request, Decided for a push to `main`.
@@ -15,6 +15,8 @@ It follows [release 0.2.0](../archived/release-0.2.0/release-0.2.0.md). A row he
 | The decision records are mirrored from a pipeline, with the status of the change | | Discovery | | | | [map](discovery.md#the-decision-records-are-mirrored-from-a-pipeline-with-the-status-of-the-change) |
 | archie confluence, a push knows of a draft | | Discovery | | | | [map](discovery.md#archie-confluence-a-push-knows-of-a-draft) |
 | archie confluence, a pull keeps what the file holds | | Discovery | | | | [map](discovery.md#archie-confluence-a-pull-keeps-what-the-file-holds) |
+| archie confluence, a quote over an empty line is one info panel, and a pull reads it back as that quote | | Spec green | | | 2026-12-22, `StorageTest`, `FromStorageTest`, `RoundTripTest` | |
+| archie confluence, an anchor and a link to it | | Discovery | | | | [map](discovery.md#archie-confluence-an-anchor-and-a-link-to-it) |
 | archie confluence, a diff after a push is empty | | Discovery | | | | [map](discovery.md#archie-confluence-a-diff-after-a-push-is-empty) |
 | archie confluence and jira, the help says what a command takes | | Discovery | | | | [map](discovery.md#archie-confluence-and-jira-the-help-says-what-a-command-takes) |
 | archie confluence, two columns, the picture beside its text | | Discovery | | | | [map](discovery.md#archie-confluence-two-columns-the-picture-beside-its-text) |

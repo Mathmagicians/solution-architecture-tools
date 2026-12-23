@@ -18,6 +18,7 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.label;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.people;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.quote;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.row;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.cell;
@@ -37,6 +38,9 @@ import static dk.mathmagicians.archie.atlassian.StorageFixtures.rowOf;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.sized;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.smartLink;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.table;
+import static dk.mathmagicians.archie.atlassian.Trench.ABOVE_GROUND;
+import static dk.mathmagicians.archie.atlassian.Trench.DIG_UP;
+import static dk.mathmagicians.archie.atlassian.Trench.WE_DIG;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -103,8 +107,6 @@ class StorageTest {
 
     private static final String BASH = "bash";
     private static final String MAKE_CHECK = "make check";
-    private static final String DIG_UP = "dig up";
-    private static final String WE_DIG = "We dig upwards.";
 
     @TempDir Path pages;
 
@@ -219,7 +221,6 @@ class StorageTest {
         String thePage = "The page";
         String same = "is the same";
         String status = "Status";
-        String aboveGround = "Above ground.";
         String nobody = "@Nobody.Here";
         String issue = "https://gnomes.atlassian.net/browse/GN-1";
         String elsewhere = "https://example.org";
@@ -228,6 +229,8 @@ class StorageTest {
         String json = "json";
         String object = "{}";
         String address = "https://example.org/hat.png";
+        String cut = "cut a rung";
+        String pump = "pump the water";
         return Stream.of(
                 Arguments.of(
                         "the title line is no part of the page",
@@ -257,8 +260,23 @@ class StorageTest {
                         table(rowOf(cell(Name.TH, status), cell(Name.TD, Trench.DRAFT)))),
                 Arguments.of(
                         "a quote is an info panel",
-                        "> Read this\n> first\n",
+                        file(quote("Read this", "first")),
                         macro(Name.INFO, richText("<p>Read this first</p>")) + "\n"),
+                Arguments.of(
+                        "a quote over an empty line is one info panel, with its paragraphs and"
+                                + " its list",
+                        file(quote(WE_DIG, "", FileFixtures.item(cut), FileFixtures.item(pump))),
+                        macro(
+                                        Name.INFO,
+                                        richText(
+                                                paragraph(WE_DIG),
+                                                list(Name.UL, item(cut), item(pump)).strip()))
+                                + "\n"),
+                Arguments.of(
+                        "a code block in a quote is in the info panel",
+                        file(quote(WE_DIG, "", fence(BASH, DIG_UP))),
+                        macro(Name.INFO, richText(paragraph(WE_DIG), code(BASH, file(DIG_UP))))
+                                + "\n"),
                 Arguments.of(
                         "a fold is the expand macro, its summary the title and its lines the body",
                         file(
@@ -271,11 +289,11 @@ class StorageTest {
                                 "",
                                 Markdown.FOLD_END,
                                 "",
-                                aboveGround),
+                                ABOVE_GROUND),
                         fold(
                                         parameter(Name.TITLE, "Dig &amp; climb"),
                                         paragraph(WE_DIG) + codeOf(BASH, DIG_UP))
-                                + paragraph(aboveGround)),
+                                + paragraph(ABOVE_GROUND)),
                 Arguments.of(
                         "a fold without a summary has no title",
                         file(Markdown.FOLD, "", WE_DIG, "", Markdown.FOLD_END),

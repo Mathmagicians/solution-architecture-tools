@@ -7,15 +7,19 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.theSiteNames;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.fence;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.item;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.lines;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.quote;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
+import static dk.mathmagicians.archie.atlassian.Trench.CUT;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
 import static dk.mathmagicians.archie.atlassian.Trench.GRETA;
 import static dk.mathmagicians.archie.atlassian.Trench.GRETAS_ACCOUNT;
 import static dk.mathmagicians.archie.atlassian.Trench.GRETA_GNOME;
 import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.PUMP;
 import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -156,6 +160,17 @@ class RoundTripTest {
         String pulled = pulled(folder, ladder, pushed -> pushed.replace(DEEP, DEEPER));
 
         assertEquals(file(title(THE_LADDER), "", BROKEN_IN_TWO, "", DEEPER), pulled);
+    }
+
+    @Test
+    void aPullOfAQuoteAColleagueEditedKeepsItOneQuoteWithItsEmptyLineAndItsList()
+            throws IOException {
+        List<String> theSteps = List.of("", item(CUT), item(PUMP));
+        Path ladder = theLadder(quote(DEEP, theSteps));
+
+        String pulled = pulled(folder, ladder, pushed -> pushed.replace(DEEP, DEEPER));
+
+        assertEquals(file(title(THE_LADDER), "", quote(DEEPER, theSteps)), pulled);
     }
 
     @Test

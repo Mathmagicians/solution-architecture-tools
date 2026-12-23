@@ -9,14 +9,21 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.updated;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.fence;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.item;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.label;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.lines;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.quote;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.code;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.list;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.macro;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.madeWide;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.ofSize;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.parameter;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.richText;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.sized;
+import static dk.mathmagicians.archie.atlassian.Trench.ABOVE_GROUND;
+import static dk.mathmagicians.archie.atlassian.Trench.DIG_UP;
+import static dk.mathmagicians.archie.atlassian.Trench.WE_DIG;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import dk.mathmagicians.archie.atlassian.Storage.Name;
@@ -116,34 +123,72 @@ class FromStorageTest {
 
     static Stream<Arguments> aFoldOfConfluenceAndItsBlock() {
         String seeTheLadder = "Click to see the ladder";
-        String weDig = "We dig upwards.";
         String up = "Up.";
-        String digUp = "dig up";
         String theWayOut = "The way out is up.";
-        String aboveGround = "Above ground.";
         return Stream.of(
                 Arguments.of(
                         "a fold comes as the block a browser folds, its title the summary",
-                        fold(seeTheLadder, paragraph(weDig)),
-                        folded(seeTheLadder, weDig)),
+                        fold(seeTheLadder, paragraph(WE_DIG)),
+                        folded(seeTheLadder, WE_DIG)),
                 Arguments.of(
                         "the title of a fold comes with its characters as they are read",
                         fold("Dig &amp; climb the ladder", paragraph(up)),
                         folded("Dig & climb the ladder", up)),
                 Arguments.of(
                         "a code block in a fold ends itself, and the fold ends after what follows it",
-                        fold(seeTheLadder, code(BASH, digUp), paragraph(theWayOut))
-                                + paragraph(aboveGround),
+                        fold(seeTheLadder, code(BASH, DIG_UP), paragraph(theWayOut))
+                                + paragraph(ABOVE_GROUND),
                         markdown(
-                                folded(seeTheLadder, fence(BASH, digUp), "", theWayOut),
+                                folded(seeTheLadder, fence(BASH, DIG_UP), "", theWayOut),
                                 "",
-                                aboveGround)));
+                                ABOVE_GROUND)));
     }
 
     @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aFoldOfConfluenceAndItsBlock")
     void aFoldIsPulledAsABlockWithItsTitleAndItsBody(String rule, String storage, String block) {
         assertEquals(block, pulled(storage));
+    }
+
+    /// An info panel as Confluence holds one: what its body holds.
+    private static String panel(String... body) {
+        return macro(Name.INFO, richText(body));
+    }
+
+    static Stream<Arguments> anInfoPanelOfConfluenceAndItsQuote() {
+        String green = "Green";
+        return Stream.of(
+                Arguments.of(
+                        "a paragraph and a list of an info panel come as one quote",
+                        panel(
+                                paragraph(WE_DIG),
+                                list(
+                                        Name.UL,
+                                        StorageFixtures.item(Trench.CUT),
+                                        StorageFixtures.item(Trench.PUMP))),
+                        markdown(quote(WE_DIG, "", item(Trench.CUT), item(Trench.PUMP)))),
+                Arguments.of(
+                        "a code block of an info panel is in the quote, and what follows the"
+                                + " panel is not",
+                        panel(paragraph(WE_DIG), code(BASH, DIG_UP)) + paragraph(ABOVE_GROUND),
+                        markdown(quote(WE_DIG, "", fence(BASH, DIG_UP)), "", ABOVE_GROUND)),
+                Arguments.of(
+                        "a status label of an info panel is in the quote, and what follows the"
+                                + " panel is not",
+                        panel(
+                                        paragraph(
+                                                macro(
+                                                        Name.STATUS,
+                                                        parameter(Name.TITLE, Trench.DRAFT),
+                                                        parameter(Name.COLOUR, green))))
+                                + paragraph(ABOVE_GROUND),
+                        markdown(quote(label(Trench.DRAFT, green)), "", ABOVE_GROUND)));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("anInfoPanelOfConfluenceAndItsQuote")
+    void anInfoPanelIsPulledAsOneQuote(String rule, String storage, String quote) {
+        assertEquals(quote, pulled(storage));
     }
 
     @Test
