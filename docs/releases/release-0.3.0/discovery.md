@@ -375,6 +375,149 @@ built for Confluence, and `jira status` and `jira push` are built.
   `--force` writes over it
 - `archie jira diff <file>`: what a push would change on that issue
 
+## archie nugget, list and show
+
+**Goal:** themathmagician, 2026-12-28: "archie should be consistent". A command of a section reads
+`archie <section> <verb> [<argument>...]`, as `archie adr list` and `archie jira show <key>` do, and a nugget is
+marked in a repository of code and taken into a page and a record, as a deck takes it.
+
+- `archie nugget <file>[#<nugget>]` has no verb: one form names the nuggets of a file and gives one,
+  `Nugget.java:79`, `Nugget.java:96`. `Nugget.run` takes one word, the file, `Nugget.java:145`.
+- A deck names a nugget by its address in a comment, `<!-- nugget: <file>#<nugget> -->`, and only
+  `archie slidev` puts it in place: the README, Slideware.
+
+**Story:** Archie wants to type `archie nugget` as she types `archie adr`, and to take the lines of code a
+decision is about into its record and its page, so that the code and the text about it have one home.
+
+### Rule: `list` names the nuggets of a file, and `show` gives one
+
+- `archie nugget list docs/adr/adr001-the-tool-and-its-stack.md`: the names of its nuggets, a line each
+- `archie nugget show docs/adr/adr001-the-tool-and-its-stack.md#the-decision`: the lines of that nugget
+- `archie nugget docs/adr/adr001-the-tool-and-its-stack.md`: refused, with the usage of `list` and `show`
+- the markers in a file and the lines of a deck stay as they are
+
+### Rule: A nugget of another repository is addressed by its repository
+
+- `archie nugget show burrow:src/main/java/Ladder.java#the-rung`: that nugget, of the repository `burrow` the
+  setting `code.repositories` names
+- `<!-- nugget: burrow:src/main/java/Ladder.java#the-rung -->` in a deck: the deck takes it
+
+### Rule: A page and a record take a nugget, as a deck does
+
+- the line `<!-- nugget: burrow:src/main/java/Ladder.java#the-rung -->` in a page: `archie confluence render`
+  and `push` give the nugget in its place, as code
+- a nugget that is not there: `render` and `push` are refused, and name the file and the nugget
+
+**Questions**
+
+1. Where a nugget of another repository is read: from a clone on the machine, a folder `code.repositories` names
+   beside the repository, as drawn, which needs no network and is as fresh as its last pull; or from the site
+   through `az` or `gh`, at the default branch, which needs the login?
+2. What a record shows on GitHub, where a comment shows nothing: the marker line alone, as drawn, so the nugget is
+   on the page and in the deck only; or its lines written into the file between two markers by a command, so
+   GitHub shows them too?
+
+## archie code, the repositories and their activity
+
+**Goal:** themathmagician, 2026-12-28: a section that deals "with analyzing code repos": which repositories are
+live, and a review of each, for "azure devops or github code bases". The tool reads them as its user is logged
+in, "with az in the shell to read from az devops, or gh from github".
+
+- `az repos list` lists the repositories of a project, with `--organization` and `--project`. It is of the
+  extension `azure-devops`, which "will automatically install the first time you run an az repos command"; that
+  its output says a repository is disabled is not documented:
+  https://learn.microsoft.com/en-us/cli/azure/repos?view=azure-cli-latest, read 2026-12-28.
+- "If you already signed in interactively with `az login`, you don't need to provide a PAT":
+  https://learn.microsoft.com/en-us/azure/devops/cli/log-in-via-pat?view=azure-devops, read 2026-12-28.
+- The commits of a branch are read by REST with `searchCriteria.itemVersion.version`, `searchCriteria.fromDate`,
+  and `searchCriteria.$top`, each with the name, the email, and the date of its author:
+  https://learn.microsoft.com/en-us/rest/api/azure/devops/git/commits/get-commits?view=azure-devops-rest-7.1,
+  read 2026-12-28.
+- `az devops invoke` "will invoke request for any DevOps area and resource"; with which login is not documented:
+  https://learn.microsoft.com/en-us/cli/azure/devops?view=azure-cli-latest, read 2026-12-28.
+- `gh api` "makes an authenticated HTTP request to the GitHub API", with `--paginate` and `--jq`:
+  https://cli.github.com/manual/gh_api, read 2026-12-28.
+- `archie adr decide` takes the name of the approver from `gh api user`, `Archie.java:122`: `.archie` holds no
+  token of GitHub.
+- A section names its sets in `archie.yaml`, `adr.records` and `confluence.pages`, and `--records <name>` and
+  `--pages <name>` take one.
+
+**Story:** Archie wants a line for every repository of her teams, with the last commit a person made, so that a
+page per repository misses none, and a repository nobody works on is seen as such.
+
+### Rule: A list of repositories names its provider, its organization, and the repositories it follows
+
+themathmagician, 2026-12-28: `init` helps set where the code is, `code:` "with some organizations, and repos to
+follow, and what provider is used for each of the lists".
+
+```yaml
+code:
+  enabled: true
+  repositories:
+    burrow:
+      provider: azure-devops
+      organization: gnomes          # dev.azure.com/<organization>
+      project: burrow               # azure-devops only
+      follow: [ladder, trench-api]
+    guild:
+      provider: github
+      organization: Mathmagicians   # github.com/<organization>
+      follow: [solution-architecture-tools]
+  automation: '^(build|dependabot)' # the authors whose commits are no person's
+```
+
+- a list of `azure-devops` runs `az`, a list of `github` runs `gh`, and the tool runs nothing else
+- `archie lint`: red on a list without a provider or an organization, on `project` under `github`, and on a
+  provider it does not know
+
+### Rule: `init` helps with the provider, and installs nothing
+
+themathmagician, 2026-12-28: init "should help with gh or az"; the extension `azure-devops` "SHOULDNT install
+itself, user should be told what to do instead".
+
+- `archie init code`: the section on, and `code:` with a comment per key that says where its value is found
+- `archie init code` with a provider: a list of that provider to fill, and a check that its program is there and
+  logged in; a missing step is printed as its command, `gh auth login`, `az login`,
+  `az extension add --name azure-devops`
+- a second run: a list that is there stays as it is, and the check runs again
+- `archie check` with `code` on: the same check, for the providers the lists name and no other
+- the tool runs `az` with `AZURE_EXTENSION_USE_DYNAMIC_INSTALL=no`; a command of an extension that is not there
+  is refused, and names `az extension add --name azure-devops`. The setting takes `no`, `yes_prompt`, and
+  `yes_without_prompt`, and a variable `AZURE_{section}_{name}` wins over the file of the settings:
+  https://learn.microsoft.com/en-us/cli/azure/azure-cli-configuration, read 2026-12-28. Its default is `no` on that
+  page and on since 2.12.0 on https://learn.microsoft.com/en-us/cli/azure/azure-cli-extensions-overview
+
+### Rule: `list` gives a line per repository the provider has
+
+- `archie code list`: under each list, `burrow:`, a line per repository with its name, its last commit, its last
+  commit by a person, the commits by people in 12 months and in 90 days, and `active` or `presumed dead`
+- an empty repository and a disabled one: each has its line
+- `archie code list --repositories guild`: the list `guild` only
+- a last commit by an author `code.automation` matches: the line has the last commit by a person, or `none`
+- fewer lines than the provider has repositories: the command ends red
+- `az` or `gh` not logged in: refused, and names `az login` or `gh auth login`
+
+**Questions**
+
+1. How the tool reaches a provider: a) it runs `az` and `gh`, as `archie adr decide` runs `gh api user`, as
+   drawn; or b) it takes a token from `az` or `gh` and calls the API itself, where a token of Azure DevOps from
+   `az` is not documented? The extension `azure-devops` is an external: its security review comes with the
+   proposal.
+2. What `archie code review <repository>` gives: a page in the folder of `confluence.pages`, which
+   `archie confluence push` mirrors, or a report in the terminal; and what it holds beyond the line of `list`?
+3. The people on a line: the three who commit most, as `@First.Last` as the cache of people names them, as
+   initials, or none?
+4. When a repository is `presumed dead`: no commit by a person in 12 months, as drawn, or a setting?
+5. How `init` takes the provider: `archie init code --provider github`, as drawn, a flag with its word as
+   `--records <name>` and `--pages <name>` are; or a plain word, `archie init code github`, where a plain word
+   after `init` is a section today, `archie init confluence jira`?
+6. How `follow` is filled: a) by hand, from the comments `init` writes; b) `init` asks the provider and writes
+   every repository of the organization, once; or c) `archie code list` adds the repositories `follow` leaves out,
+   marked `?`, as `archie confluence list` marks a page no file names, as drawn, which also shows a repository
+   that comes later?
+7. A list without `follow`: allowed, and `list` shows every repository as `?` and reads its name only, as drawn;
+   refused by `archie lint`; or every repository of the organization followed, each read for its commits?
+
 ## archie adr export
 
 **Goal:** what the tool generates is exportable: a decision record comes as a PDF, as a deck does, to send to a

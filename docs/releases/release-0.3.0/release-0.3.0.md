@@ -2,7 +2,7 @@
 
 | **Version** | **Date** | **Updated** | **Branch** |
 |---|---|---|---|
-| 0.3.0 | 2026-12-12 | 2026-12-23 | `tool-evolves-as-dog-food` |
+| 0.3.0 | 2026-12-12 | 2026-12-28 | `tool-evolves-as-dog-food` |
 
 The tool runs in the pipeline of a GitOps repository: a change to the architecture decision records is mirrored to
 Confluence with the status of the change, Draft, in review for a pull request, Decided for a push to `main`.
@@ -26,6 +26,8 @@ It follows [release 0.2.0](../archived/release-0.2.0/release-0.2.0.md). A row he
 | archie jira, the push and pull workflow | | Discovery | | | | [map](discovery.md#archie-jira-the-push-and-pull-workflow) |
 | archie, what 0.1.1 left | | Discovery | | | | [map](discovery.md#archie) |
 | archie adr export | | Discovery | | | | [map](discovery.md#archie-adr-export) |
+| archie nugget, list and show | | Discovery | | | | [map](discovery.md#archie-nugget-list-and-show) |
+| archie code, the repositories and their activity | | Discovery | | | | [map](discovery.md#archie-code-the-repositories-and-their-activity) |
 | archie slides, the image the tool brings | | Parked | | | | [map](discovery.md#archie-slides) |
 
 ## Parked
@@ -48,8 +50,7 @@ What waits beside the rows, each for the release themathmagician names for it.
 | archie jira | a mention of a person in a comment | whether the token may search people is not checked |
 | archie adr | a record that is a page of Confluence too, its status a label in capitals, `{status:<text>:<colour>}` | `review` and `decide` compare a status letter for letter, and do not move such a record |
 | | `archie adr review` of a decided record says how it is opened again | |
-| archie nugget | a line that embeds a nugget in a page, as a deck embeds one | a page shows the text of a nugget, and embeds none |
-| | a heading of Markdown, `# nugget: the-decision`, reads as a marker | a marker is read by its comment, in any file |
+| archie nugget | a heading of Markdown, `# nugget: the-decision`, reads as a marker | a marker is read by its comment, in any file |
 | archie diagrams | a source that cannot be drawn leaves the others drawn, and the command ends red | |
 | | a style that turns the drawing itself for a dark page; the options of Kroki as settings | the style the tool brings paints paper under a drawing |
 | | `archie diagrams list`; a mirror for the registry of Kroki's images | `adr`, `jira`, and `slidev` have a `list`; `MCR` is a mirror for the decks only |
