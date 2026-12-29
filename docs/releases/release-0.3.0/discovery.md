@@ -395,6 +395,15 @@ built for Confluence, and `jira status` and `jira push` are built.
   `--force` writes over it
 - `archie jira diff <file>`: what a push would change on that issue
 
+### Rule: A push sets what the header of an issue names, and a pull reads it back
+
+themathmagician, 2026-12-29: the components, the links by their type, and the parent of an Epic.
+
+- `components: ladder trench` in the header: a push sets those components, and a pull writes them back
+- `blocks: TRENCH-2` and `relates to: TRENCH-3` in the header: a push sets those links, and a pull writes them back
+- an issue of type Epic with a parent in its tree: a push sets that parent
+- an issue with no assignee in its header: a push leaves its assignee as Jira has it
+
 ## archie nugget, list and show
 
 **Goal:** themathmagician, 2026-12-28: "archie should be consistent". A command of a section reads
@@ -517,17 +526,54 @@ itself, user should be told what to do instead".
 - fewer lines than the provider has repositories: the command ends red
 - `az` or `gh` not logged in: refused, and names `az login` or `gh auth login`
 
+### Rule: `review` gives one page per repository
+
+- `archie code review burrow:ladder`: one page for the repository `ladder` of the list `burrow`: what it takes and
+  gives, the formats it reads and writes, the checks on its input, and the services it calls, each with its file
+  and line at the commit it was read at
+- the same page gives its stats: its lines of code, its known vulnerabilities as a scanner reports them, its three
+  top committers, and its last commit by a person
+- the pages are committed, as the drawings are: themathmagician, 2026-12-29, "i dont gitignore research"
+- the same page names its main branch, the branch the provider names as its default, and the latest run of its
+  pipeline that succeeded on that branch
+- the same page lists its open branches, each with commits the main branch does not have, and marks a branch
+  stale when it has no commit in 90 days
+
+- `az pipelines runs list` takes `--branch`, `--result succeeded`, and `--top`:
+  https://learn.microsoft.com/en-us/cli/azure/pipelines/runs?view=azure-cli-latest, read 2026-12-29.
+- `gh run list` takes `--branch`, `--status success`, and `--limit`, and gives `conclusion`, `createdAt`, and
+  `url`: https://cli.github.com/manual/gh_run_list, read 2026-12-29.
+- The branch stats of Azure DevOps give per branch its commit, with the date of its author and its committer, and
+  `aheadCount` and `behindCount` against a base version:
+  https://learn.microsoft.com/en-us/rest/api/azure/devops/git/stats/list?view=azure-devops-rest-7.1, read
+  2026-12-29.
+- That `az repos show` gives the default branch is not documented: the page lists no fields of its answer, and
+  `az repos update --default-branch` sets it: https://learn.microsoft.com/en-us/cli/azure/repos?view=azure-cli-latest,
+  read 2026-12-29. `gh repo view --json defaultBranchRef`, and how GitHub gives a branch's last commit and calls a
+  branch stale, are not checked.
+
+### Rule: One page gives the synthesis of every repository followed
+
+themathmagician, 2026-12-29: "one page overviews with stats - loc / cves (looked up from tool)/ top 3 committers,
+last human commit", "i want a global stat", "makes sense to have them on the pages, but there is also a need for a
+global synthesis".
+
+- the page of the synthesis: the stats of the pages, over every repository the lists follow
+
 **Questions**
 
 1. How the tool reaches a provider: a) it runs `az` and `gh`, as `archie adr decide` runs `gh api user`, as
    drawn; or b) it takes a token from `az` or `gh` and calls the API itself, where a token of Azure DevOps from
    `az` is not documented? The extension `azure-devops` is an external: its security review comes with the
    proposal.
-2. What `archie code review <repository>` gives: a page in the folder of `confluence.pages`, which
-   `archie confluence push` mirrors, or a report in the terminal; and what it holds beyond the line of `list`?
+2. Where the pages go: themathmagician, 2026-12-29, "should be an output into generated somewhere". The folder of
+   what is generated, as `archie slidev export` writes `docs/generated/slides` and `archie diagrams generate`
+   `docs/generated/diagrams`: `docs/generated/code/burrow/ladder.md` for a repository and
+   `docs/generated/code/code.md` for the synthesis, as drawn, under a setting `code.pages`?
 3. The people on a line: the three who commit most, as `@First.Last` as the cache of people names them, as
    initials, or none?
-4. When a repository is `presumed dead`: no commit by a person in 12 months, as drawn, or a setting?
+4. When a repository is `presumed dead`, and when a branch is stale: no commit by a person in 12 months, and no
+   commit in 90 days, as drawn, or each a setting of the section `code`, with those as their defaults?
 5. How `init` takes the provider: `archie init code --provider github`, as drawn, a flag with its word as
    `--records <name>` and `--pages <name>` are; or a plain word, `archie init code github`, where a plain word
    after `init` is a section today, `archie init confluence jira`?
@@ -537,6 +583,17 @@ itself, user should be told what to do instead".
    that comes later?
 7. A list without `follow`: allowed, and `list` shows every repository as `?` and reads its name only, as drawn;
    refused by `archie lint`; or every repository of the organization followed, each read for its commits?
+8. Which scanner gives the known vulnerabilities, and the lines of code: each is an external, security reviewed
+   before it is proposed.
+9. The page of the synthesis: which command writes it, `archie code list` as a page or a verb of its own; and what
+   it holds beyond the stats: a row per repository with the sums under them, as drawn, and what else, such as the
+   repositories presumed dead, the stacks and their versions, the vulnerabilities by severity?
+10. Where the branches are read: a) from the provider, a call per repository and no clone, as drawn, where the
+    call of GitHub is not checked; or b) from a clone that fetches every branch, `git for-each-ref`, the same for
+    both providers?
+11. How the main branch of a repository of Azure DevOps is read, where `az repos show` documents no field of its
+    answer: the field `defaultBranch` of its answer, once a run shows it, as drawn, or the REST call of the
+    repository?
 
 ## archie adr export
 
