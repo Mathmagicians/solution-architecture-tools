@@ -56,9 +56,8 @@ to the peers.
 ## Reporting to themathmagician
 
 - What is proven carries its test line; what is written and not played is said to be so.
-- A decision comes with what it is, why it is theirs, and its alternatives weighed, a choice of the `archie-brief`
-  skill, with no pick. Tasks are named by what
-  they do, never by a number alone.
+- A decision comes with what it is and why it is theirs, as a choice of the `archie-brief` skill. Tasks are named
+  by what they do, never by a number alone.
 - A peer's gap is named with the session that left it and what closes it.
 - A blocker a peer names from its sandbox is relayed only when the peer ran the command and sends the refusal with
   its output: `CLAUDE.md`, Pairing protocol, on the sandbox. A predicted limit goes back to the peer to try.

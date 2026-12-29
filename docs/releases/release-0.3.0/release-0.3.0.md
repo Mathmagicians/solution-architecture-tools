@@ -28,7 +28,7 @@ It follows [release 0.2.0](../archived/release-0.2.0/release-0.2.0.md). A row he
 | archie adr export | | Discovery | | | | [map](discovery.md#archie-adr-export) |
 | archie nugget, list and show | | Discovery | | | | [map](discovery.md#archie-nugget-list-and-show) |
 | archie code, the repositories and their activity | | Discovery | | | | [map](discovery.md#archie-code-the-repositories-and-their-activity) |
-| archie lint, the Java sources hold one home per fact | | Automation | | | | `LintTest`, `DryTest`, and the README, archie lint |
+| archie lint, the Java sources hold one home per fact | | Spec green | | | 2026-12-29, `LintTest`, `DryTest` | the README, archie lint |
 | archie slides, the image the tool brings | | Parked | | | | [map](discovery.md#archie-slides) |
 
 ## Parked
@@ -41,6 +41,7 @@ What waits beside the rows, each for the release themathmagician names for it.
 | | each GitHub Action named by a full commit SHA | GitHub's hardening guide |
 | | `adr-check` and `adr-decide` read `BASE_REF` from the environment | `adr-approve` reads the approver and the branch that way |
 | | Gradle's verification by signature; the release published in one step | |
+| | the pipeline builds from an empty Gradle home, so a jar `gradle/verification-metadata.xml` does not hold is red in the pull request that brings it | `gradle/actions/setup-gradle` restores the jars Gradle downloaded, its page read 2026-12-29; no build has run from an empty Gradle home |
 | archie confluence | a push refuses a page that names a drawing behind its source, and `push --force` sends it | decided 2026-12-14 |
 | | a page left out of the sync by a line of its header or a setting | `confluence-sync: children` leaves the page of a folder, and takes its children |
 | | a title of several parts in a cell of a table, its ` \| ` written as `\|`, is one link | found on a site: each part that names a page is a link of its own |

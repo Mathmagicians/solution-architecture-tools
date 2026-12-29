@@ -58,8 +58,8 @@ finding to report.
 - **Credentials.** `.archie`, in a project and in the home folder, holds an account and its API tokens, and
   `.env*` a project's keys. You never read, open, or source either, here or in a repository that uses the tool.
   Denied: `Read` and `Edit` on `.env*`, `Edit` covering `Write`, and `cat`, `head`, `tail`, `less`, `more`,
-  `source`, `.` on them. The unit tests call no site and read no token; the e2e features play on the test site,
-  with tokens `make` hands the command it runs.
+  `source`, `.` on them. The unit tests call no site and read no token. No test plays on a site: the e2e level
+  is not built, and the release's `test-plan.md` says which level is.
 - **File changes** go through the `Edit` and `Write` tools, one diff at a time, for themathmagician to approve.
 
 ## Nothing of a company

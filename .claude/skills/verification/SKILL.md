@@ -50,7 +50,8 @@ carries it all.
 2. The phase files: each task to pointers, each `Open` line closed with its date or handed to the release that takes
    it, named `<version>, <feature>`. A link into another release's folder is a link only when that folder is
    `archived/`; a live release is named.
-3. The folders: `this-pr/` moves to `archived/release-<version>/`, the next release's folder into `this-pr/`, plain
-   `mv`; its overview names its branch. The branch starts from `main` after the merge.
-4. The links from the new `this-pr/` into the archive follow the move, `../archived/release-<version>/`.
+3. The folders: `release-<version>/` moves to `archived/release-<version>/`, plain `mv`; the overview of the next
+   release names its branch. The branch starts from `main` after the merge.
+4. The links from the folder of the next release into the archive follow the move,
+   `../archived/release-<version>/`.
 5. An issue is closed by `closes #N` in a commit that reaches `main`.

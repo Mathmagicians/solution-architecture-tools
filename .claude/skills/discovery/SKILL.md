@@ -27,7 +27,7 @@ mapping (Matt Wynne, cucumber.io). Its file is the release folder's `*discovery.
 **Questions**
 1. <the question, its facts with links>: <option>, or <option>?
 
-**Decisions for docs/adr.md, by title**
+**Decisions for docs/adr, by title**
 - <title>
 ```
 
@@ -54,9 +54,9 @@ and themathmagician signs off.
 | Check | How |
 |---|---|
 | Each rule has an example | the map lists one or more per rule |
-| Each example is observable | it names a command, a message, a log line, or a topic |
+| Each example is observable | it names a command, a line it prints, a file it writes, or a page |
 | Each question the map raised is answered | the answer is in the map, with its date |
-| Each architectural decision the map raised is accepted | `docs/adr.md` lists it as `ADR-NNN`, Status Accepted |
+| Each architectural decision the map raised is decided | `archie adr list` has its record of `docs/adr`, and its status is Decided |
 | The words are the team's | the map reads true against the voice skill and the README's domain words |
 
 Evidence presented: the feature's rules with their examples, its answered questions, and its ADRs by number. On the

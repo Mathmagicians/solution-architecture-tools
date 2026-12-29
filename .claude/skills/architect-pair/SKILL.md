@@ -38,7 +38,7 @@ names what changed, never paths to stage, never what is uncommitted, never a git
 | Makefile | `make <target>`, and `make help` reads right |
 | `build.gradle` | `make check` |
 | a workflow | the push, then `gh run watch` |
-| the e2e features | `make e2e`, on the test site |
+| a feature file, a step | nothing yet: the level that plays the features is not built, the release's `test-plan.md` |
 
 Docs move in the same change: the README line, the `##` comment that feeds `make help`, the names of
 `example/.archie.sample`.

@@ -28,9 +28,11 @@ code that follows is what turns it green.
 |---|---|---|
 | lint | what the source states: a reference resolves, the format | the compiler, Spotless, in `make check` |
 | unit | what a class does with its input, its neighbours faked | `make check` |
-| e2e | the tool against Atlassian itself, the features played on the test site | `make e2e` |
+| component | the command line as a user runs it, Atlassian a stand-in | not built: no target runs it |
+| e2e | the tool against Atlassian itself, the features played on the test site | not built: no target runs it |
 
-The release's `test-plan.md` holds the levels of a release in full, the parity with the scripts included.
+The release's `test-plan.md` holds the levels of a release in full, the parity with the scripts included, and
+says which level is built. A level that is not built has no run to report.
 
 ## Every test has a reason
 

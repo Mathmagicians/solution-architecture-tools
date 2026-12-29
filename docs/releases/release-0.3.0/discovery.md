@@ -37,13 +37,19 @@ repository has agreed.
 **Questions**
 
 1. A pull request writes the page that is live, marked In review, as drawn; or a copy of the page, and the
-   page that is live changes at the merge?
+   page that is live changes at the merge? Answered, themathmagician, 2026-12-29: the page that is live. "if we
+   push someting from pr to conflu it is pushed. later a pipeline can get the responsibility."
 2. Which pages a run of the pipeline takes: the folder of the decision records, as drawn; or the files the
-   change touched; or every page?
-3. Two pull requests that change the same decision record: the last run of a pipeline wins, as drawn?
+   change touched; or every page? Answered, themathmagician, 2026-12-29: the folder of the decision records, the
+   set a push takes with `--pages`.
+3. Two pull requests that change the same decision record: the last run of a pipeline wins, as drawn? Answered,
+   themathmagician, 2026-12-29: the last push wins, as a push does.
 4. A pull request that is closed without a merge: the page goes back to what `main` says, by a run on the
-   close, as drawn; or it stays?
+   close, as drawn; or it stays? Answered, themathmagician, 2026-12-29: it goes back, by a push from `main`: by
+   the one who closes it, until a pipeline has the push.
 5. How a pipeline gets the tool: the download of the release, as drawn; or an action of GitHub of its own?
+   Answered, themathmagician, 2026-12-29: `./archiew`, the jar of a release, as decided 2026-12-12 for
+   [data-contracts-poc](#data-contracts-poc-takes-archie-as-a-dependency).
 
 ## archie confluence, a push knows of a draft
 

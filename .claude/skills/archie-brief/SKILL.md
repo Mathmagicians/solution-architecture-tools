@@ -34,9 +34,13 @@ No option names the kind: the question says it.
 |---|---|---|---|---|
 | explanatory | what is, and why | "what is", "how does", "why", "what is the relation", "exactly what does it show" | the essence, the table of the area, how it works led by snippets, a run | nothing to decide; a defect found on the way is a finding in one line |
 | exploratory | what could be | "what is possible", "let's talk about options", "can we", "how could" | the area as it is, the directions it can take, each with the fact that opens it, what was checked and what was not | the questions it opens |
-| choice | which of them | "a or b", "which", "what is the difference", "does it belong", "should it" | the drivers, the alternatives weighed by the measures, what the choice blocks | the decision, which is the one's who asks, with no pick |
+| choice | which of them | "a or b", "which", "what is the difference", "does it belong", "should it" | the drivers, the alternatives weighed by the measures, what the choice blocks | the decision, which is the one's who asks |
 | design | how it is built | "how will it be built", "brief it", "refine" | every part of a brief | the yes that is the go |
 
+- A question is checked to be one before it is briefed. What the README, the plan, or a decision answers is
+  given as the answer, with its source, and no alternative is drawn.
+- A choice opens with its drivers, on one example of the area: what each alternative builds, what it can break,
+  and what it gives up.
 - A driver is a fact that bears on the choice, with its source: a standard of the README, a rule of the plan, what
   a library documents, what a user of the tool does. The measure it weighs on and its weight stand beside it.
 - An alternative is named in the words of the area and stands as a whole: what it is, what it changes in the
@@ -49,8 +53,8 @@ What a size holds, by kind:
 | Size | explanatory | exploratory | choice | design |
 |---|---|---|---|---|
 | `xs` | the answer, with its source | what is possible, and the one unknown | the choice, the driver that weighs most, what it blocks | what changes, where, the one question |
-| `s` | the essence, and one table or one snippet | the directions, a line each | the alternatives, a line each, with the measure they differ on | the essence, and the table or the snippet that carries it |
-| `m` | the table of the area, and the snippets | the area as it is, the directions with their facts | the drivers, and the table of the weighing | the table of the area, the snippets, the decisions |
+| `s` | the essence, and one table or one snippet | the directions, a line each | the drivers on one example, and the alternatives, a line each, with the measure they differ on | the essence, and the table or the snippet that carries it |
+| `m` | the table of the area, and the snippets | the area as it is, the directions with their facts | the weight of each driver, and the table of the weighing | the table of the area, the snippets, the decisions |
 | `l` | a run, end to end, and every source | what was checked for each direction, and what was not | what each alternative changes in the area | every part |
 | `xl` | each area it touches | each area it touches | each area it touches, a weighing per area | every part, for each area, and a run for each case |
 | `xxl` | an explainer artifact | an explainer artifact | an explainer artifact, the weighing drawn | an explainer artifact |
@@ -134,8 +138,9 @@ A design holds every part. The other kinds hold the parts their row of the kinds
 
 ## Weighing a decision
 
-A decision is weighed in facts and weights. The brief holds no opinion: no "I recommend", no "I would", no
-"better", and no word on when a thing is done.
+A decision is weighed in facts and weights, and it is the one's who asks. The option the drivers point to is
+named, in one line under them, when the one who asks asks for an answer. A brief holds no other opinion: no
+"I would", no "better", and no word on when a thing is done.
 
 | Measure | Asks |
 |---|---|
@@ -186,8 +191,6 @@ The same parts hold for every area. What they are made of differs:
 
 ## What makes a brief right
 
-- **Facts and weights, no opinion.** A brief states what is, with its source, and weighs the options by the
-  measures of architecture quality. It never says what it would pick, what is cheap, or when to do it.
 - **The model of the area comes first.** A change is fitted to the model the area has before it adds to it: a
   verb that is there, a job that is there, a state that lives in a file. A new part, a command, a flag, a job, a
   class, a setting, is the last choice, and the brief says why no part that is there carries it.

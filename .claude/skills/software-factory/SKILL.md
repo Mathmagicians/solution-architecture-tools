@@ -15,7 +15,7 @@ before it: a done that is not done is found by themathmagician, later, and costs
 |---|---|---|---|---|
 | Discovery | a feature of the catalog | **Examples agreed** | the `discovery` skill | themathmagician |
 | Formulation | the examples that are agreed | **Spec signed** | the `formulation` skill | themathmagician |
-| Automation | the spec that is signed | **Spec green** | the `automation` skill | themathmagician |
+| Automation | the spec that is signed | **Spec green** | the `automation` skill | a green build |
 | Verification | the features that are Spec green | **In production** | the `verification` skill | themathmagician |
 | any piece of work, at every station | a go, the `sign-off` skill | **Done** | this skill, The done gate | the one who built it, with the evidence |
 
@@ -37,7 +37,8 @@ before it: a done that is not done is found by themathmagician, later, and costs
   evidence.
 - A failed check is a finding, and the gate stays closed. There is no gate passed with remarks.
 - The yes is themathmagician's, in chat, on the evidence presented. The catalog gets its date once, linked to
-  the evidence, in the turn of the yes.
+  the evidence, in the turn of the yes. Spec green has no yes: a green build signs it, as the `automation` skill
+  says, and the catalog gets its date in the turn of that run.
 - A change to what a gate covered, a rule after Examples agreed, a scenario after Spec signed, is presented
   again at that gate for the part that changed.
 
