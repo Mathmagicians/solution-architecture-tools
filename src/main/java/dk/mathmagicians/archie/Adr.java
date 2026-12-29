@@ -1,5 +1,7 @@
 package dk.mathmagicians.archie;
 
+import dk.mathmagicians.archie.atlassian.Markdown;
+import dk.mathmagicians.archie.atlassian.Pages;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintStream;
@@ -141,13 +143,13 @@ final class Adr {
     static final String COMMAND = "adr";
 
     /// The subcommands, as they are typed; `diff` is the word git has for it too.
-    static final String LIST = "list";
+    static final String LIST = Archie.LIST;
 
     static final String ADD = "add";
     static final String REVIEW = "review";
     static final String DECIDE = "decide";
     static final String UPDATE = "update";
-    static final String DIFF = "diff";
+    static final String DIFF = Archie.DIFF;
 
     private static final String NAME = "archie-adr-summary";
     static final String SKILL = Brief.skill(NAME);
@@ -192,9 +194,6 @@ final class Adr {
     static final String APPROVED_BY = "Approved by";
     static final String PENDING = "Pending";
 
-    /// a line of a table opens with it
-    static final String BAR = "|";
-
     static final String ROW = "| %s | %s |";
     private static final String ROW_NAMED = "^\\| *(%s) *\\| *(.*?) *\\|$";
 
@@ -206,10 +205,7 @@ final class Adr {
     /// the day and who writes, as a row and a line of the changelog say it
     static final String STAMP = "%s" + AND + "%s";
 
-    /// a heading under the title, as the changelog has one
-    static final String HEADING = "## ";
-
-    static final String CHANGELOG = HEADING + "Changelog";
+    static final String CHANGELOG = Markdown.HEADING_MARK + "Changelog";
     private static final String ENTRY = "- ";
     static final String DECIDED_BY = ENTRY + STAMP + ": decided";
     static final String FIXED = ENTRY + "%s: approved by %s, in place of %s";
@@ -221,7 +217,7 @@ final class Adr {
 
     /// What git is asked, as it is typed: the commits that changed a line of a file, by their short
     /// names, the file as a commit holds it, and, after `--`, the path.
-    static final String GIT = "git";
+    static final String GIT = Archie.GIT;
 
     static final String LOG = "log";
     static final String SHORT = "--format=%h";
@@ -250,7 +246,6 @@ final class Adr {
                     + " in with: archie adr decide %1$s";
     private static final Pattern APPROVAL = rows(APPROVED_BY);
 
-    static final String TITLE = "# ";
     private static final Pattern TITLE_NUMBER = Pattern.compile("^ADR\\d+: ");
 
     /// What a template names for `add` to fill in.
@@ -269,7 +264,7 @@ final class Adr {
     static final String NO_APPROVER =
             "I need a name to stamp. Whisper it: --approver @you, or %s=@you in %s";
     private static final String NO_ROW = "%s has no row | %s | to write the approvers into";
-    static final String NO_TEMPLATE = "%s: %s: %s";
+    static final String NO_TEMPLATE = Settings.NAMES_NO_FILE;
     private static final String NO_NUMBER = "%s is no number of a record";
     static final String NO_RECORD =
             "I looked under every hat and found no record %s. The ones I keep: archie adr list";
@@ -454,7 +449,7 @@ final class Adr {
         if (commit == null) {
             throw new Refused(NO_DECISION, number, set.decided());
         }
-        String diff = git(machine, DIFF, commit, PATH_FOLLOWS, path(folder, record));
+        String diff = git(machine, DIFF, commit, PATH_FOLLOWS, Archie.path(folder, record));
         if (diff.isBlank()) {
             throw new Refused(AS_DECIDED, number, commit);
         }
@@ -508,7 +503,7 @@ final class Adr {
             }
             List<String> asked = new ArrayList<>(List.of(DIFF));
             asked.addAll(against);
-            asked.addAll(List.of(PATH_FOLLOWS, path(folder, record)));
+            asked.addAll(List.of(PATH_FOLLOWS, Archie.path(folder, record)));
             out.print(git(machine, asked.toArray(String[]::new)));
         }
     }
@@ -518,7 +513,7 @@ final class Adr {
     private static String decidedAt(
             Path folder, Slidev.Docker machine, Path record, String decided) {
         String status = row(STATUS, decided);
-        String path = path(folder, record);
+        String path = Archie.path(folder, record);
         String commits = git(machine, LOG, SHORT, CHANGED + status, PATH_FOLLOWS, path);
         for (String commit : commits.lines().map(String::strip).toList()) {
             String held = HELD.formatted(commit, path);
@@ -538,11 +533,6 @@ final class Adr {
             throw Refused.endedWith(String.join(" ", command), answer.code());
         }
         return answer.printed();
-    }
-
-    /// The record as git names it: from the folder the tool runs in, with slashes.
-    private static String path(Path folder, Path record) {
-        return folder.relativize(record).toString().replace('\\', '/');
     }
 
     private static String valueOf(List<String> lines, String name) {
@@ -584,17 +574,19 @@ final class Adr {
         int heading = lines.indexOf(CHANGELOG);
         if (heading < 0) {
             int table = 0;
-            while (table < lines.size() && !lines.get(table).startsWith(BAR)) {
+            while (table < lines.size() && !lines.get(table).startsWith(Markdown.BAR)) {
                 table++;
             }
-            while (table < lines.size() && lines.get(table).startsWith(BAR)) {
+            while (table < lines.size() && lines.get(table).startsWith(Markdown.BAR)) {
                 table++;
             }
             lines.addAll(table, List.of("", CHANGELOG, "", entry, "", LABEL));
             return lines;
         }
         int last = heading;
-        for (int i = heading + 1; i < lines.size() && !lines.get(i).startsWith(HEADING); i++) {
+        for (int i = heading + 1;
+                i < lines.size() && !lines.get(i).startsWith(Markdown.HEADING_MARK);
+                i++) {
             if (lines.get(i).startsWith(ENTRY)) {
                 last = i;
             }
@@ -699,7 +691,7 @@ final class Adr {
         }
         String name = named == null ? sets.keySet().iterator().next() : named;
         if (!sets.containsKey(name)) {
-            throw new Refused(NO_RECORDS_NAMED, named, String.join(AND, sets.keySet()));
+            throw new Refused(NO_RECORDS_NAMED, named, Refused.listed(sets.keySet()));
         }
         return new Records(
                 sets.get(name),
@@ -786,8 +778,11 @@ final class Adr {
             String date = "";
             for (String line : lines(file)) {
                 Matcher field = FIELD.matcher(line);
-                if (title.isEmpty() && line.startsWith(TITLE)) {
-                    title = TITLE_NUMBER.matcher(line.substring(TITLE.length())).replaceFirst("");
+                if (title.isEmpty() && line.startsWith(Pages.TITLE)) {
+                    title =
+                            TITLE_NUMBER
+                                    .matcher(line.substring(Pages.TITLE.length()))
+                                    .replaceFirst("");
                 } else if (field.matches() && field.group(1).equals(STATUS) && status.isEmpty()) {
                     status = field.group(2);
                 } else if (field.matches() && !field.group(1).equals(STATUS) && date.isEmpty()) {

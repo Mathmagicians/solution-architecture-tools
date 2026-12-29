@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 
 /// The Markdown a page and an issue are written in, as both renderers read it: what a link, a
 /// heading, an item, and a row of a table look like.
-final class Markdown {
+public final class Markdown {
 
     static final Pattern LINK = Pattern.compile("\\[[^\\]]+\\]\\([^)]+\\)");
     static final Pattern BOLD = Pattern.compile("\\*\\*[^*]+\\*\\*");
@@ -19,8 +19,14 @@ final class Markdown {
     /// the row under the head of a table, `|---|---|`, read without its outer bars
     static final Pattern SEPARATOR = Pattern.compile("^[-:| ]+$");
 
-    static final String FENCE = "```";
-    static final String BAR = "|";
+    public static final String FENCE = "```";
+    public static final String BAR = "|";
+
+    /// the mark of a heading under the title
+    public static final String HEADING_MARK = "## ";
+
+    /// a name in double brackets, a link to the page of that name
+    static final String IN_BRACKETS = "[[%s]]";
 
     /// a fold, as a browser folds it: its first and its last line, and the line of its title
     static final String FOLD = "<details>";
@@ -34,8 +40,15 @@ final class Markdown {
 
     static final String QUOTED = QUOTE + " ";
 
-    static final String COMMENT_OPENS = "<!--";
-    static final String COMMENT_CLOSES = "-->";
+    public static final String COMMENT_OPENS = "<!--";
+    public static final String COMMENT_CLOSES = "-->";
+
+    /// the language of a fence that holds Mermaid, which Kroki draws by the same name
+    public static final String MERMAID = "mermaid";
+
+    /// a run of spaces and line breaks, as a pattern
+    private static final String SPACES = "\\s+";
+
     private static final char CODE = '`';
 
     /// the marks around a block edited in its file and in Confluence, as git writes them: the
@@ -510,7 +523,17 @@ final class Markdown {
 
     /// What lines show a reader, without their comments and the way they are broken.
     static String said(List<String> lines) {
-        return String.join(" ", shown(lines)).replaceAll("\\s+", " ").strip();
+        return onOneLine(String.join(" ", shown(lines)));
+    }
+
+    /// A text without the way its lines are broken: every run of spaces is one space.
+    static String onOneLine(String text) {
+        return text.replaceAll(SPACES, " ").strip();
+    }
+
+    /// The words of a line.
+    static String[] wordsOf(String line) {
+        return line.strip().split(SPACES);
     }
 
     private static void move(List<String> comments, List<String> kept) {

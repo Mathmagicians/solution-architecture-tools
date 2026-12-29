@@ -7,6 +7,8 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.heading;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
 
+import dk.mathmagicians.archie.atlassian.Markdown;
+import dk.mathmagicians.archie.atlassian.Pages;
 import java.util.List;
 
 /// The invented team the tests of a nugget play on: the record a deck takes a nugget of, a file
@@ -25,11 +27,11 @@ public final class Burrow {
     static final String ITS_HEADING = heading("Decision");
 
     /// its second nugget, a drawing of several lines
-    static final String LADDER = "the-ladder";
+    public static final String LADDER = "the-ladder";
 
     static final String THE_LADDER = RECORD + Nugget.OF + LADDER;
     static final List<String> A_DRAWING =
-            fence("mermaid", "flowchart TB", "  trench --> ladder --> daylight");
+            fence(Markdown.MERMAID, "flowchart TB", "  trench --> ladder --> daylight");
 
     /// a nugget the record has not
     static final String SHOVEL = "the-shovel";
@@ -37,7 +39,7 @@ public final class Burrow {
     static final String THE_SHOVEL = RECORD + Nugget.OF + SHOVEL;
 
     /// a file no test writes
-    static final String NO_FILE = SettingsFixtures.NOWHERE + Slidev.MD;
+    static final String NO_FILE = SettingsFixtures.NOWHERE + Pages.MD;
 
     /// a file whose first nugget is not closed, and its two nuggets
     static final String OPEN = "open.md";
@@ -51,21 +53,38 @@ public final class Burrow {
 
     static final String DIG = "the-dig";
     static final String THE_DIG = MAKEFILE + Nugget.OF + DIG;
-    static final List<String> A_TARGET = List.of("dig:", "\t@echo up");
+    static final String ITS_RECIPE = "\t@echo up";
+    static final List<String> A_TARGET = List.of("dig:", ITS_RECIPE);
     static final String MAKE = "make";
+
+    /// the language of a fence that holds an example of Markdown
+    public static final String MARKDOWN = "markdown";
 
     /// The two markers of a Makefile, typed here: the form of a comment is what a test proves.
     static final String IN_A_MAKEFILE = "# nugget: " + DIG;
 
     static final String CLOSED_IN_A_MAKEFILE = "# /nugget";
 
-    /// a deck: its file, its title, and its last line
-    static final String A_DECK = "deck.md";
+    /// A deck: its name, its title, the text of its file, and the file.
+    record Deck(String name, String title, String text) {
+        String file() {
+            return name + Pages.MD;
+        }
+    }
 
-    static final String WHY_WE_DIG = title("Why we dig");
+    /// a deck that takes the drawing of the record, the line of its title, and a last line of one
+    static final Deck A_DECK = aDeck("deck", "Why we dig", NuggetFixtures.takes(THE_LADDER));
+
+    static final String WHY_WE_DIG = title(A_DECK.title());
     static final String QUESTIONS = "Questions?";
 
     private Burrow() {}
+
+    /// A deck of a name and a title, as its file holds it: the line of its title, and what stands
+    /// under it.
+    static Deck aDeck(String name, String title, Object... under) {
+        return new Deck(name, title, file(title(title), List.of(under)));
+    }
 
     /// The record as its file holds it: its two nuggets, and the text between them.
     static String record() {

@@ -18,7 +18,24 @@ import static dk.mathmagicians.archie.SettingsFixtures.aSizeOfTheTool;
 import static dk.mathmagicians.archie.SettingsFixtures.named;
 import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
 import static dk.mathmagicians.archie.SettingsFixtures.settings;
+import static dk.mathmagicians.archie.SourcesFixtures.A_MARK;
+import static dk.mathmagicians.archie.SourcesFixtures.A_NUMBER;
+import static dk.mathmagicians.archie.SourcesFixtures.ITS_TWO_FACTS;
+import static dk.mathmagicians.archie.SourcesFixtures.LADDER;
+import static dk.mathmagicians.archie.SourcesFixtures.NO_FACTS;
+import static dk.mathmagicians.archie.SourcesFixtures.SHOVEL;
+import static dk.mathmagicians.archie.SourcesFixtures.SOURCES;
+import static dk.mathmagicians.archie.SourcesFixtures.THE_WAY_OUT;
+import static dk.mathmagicians.archie.SourcesFixtures.naming;
+import static dk.mathmagicians.archie.SourcesFixtures.remark;
+import static dk.mathmagicians.archie.SourcesFixtures.theTwoFacts;
+import static dk.mathmagicians.archie.SourcesFixtures.twoFacts;
+import static dk.mathmagicians.archie.SourcesFixtures.typed;
+import static dk.mathmagicians.archie.SourcesFixtures.typing;
+import static dk.mathmagicians.archie.SourcesFixtures.typingABlock;
+import static dk.mathmagicians.archie.SourcesFixtures.written;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dk.mathmagicians.archie.atlassian.Confluence;
@@ -26,6 +43,7 @@ import dk.mathmagicians.archie.atlassian.Jira;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -53,9 +71,19 @@ class LintTest {
         return new Archie(out.stream(), err.stream(), false, folder, AccountTest.of(folder));
     }
 
+    /// The sources of the folder are linted: the setting names their folder.
+    private int lintTheSources() throws IOException {
+        return lint(settings().with(Lint.SOURCES, SOURCES));
+    }
+
     /// A finding as it is printed: its line of the settings, the setting, and what fails.
     private static String finding(int line, String setting, String fails) {
-        return lines(Lint.FINDING.formatted(Init.SETTINGS, line, setting, fails));
+        return finding(Init.SETTINGS, line, setting, fails);
+    }
+
+    /// A finding of a file: its line, what it is about, and what fails.
+    private static String finding(String file, int line, String about, String fails) {
+        return lines(Lint.FINDING.formatted(file, line, about, fails));
     }
 
     /// The settings with what each says, which no test reads: a setting, what it says, and the next
@@ -124,7 +152,8 @@ class LintTest {
                         settings()
                                 .on(
                                         Brief.SECTION,
-                                        sayingAnything(Brief.PROGRAM, Brief.SIZE, Brief.DETAIL)))
+                                        sayingAnything(Brief.PROGRAM, Brief.SIZE, Brief.DETAIL)),
+                        settings().with(Lint.SOURCES, HERE))
                 .map(SettingsFixtures::text);
     }
 
@@ -142,7 +171,8 @@ class LintTest {
                 Jira.ISSUES,
                 Adr.OWN_TEMPLATE,
                 Slidev.DOCKERFILE,
-                Brief.AI_PROMPT
+                Brief.AI_PROMPT,
+                Lint.SOURCES
             })
     void eachSettingThatNamesAFolderOrAFileIsAFindingWhereItIsNotThere(String setting)
             throws IOException {
@@ -237,6 +267,80 @@ class LintTest {
                                         ANYTHING)));
 
         assertEquals(3, err.text().lines().count(), err.text());
+    }
+
+    @Test
+    void aTextTwoClassesTypeIsAFindingAtTheFirstThatNamesTheSecond() throws IOException {
+        String ladder = written(folder, LADDER, typing(LADDER, THE_WAY_OUT));
+        String shovel = written(folder, SHOVEL, typing(SHOVEL, A_MARK, THE_WAY_OUT));
+
+        assertEquals(Archie.REFUSED, lintTheSources());
+
+        assertEquals(
+                finding(
+                        ladder,
+                        2,
+                        typed(THE_WAY_OUT),
+                        Sources.AGAIN.formatted(Sources.PLACE.formatted(shovel, 3))),
+                err.portable());
+    }
+
+    /// What a class types that says no fact, by the class that types it: a mark, a number, a block,
+    /// and what an annotation names.
+    static Stream<UnaryOperator<String>> whatSaysNoFact() {
+        return Stream.of(
+                name -> typing(name, A_MARK),
+                name -> typing(name, A_NUMBER),
+                name -> typingABlock(name, THE_WAY_OUT),
+                name -> naming(name, THE_WAY_OUT));
+    }
+
+    @ParameterizedTest
+    @MethodSource("whatSaysNoFact")
+    void whatSaysNoFactIsNoFindingWhereTwoClassesTypeIt(UnaryOperator<String> typed)
+            throws IOException {
+        written(folder, LADDER, typed.apply(LADDER));
+        written(folder, SHOVEL, typed.apply(SHOVEL));
+
+        assertEquals(Archie.OK, lintTheSources(), err.text());
+    }
+
+    @Test
+    void aTextTheFileOfTheTwoFactsNamesIsNoFinding() throws IOException {
+        written(folder, LADDER, typing(LADDER, THE_WAY_OUT));
+        written(folder, SHOVEL, typing(SHOVEL, THE_WAY_OUT));
+        theTwoFacts(folder, remark(ANYTHING), twoFacts(THE_WAY_OUT, ITS_TWO_FACTS));
+
+        assertEquals(Archie.OK, lintTheSources(), err.text());
+    }
+
+    @Test
+    void aLineOfTheTwoFactsWhoseTextStandsInOnePlaceIsAFinding() throws IOException {
+        written(folder, LADDER, typing(LADDER, THE_WAY_OUT));
+        String twoFacts =
+                theTwoFacts(folder, remark(ANYTHING), twoFacts(THE_WAY_OUT, ITS_TWO_FACTS));
+
+        assertEquals(Archie.REFUSED, lintTheSources());
+
+        assertEquals(finding(twoFacts, 2, typed(THE_WAY_OUT), Sources.ONCE), err.portable());
+    }
+
+    @Test
+    void aLineOfTheTwoFactsThatSaysNoFactsIsAFinding() throws IOException {
+        written(folder, LADDER, typing(LADDER, THE_WAY_OUT));
+        written(folder, SHOVEL, typing(SHOVEL, THE_WAY_OUT));
+        String twoFacts = theTwoFacts(folder, twoFacts(THE_WAY_OUT, NO_FACTS));
+
+        assertEquals(Archie.REFUSED, lintTheSources());
+
+        assertEquals(finding(twoFacts, 1, typed(THE_WAY_OUT), Sources.NO_FACTS), err.portable());
+    }
+
+    @Test
+    void onAJavaWithoutACompilerTheRefusalSaysSo() {
+        Refused refused = assertThrows(Refused.class, () -> Sources.findings(folder, folder, null));
+
+        assertEquals(Sources.NO_COMPILER, refused.getMessage());
     }
 
     @Test

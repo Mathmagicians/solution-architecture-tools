@@ -9,6 +9,7 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
 
+import dk.mathmagicians.archie.atlassian.Pages;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -30,22 +31,17 @@ final class SlidevFixtures {
     /// the port a repository names in place of it
     static final int ANOTHER_PORT = Integer.parseInt(SettingsFixtures.A_PORT);
 
-    /// The two decks by name, and the title of each.
-    static final String DECK = "journey";
+    /// The two decks: the first with the line that takes the nugget, the other with its title only.
+    static final Burrow.Deck DECK =
+            Burrow.aDeck("journey", "The journey", "", takes(Burrow.THE_DECISION));
 
-    static final String GUIDE = "guide";
-    static final String THE_JOURNEY = "The journey";
-    static final String THE_GUIDE = "The guide";
+    static final Burrow.Deck GUIDE = Burrow.aDeck("guide", "The guide");
 
     /// the title the first lines of a deck give it
     static final String THE_USER_GUIDE = "archie, the user guide";
 
-    /// The first deck as its file holds it, with the line that takes the nugget, and as Slidev gets
-    /// it, with the nugget in place.
-    static final String THE_DECK = file(title(THE_JOURNEY), "", takes(Burrow.THE_DECISION));
-
-    static final String WITH_ITS_NUGGET = file(title(THE_JOURNEY), "", Burrow.WE_DIG_UPWARDS);
-    static final String THE_OTHER_DECK = file(title(THE_GUIDE));
+    /// the first deck as Slidev gets it, with the nugget in place
+    static final String WITH_ITS_NUGGET = file(title(DECK.title()), "", Burrow.WE_DIG_UPWARDS);
 
     /// the record the nugget is in
     static final String THE_RECORD = file(nugget(Burrow.DECISION, Burrow.WE_DIG_UPWARDS));
@@ -72,7 +68,7 @@ final class SlidevFixtures {
     /// where the tool writes a deck with its nuggets in place, and the first deck there
     private static final String WRITTEN_IN = "build/slides/decks";
 
-    static final String WRITTEN = path(WRITTEN_IN, DECK + Slidev.MD);
+    static final String WRITTEN = path(WRITTEN_IN, DECK.file());
 
     /// A base a site is built under: the root of a host, which the tool brings, a base as it is
     /// typed without its slashes, and as a site is served under it.
@@ -88,7 +84,7 @@ final class SlidevFixtures {
     static final String THE_REPOSITORY = "~";
 
     private static final String IN_THE_REPOSITORY = " " + THE_REPOSITORY + "/";
-    private static final String IMAGE = "archie-slidev";
+    private static final String IMAGE = Slidev.IMAGE;
     private static final String CONTAINER = IMAGE + "-";
 
     /// How a command that builds the image opens, and one that runs a container.
@@ -103,10 +99,13 @@ final class SlidevFixtures {
     /// The commands Docker is given: the image built, and the decks that are up asked for.
     static final String IMAGE_BUILT = TAGGED + FROM_THE_DOCKERFILE;
 
-    static final String DECKS_UP = "docker ps --filter name=" + CONTAINER + " --format {{.Names}}";
+    static final String DECKS_UP = String.join(" ", Slidev.Docker.up(CONTAINER));
+
+    /// how a mount opens in a command, after what stands before it
+    private static final String A_MOUNT = " -v";
 
     private static final String MOUNTS =
-            " -v"
+            A_MOUNT
                     + IN_THE_REPOSITORY
                     + WRITTEN_IN
                     + ":/slides -v /slides/node_modules -v"
@@ -119,7 +118,7 @@ final class SlidevFixtures {
 
     /// The file of a deck by its name, in the folder of the decks.
     static String deck(String name) {
-        return path(DECKS, name + Slidev.MD);
+        return path(DECKS, name + Pages.MD);
     }
 
     /// The image built with its base from the mirror.
@@ -147,14 +146,14 @@ final class SlidevFixtures {
                 + IMAGE
                 + " "
                 + deck
-                + Slidev.MD
+                + Pages.MD
                 + " --remote --port="
                 + port;
     }
 
     /// What Docker is asked to stop a deck.
     static String stops(String deck) {
-        return "docker stop " + CONTAINER + deck;
+        return String.join(" ", Slidev.Docker.stop(List.of(CONTAINER + deck)));
     }
 
     /// The end of the command that builds a deck as a site: the base it is served under, with its
@@ -166,14 +165,14 @@ final class SlidevFixtures {
     /// What Docker is asked to build a deck as a site under a base.
     static String siteBuilt(String base, String deck) {
         return PLAYED_ONCE
-                + " -v"
+                + A_MOUNT
                 + IN_THE_REPOSITORY
                 + SITE
                 + ":/site "
                 + IMAGE
                 + " build "
                 + deck
-                + Slidev.MD
+                + Pages.MD
                 + " "
                 + servedUnder(base, deck);
     }
@@ -190,14 +189,14 @@ final class SlidevFixtures {
 
     private static String exported(String deck, String format, String end) {
         return PLAYED_ONCE
-                + " -v"
+                + A_MOUNT
                 + IN_THE_REPOSITORY
                 + EXPORTS
                 + ":/pdf "
                 + IMAGE
                 + " export "
                 + deck
-                + Slidev.MD
+                + Pages.MD
                 + format
                 + " --wait 3000 --timeout 120000 --output /pdf/"
                 + deck

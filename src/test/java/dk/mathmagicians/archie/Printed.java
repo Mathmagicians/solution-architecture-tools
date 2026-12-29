@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie;
 
+import dk.mathmagicians.archie.atlassian.FileFixtures;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -16,7 +17,8 @@ public final class Printed {
 
     /// The text with a line ending as a line feed, so a test reads the same on every machine.
     public String text() {
-        return bytes.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
+        return bytes.toString(StandardCharsets.UTF_8)
+                .replace("\r" + FileFixtures.LINE_BREAK, FileFixtures.LINE_BREAK);
     }
 
     /// The text with the separators of a path as a slash too.

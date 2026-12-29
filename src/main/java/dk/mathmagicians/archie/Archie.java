@@ -21,7 +21,7 @@ import java.util.Properties;
 /// [#UNKNOWN_COMMAND] for a command it does not know.
 public final class Archie {
 
-    static final String NAME = "archie";
+    public static final String NAME = "archie";
     static final int OK = 0;
     static final int REFUSED = 1;
     static final int UNKNOWN_COMMAND = 2;
@@ -38,6 +38,12 @@ public final class Archie {
     static final String UP = "up";
     static final String CHECK = "check";
     static final String DOWN = "down";
+
+    /// The subcommands more than one command takes, as they are typed.
+    public static final String LIST = "list";
+
+    public static final String STATUS = "status";
+    public static final String DIFF = "diff";
 
     /// The flags, as the help of each command names them.
     static final String HELP_FLAG = "--help";
@@ -98,18 +104,25 @@ public final class Archie {
 
     static final String BEFORE_THE_LAST = " and ";
 
+    /// between the names a list holds a line each, under the sentence that opens it
+    public static final String A_LINE_EACH = "\n  ";
+
+    /// the header of HTTP that says what a body is
+    public static final String CONTENT_TYPE = "Content-Type";
+
     private static final String SAID = "%s: %s";
     static final String VERSIONED = "%s %s";
     static final String UNKNOWN_FLAG = "unknown flag: %s";
     static final String NO_COMMAND = "'%s' is no command of %s";
     static final String DOCKER = "docker";
+    public static final String GIT = "git";
     private static final String NO_DOCKER =
             "Docker is not on this machine, and archie slidev plays a deck in it:"
                     + " https://docs.docker.com/get-started/get-docker/";
     private static final String NO_GIT =
             "git is not on this machine, and archie adr reads the history of a record from it:"
                     + " https://git-scm.com/downloads";
-    private static final String INTERRUPTED = "interrupted";
+    private static final String INTERRUPTED = Refused.INTERRUPTED;
     static final String ARE_OFF =
             "%s are off, each needs something outside the tool: "
                     + NAME
@@ -148,7 +161,7 @@ public final class Archie {
 
             COMMANDS
               init:        Set this folder up: write archie.yaml, and turn a section on or off
-              lint:        Lint archie.yaml: a line per finding, and nothing when the settings hold
+              lint:        Lint archie.yaml and the sources it names: a line per finding, or nothing
               wrapper:     Write archiew into this folder: ./archiew runs archie without an install
               ----
               adr:         Keep the architecture decision records: list, add, review, decide, update, diff
@@ -733,6 +746,11 @@ public final class Archie {
             throw new UncheckedIOException(e);
         }
         return build.getProperty(VERSION_OF_THE_BUILD);
+    }
+
+    /// A file as git names it: from the folder the tool runs in, with slashes.
+    static String path(Path folder, Path file) {
+        return folder.relativize(file).toString().replace('\\', '/');
     }
 
     /// A file the tool brings, beside its classes.

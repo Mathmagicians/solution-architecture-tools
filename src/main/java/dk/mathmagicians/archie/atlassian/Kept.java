@@ -14,9 +14,9 @@ final class Kept {
     private static final String MACRO = "<ac:structured-macro";
     private static final String EXPAND = "ac:name=\"expand\"";
     static final String BODY = "<ac:rich-text-body>";
-    private static final String BODY_END = "</ac:rich-text-body>";
-    private static final String CDATA = "<![CDATA[";
-    private static final String CDATA_END = "]]>";
+    static final String BODY_END = "</ac:rich-text-body>";
+    static final String CDATA = "<![CDATA[";
+    static final String CDATA_END = "]]>";
 
     /// a comment a colleague put on words of the page, around those words
     private static final Pattern COMMENTED =
@@ -254,7 +254,7 @@ final class Kept {
 
     /// What a pull reads, without the way its lines are broken.
     private static String said(String markdown) {
-        return markdown.replaceAll("\\s+", " ").strip();
+        return Markdown.onOneLine(markdown);
     }
 
     /// Where the element that opens at `from` ends.

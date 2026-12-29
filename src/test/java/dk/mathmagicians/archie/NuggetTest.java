@@ -133,8 +133,9 @@ class NuggetTest {
     @MethodSource("aFileAndTheCommentItMarksANuggetWith")
     void aNuggetIsMarkedWithTheCommentOfItsFile(String file, String opens, String closes)
             throws IOException {
-        String itsLine = "\tdig upwards";
-        Files.writeString(folder.resolve(file), file("before", opens, itsLine, closes, "after"));
+        String itsLine = Burrow.ITS_RECIPE;
+        Files.writeString(
+                folder.resolve(file), file(WHY_WE_DIG, opens, itsLine, closes, QUESTIONS));
 
         run(file + Nugget.OF + DIG);
 
@@ -166,10 +167,10 @@ class NuggetTest {
     @Test
     void theManualIsReadWithoutTheMarkersMarkdownHidesAndWithTheOnesAFenceShows() {
         List<String> anExample =
-                fence("markdown", opens("an-example"), closes()).stream()
-                        .map(line -> "   " + line)
+                fence(Burrow.MARKDOWN, opens(SHOVEL), closes()).stream()
+                        .map(NuggetFixtures::underAnItem)
                         .toList();
-        String aHeadingMarkdownShows = "# nugget: a heading Markdown shows";
+        String aHeadingMarkdownShows = IN_A_MAKEFILE;
         List<String> readme =
                 lines(
                         ITS_HEADING,
@@ -184,10 +185,10 @@ class NuggetTest {
 
     @Test
     void theReadmeListsEveryCommentANuggetIsMarkedWith() throws IOException {
-        String readme = Files.readString(Path.of("README.md"));
+        String readme = Files.readString(Path.of(Archie.MANUAL));
 
         for (Nugget.Comment comment : Nugget.COMMENTS) {
-            String row = row(code(comment.written("nugget: <name>")), comment.in());
+            String row = row(code(comment.written(Nugget.OPENING)), comment.in());
             assertTrue(readme.contains(row), row);
         }
     }
@@ -203,7 +204,7 @@ class NuggetTest {
 
     @Test
     void aTextWithoutSuchALineStaysAsItIs() {
-        List<String> deck = List.of(WHY_WE_DIG, comment("a comment"), QUESTIONS);
+        List<String> deck = List.of(WHY_WE_DIG, comment(WE_DIG_UPWARDS), QUESTIONS);
 
         assertEquals(deck, Nugget.embedded(folder, deck));
     }
@@ -219,9 +220,9 @@ class NuggetTest {
 
     @Test
     void aLineThatNamesANuggetOfAFileIsNoNuggetOfItsOwnFile() throws IOException {
-        Files.writeString(folder.resolve(A_DECK), file(WHY_WE_DIG, takes(THE_LADDER)));
+        Files.writeString(folder.resolve(A_DECK.file()), A_DECK.text());
 
-        run(A_DECK);
+        run(A_DECK.file());
 
         assertEquals("", printed());
     }

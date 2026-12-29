@@ -4,7 +4,6 @@ import static dk.mathmagicians.archie.AdrFixtures.ACCEPTED;
 import static dk.mathmagicians.archie.AdrFixtures.ANOTHER_COMMIT;
 import static dk.mathmagicians.archie.AdrFixtures.A_COMMIT;
 import static dk.mathmagicians.archie.AdrFixtures.BEARD;
-import static dk.mathmagicians.archie.AdrFixtures.BEARD_TITLE;
 import static dk.mathmagicians.archie.AdrFixtures.DECIDED;
 import static dk.mathmagicians.archie.AdrFixtures.DECISION;
 import static dk.mathmagicians.archie.AdrFixtures.DRAFT;
@@ -12,22 +11,17 @@ import static dk.mathmagicians.archie.AdrFixtures.FIRST;
 import static dk.mathmagicians.archie.AdrFixtures.FOLDER;
 import static dk.mathmagicians.archie.AdrFixtures.GITHUB_USER;
 import static dk.mathmagicians.archie.AdrFixtures.HAT;
-import static dk.mathmagicians.archie.AdrFixtures.HAT_NAME;
-import static dk.mathmagicians.archie.AdrFixtures.HAT_TITLE;
 import static dk.mathmagicians.archie.AdrFixtures.IMPACT;
 import static dk.mathmagicians.archie.AdrFixtures.IN_REVIEW;
 import static dk.mathmagicians.archie.AdrFixtures.NEWER;
-import static dk.mathmagicians.archie.AdrFixtures.OLDER_NAME;
-import static dk.mathmagicians.archie.AdrFixtures.OLDER_TITLE;
+import static dk.mathmagicians.archie.AdrFixtures.OLDER;
 import static dk.mathmagicians.archie.AdrFixtures.PAGES;
-import static dk.mathmagicians.archie.AdrFixtures.PAGES_TITLE;
 import static dk.mathmagicians.archie.AdrFixtures.PROPOSED;
 import static dk.mathmagicians.archie.AdrFixtures.RECORDS;
 import static dk.mathmagicians.archie.AdrFixtures.RECORDS_OF_THE_GUILD;
 import static dk.mathmagicians.archie.AdrFixtures.RED;
 import static dk.mathmagicians.archie.AdrFixtures.SECOND;
 import static dk.mathmagicians.archie.AdrFixtures.SHORT;
-import static dk.mathmagicians.archie.AdrFixtures.SHORT_TITLE;
 import static dk.mathmagicians.archie.AdrFixtures.SUMMARY;
 import static dk.mathmagicians.archie.AdrFixtures.SUMMARY_OF_CLAUDE;
 import static dk.mathmagicians.archie.AdrFixtures.THE_USER;
@@ -41,7 +35,6 @@ import static dk.mathmagicians.archie.AdrFixtures.entries;
 import static dk.mathmagicians.archie.AdrFixtures.fixed;
 import static dk.mathmagicians.archie.AdrFixtures.git;
 import static dk.mathmagicians.archie.AdrFixtures.headed;
-import static dk.mathmagicians.archie.AdrFixtures.heading;
 import static dk.mathmagicians.archie.AdrFixtures.held;
 import static dk.mathmagicians.archie.AdrFixtures.history;
 import static dk.mathmagicians.archie.AdrFixtures.key;
@@ -72,6 +65,8 @@ import static dk.mathmagicians.archie.Gnomes.BURROW;
 import static dk.mathmagicians.archie.Gnomes.DIGBY;
 import static dk.mathmagicians.archie.Gnomes.GRETA;
 import static dk.mathmagicians.archie.Gnomes.GUILD;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.bold;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.heading;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -165,7 +160,7 @@ class AdrTest {
     /// a newer one in which it says In review, and the diff of the file against the first.
     private void gitHoldsTheDecisionOf(String name) {
         String file = path(RECORDS, name);
-        answers.put(history(DECIDED, file), String.join("\n", NEWER, DECISION));
+        answers.put(history(DECIDED, file), lines(NEWER, DECISION));
         answers.put(held(NEWER, file), lines(row(Adr.STATUS, IN_REVIEW)));
         answers.put(held(DECISION, file), lines(row(Adr.STATUS, DECIDED)));
         answers.put(difference(file, DECISION), WHAT_CHANGED);
@@ -196,30 +191,30 @@ class AdrTest {
 
     @Test
     void reviewMovesADraftToInReviewAndPrintsItsFile() throws IOException {
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
         out.reset();
 
         run(Adr.REVIEW);
 
-        assertEquals(lines(record(HAT)), printed());
-        assertEquals(stamped(IN_REVIEW, Adr.PENDING), stamp(HAT));
+        assertEquals(lines(record(HAT.file())), printed());
+        assertEquals(stamped(IN_REVIEW, Adr.PENDING), stamp(HAT.file()));
     }
 
     @Test
     void reviewLeavesARecordThatIsDecidedAndPrintsNothing() throws IOException {
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
         run(Adr.DECIDE);
         out.reset();
 
         run(Adr.REVIEW);
 
         assertEquals("", printed());
-        assertEquals(stamped(DECIDED, THE_USER), stamp(HAT));
+        assertEquals(stamped(DECIDED, THE_USER), stamp(HAT.file()));
     }
 
     @Test
     void reviewOfARecordThatIsNamedAndInReviewLeavesItAndSaysSo() throws IOException {
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
         run(Adr.REVIEW);
         out.reset();
 
@@ -227,25 +222,27 @@ class AdrTest {
 
         assertEquals("", printed());
         assertEquals(lines(Archie.said(Adr.IN_REVIEW_ALREADY.formatted(FIRST))), err.portable());
-        assertEquals(stamped(IN_REVIEW, Adr.PENDING), stamp(HAT));
+        assertEquals(stamped(IN_REVIEW, Adr.PENDING), stamp(HAT.file()));
     }
 
     @Test
     void reviewWithANumberMovesThatRecordOnly() throws IOException {
-        run(Adr.ADD, HAT_TITLE);
-        run(Adr.ADD, BEARD_TITLE);
+        run(Adr.ADD, HAT.title());
+        run(Adr.ADD, BEARD.title());
 
         run(Adr.REVIEW, SECOND);
 
-        assertEquals(stamped(DRAFT, Adr.PENDING), stamp(HAT));
-        assertEquals(stamped(IN_REVIEW, Adr.PENDING), stamp(BEARD));
+        assertEquals(stamped(DRAFT, Adr.PENDING), stamp(HAT.file()));
+        assertEquals(stamped(IN_REVIEW, Adr.PENDING), stamp(BEARD.file()));
     }
 
     static Stream<Arguments> whoApproves() {
         return Stream.of(
                 Arguments.of("the user of GitHub, where nothing else names one", "", "", THE_USER),
-                Arguments.of("the setting, before the user of GitHub", "", ARCHIE, ARCHIE),
-                Arguments.of("the flag, before the setting", GRETA, ARCHIE, GRETA));
+                Arguments.of(
+                        "the setting, before the user of GitHub", "", ARCHIE.name(), ARCHIE.name()),
+                Arguments.of(
+                        "the flag, before the setting", GRETA.name(), ARCHIE.name(), GRETA.name()));
     }
 
     @ParameterizedTest(name = Cases.BY_ITS_RULE)
@@ -255,72 +252,73 @@ class AdrTest {
         if (!setting.isEmpty()) {
             AccountTest.own(folder, lines(line(Adr.APPROVER, setting)));
         }
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
         run(Adr.REVIEW);
 
         run(flag.isEmpty() ? List.of() : List.of(flag), Adr.DECIDE);
 
-        assertEquals(stamped(DECIDED, approver), stamp(HAT));
+        assertEquals(stamped(DECIDED, approver), stamp(HAT.file()));
     }
 
     @Test
     void aSecondApproverOfADecidedRecordThatIsNamedIsStampedBesideTheFirst() throws IOException {
-        run(Adr.ADD, HAT_TITLE);
-        run(List.of(GRETA), Adr.DECIDE, FIRST);
+        run(Adr.ADD, HAT.title());
+        run(List.of(GRETA.name()), Adr.DECIDE, FIRST);
         out.reset();
 
-        run(List.of(DIGBY), Adr.DECIDE, FIRST);
-        run(List.of(GRETA), Adr.DECIDE, FIRST);
+        run(List.of(DIGBY.name()), Adr.DECIDE, FIRST);
+        run(List.of(GRETA.name()), Adr.DECIDE, FIRST);
 
-        assertEquals(stamped(DECIDED, GRETA, DIGBY), stamp(HAT));
-        assertEquals(lines(record(HAT)), printed());
+        assertEquals(stamped(DECIDED, GRETA.name(), DIGBY.name()), stamp(HAT.file()));
+        assertEquals(lines(record(HAT.file())), printed());
     }
 
     @Test
     void decideOfARecordThatIsNamedAndDecidedByThatApproverLeavesItAndSaysSo() throws IOException {
-        run(Adr.ADD, HAT_TITLE);
-        run(List.of(GRETA), Adr.DECIDE, FIRST);
+        run(Adr.ADD, HAT.title());
+        run(List.of(GRETA.name()), Adr.DECIDE, FIRST);
         out.reset();
 
-        run(List.of(GRETA), Adr.DECIDE, FIRST);
+        run(List.of(GRETA.name()), Adr.DECIDE, FIRST);
 
         assertEquals("", printed());
         assertEquals(
-                lines(Archie.said(Adr.DECIDED_ALREADY.formatted(FIRST, GRETA))), err.portable());
-        assertEquals(stamped(DECIDED, GRETA), stamp(HAT));
+                lines(Archie.said(Adr.DECIDED_ALREADY.formatted(FIRST, GRETA.name()))),
+                err.portable());
+        assertEquals(stamped(DECIDED, GRETA.name()), stamp(HAT.file()));
     }
 
     @Test
     void decideWithoutANumberStampsNoRecordThatIsDecidedAlreadyAndSaysNoLine() throws IOException {
-        run(Adr.ADD, HAT_TITLE);
-        run(List.of(GRETA), Adr.DECIDE);
+        run(Adr.ADD, HAT.title());
+        run(List.of(GRETA.name()), Adr.DECIDE);
 
-        run(List.of(DIGBY), Adr.DECIDE);
+        run(List.of(DIGBY.name()), Adr.DECIDE);
 
-        assertEquals(stamped(DECIDED, GRETA), stamp(HAT));
+        assertEquals(stamped(DECIDED, GRETA.name()), stamp(HAT.file()));
         assertEquals("", err.text());
     }
 
     @Test
     void decideWithNoApproverToNameIsRefusedAndMovesNothing() throws IOException {
         githubUser = null;
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
 
         Refused refused = assertThrows(Refused.class, () -> run(Adr.DECIDE));
 
         assertEquals(Adr.NO_APPROVER.formatted(Adr.APPROVER, Account.FILE), refused.getMessage());
-        assertEquals(stamped(DRAFT, Adr.PENDING), stamp(HAT));
+        assertEquals(stamped(DRAFT, Adr.PENDING), stamp(HAT.file()));
     }
 
     @Test
     void aStatusTheSettingsNameWinsOverTheOneOfTheTool() throws IOException {
         String underReview = AdrFixtures.UNDER_REVIEW;
         theSettingsSay(oneFolder(key(Adr.IN_REVIEW), underReview).text());
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
 
         run(Adr.REVIEW);
 
-        assertEquals(stamped(underReview, Adr.PENDING), stamp(HAT));
+        assertEquals(stamped(underReview, Adr.PENDING), stamp(HAT.file()));
     }
 
     @Test
@@ -328,11 +326,11 @@ class AdrTest {
         String proposed = AdrFixtures.NOT_YET_ASKED;
         theSettingsSay(oneFolder(key(Adr.DRAFT), proposed).text());
 
-        run(Adr.ADD, HAT_TITLE);
-        assertEquals(stamped(proposed, Adr.PENDING), stamp(HAT));
+        run(Adr.ADD, HAT.title());
+        assertEquals(stamped(proposed, Adr.PENDING), stamp(HAT.file()));
 
         run(Adr.REVIEW);
-        assertEquals(stamped(IN_REVIEW, Adr.PENDING), stamp(HAT));
+        assertEquals(stamped(IN_REVIEW, Adr.PENDING), stamp(HAT.file()));
     }
 
     /// Runs the words with the names of `--fix-approver`.
@@ -342,63 +340,67 @@ class AdrTest {
 
     @Test
     void decideWithFixApproverWritesTheNamesInPlaceOfTheOnesOfADecidedRecord() throws IOException {
-        run(Adr.ADD, PAGES_TITLE);
-        run(List.of(DIGBY), Adr.DECIDE, FIRST);
+        run(Adr.ADD, PAGES.title());
+        run(List.of(DIGBY.name()), Adr.DECIDE, FIRST);
         out.reset();
 
-        fix(List.of(ARCHIE, GRETA), Adr.DECIDE, FIRST);
+        fix(List.of(ARCHIE.name(), GRETA.name()), Adr.DECIDE, FIRST);
 
-        assertEquals(lines(record(PAGES)), printed());
-        assertEquals(stamped(DECIDED, ARCHIE, GRETA), stamp(PAGES));
+        assertEquals(lines(record(PAGES.file())), printed());
+        assertEquals(stamped(DECIDED, ARCHIE.name(), GRETA.name()), stamp(PAGES.file()));
     }
 
     @Test
     void aFixedApproverGetsALineInTheChangelogThatSaysWhoStoodThere() throws IOException {
-        run(Adr.ADD, PAGES_TITLE);
-        run(List.of(DIGBY), Adr.DECIDE, FIRST);
+        run(Adr.ADD, PAGES.title());
+        run(List.of(DIGBY.name()), Adr.DECIDE, FIRST);
 
-        fix(List.of(GRETA), Adr.DECIDE, FIRST);
+        fix(List.of(GRETA.name()), Adr.DECIDE, FIRST);
 
-        assertEquals(logged(decided(DIGBY), fixed(THE_USER, GRETA, DIGBY)), changelog(PAGES));
+        assertEquals(
+                logged(decided(DIGBY.name()), fixed(THE_USER, GRETA.name(), DIGBY.name())),
+                changelog(PAGES.file()));
     }
 
     @Test
     void fixApproverWithTheNamesTheRecordHasLeavesItAndSaysSo() throws IOException {
-        run(Adr.ADD, PAGES_TITLE);
-        run(List.of(GRETA), Adr.DECIDE, FIRST);
-        String decided = Files.readString(record(PAGES));
+        run(Adr.ADD, PAGES.title());
+        run(List.of(GRETA.name()), Adr.DECIDE, FIRST);
+        String decided = Files.readString(record(PAGES.file()));
         out.reset();
 
-        fix(List.of(GRETA), Adr.DECIDE, FIRST);
+        fix(List.of(GRETA.name()), Adr.DECIDE, FIRST);
 
         assertEquals("", printed());
         assertEquals(
-                lines(Archie.said(Adr.DECIDED_ALREADY.formatted(FIRST, GRETA))), err.portable());
-        assertEquals(decided, Files.readString(record(PAGES)));
+                lines(Archie.said(Adr.DECIDED_ALREADY.formatted(FIRST, GRETA.name()))),
+                err.portable());
+        assertEquals(decided, Files.readString(record(PAGES.file())));
     }
 
     @Test
     void fixApproverOfARecordThatIsNotDecidedIsRefusedAndTheRecordStays() throws IOException {
-        run(Adr.ADD, PAGES_TITLE);
+        run(Adr.ADD, PAGES.title());
 
-        Refused refused = assertThrows(Refused.class, () -> fix(List.of(GRETA), Adr.DECIDE, FIRST));
+        Refused refused =
+                assertThrows(Refused.class, () -> fix(List.of(GRETA.name()), Adr.DECIDE, FIRST));
 
         assertEquals(Adr.NOT_DECIDED_YET.formatted(FIRST, DRAFT), refused.getMessage());
-        assertEquals(stamped(DRAFT, Adr.PENDING), stamp(PAGES));
+        assertEquals(stamped(DRAFT, Adr.PENDING), stamp(PAGES.file()));
     }
 
     static Stream<Arguments> aFixThatIsNoForm() {
         return Stream.of(
-                Arguments.of("without a number", asking(Adr.DECIDE).fixedTo(GRETA)),
+                Arguments.of("without a number", asking(Adr.DECIDE).fixedTo(GRETA.name())),
                 Arguments.of(
                         "with an approver to add beside it",
-                        asking(Adr.DECIDE, FIRST).approvedBy(DIGBY).fixedTo(GRETA)));
+                        asking(Adr.DECIDE, FIRST).approvedBy(DIGBY.name()).fixedTo(GRETA.name())));
     }
 
     @ParameterizedTest(name = Cases.BY_ITS_RULE)
     @MethodSource("aFixThatIsNoForm")
     void fixApproverIsRefusedWithTheUsage(String rule, AdrFixtures.Asking asking) {
-        run(Adr.ADD, PAGES_TITLE);
+        run(Adr.ADD, PAGES.title());
 
         Refused refused = assertThrows(Refused.class, () -> run(asking));
 
@@ -408,23 +410,24 @@ class AdrTest {
     @Test
     void fixApproverWithRecordsTakesTheRecordOfThatFolder() throws IOException {
         theSettingsNameTwoSets();
-        runOn(GUILD, Adr.ADD, PAGES_TITLE);
+        runOn(GUILD, Adr.ADD, PAGES.title());
         runOn(GUILD, Adr.DECIDE, FIRST);
         out.reset();
 
-        run(asking(Adr.DECIDE, FIRST).on(GUILD).fixedTo(DIGBY));
+        run(asking(Adr.DECIDE, FIRST).on(GUILD).fixedTo(DIGBY.name()));
 
-        assertEquals(lines(ofTheGuild(PAGES)), printed());
-        String written = Files.readString(ofTheGuild(PAGES));
-        assertTrue(written.contains(row(Adr.APPROVED_BY, DIGBY)), written);
+        assertEquals(lines(ofTheGuild(PAGES.file())), printed());
+        String written = Files.readString(ofTheGuild(PAGES.file()));
+        assertTrue(written.contains(row(Adr.APPROVED_BY, DIGBY.name())), written);
     }
 
     @Test
     void editIsNoSubcommandAndIsRefusedWithTheUsage() {
         String edit = AdrFixtures.NO_SUBCOMMAND;
-        run(Adr.ADD, PAGES_TITLE);
+        run(Adr.ADD, PAGES.title());
 
-        Refused refused = assertThrows(Refused.class, () -> run(List.of(ARCHIE), edit, FIRST));
+        Refused refused =
+                assertThrows(Refused.class, () -> run(List.of(ARCHIE.name()), edit, FIRST));
 
         assertEquals(usage(), refused.getMessage());
     }
@@ -436,6 +439,7 @@ class AdrTest {
         assertEquals(usage(), refused.getMessage());
     }
 
+    /// The parts of the template, typed here: that the template holds them is what the test proves.
     static Stream<String> whatTheTemplateOfTheToolHolds() {
         return Stream.of(
                 lines(titleOfTheTemplate()),
@@ -448,9 +452,9 @@ class AdrTest {
                         "In total"),
                 row("Before", "<2>"),
                 row("After", "<4>"),
-                row("**Score**", "**<+2>**"),
+                row(bold("Score"), bold("<+2>")),
                 heading("Context"),
-                heading("Decision"),
+                Burrow.ITS_HEADING,
                 heading("Consequences"));
     }
 
@@ -462,23 +466,23 @@ class AdrTest {
 
     @Test
     void addWritesTheTemplateWithItsNumberItsTitleAndTheDay() throws IOException {
-        run(words(Adr.ADD, PAGES_TITLE));
+        run(words(Adr.ADD, PAGES.title()));
 
-        Path added = record(PAGES);
+        Path added = record(PAGES.file());
         assertEquals(lines(added), printed());
         String written = Files.readString(added);
-        assertTrue(written.startsWith(lines(titled(1, PAGES_TITLE))), written);
+        assertTrue(written.startsWith(lines(titled(1, PAGES.title()))), written);
         assertTrue(written.contains(signed(Adr.CREATED, THE_USER)), written);
-        assertEquals(stamped(DRAFT, Adr.PENDING), stamp(PAGES));
+        assertEquals(stamped(DRAFT, Adr.PENDING), stamp(PAGES.file()));
     }
 
     @Test
     void addWritesTheDayAloneWhereNoPlaceGivesTheNameOfTheAuthor() throws IOException {
         githubUser = null;
 
-        run(Adr.ADD, PAGES_TITLE);
+        run(Adr.ADD, PAGES.title());
 
-        String written = Files.readString(record(PAGES));
+        String written = Files.readString(record(PAGES.file()));
         assertTrue(written.contains(row(Adr.CREATED, TODAY.toString())), written);
     }
 
@@ -487,22 +491,22 @@ class AdrTest {
         String day = AdrFixtures.A_DAY;
         Files.createDirectories(records());
         Files.writeString(
-                record(named(3, OLDER_NAME)),
-                aRecord(titled(3, OLDER_TITLE), row(Adr.STATUS, DECIDED), row(Adr.DATE, day)));
+                record(named(3, OLDER.name())),
+                aRecord(titled(3, OLDER.title()), row(Adr.STATUS, DECIDED), row(Adr.DATE, day)));
 
         run(Adr.LIST);
 
-        assertEquals(lines(listed(3, DECIDED, day, OLDER_TITLE)), printed());
+        assertEquals(lines(listed(3, DECIDED, day, OLDER.title())), printed());
     }
 
     @Test
     void decideAddsItsLineToTheChangelogUnderTheHeaderWithTheLabel() throws IOException {
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
 
         run(Adr.DECIDE);
 
-        assertEquals(logged(decided(THE_USER)), changelog(HAT));
-        String written = Files.readString(record(HAT));
+        assertEquals(logged(decided(THE_USER)), changelog(HAT.file()));
+        String written = Files.readString(record(HAT.file()));
         assertTrue(
                 written.indexOf(row(Adr.APPROVED_BY, THE_USER)) < written.indexOf(Adr.CHANGELOG),
                 written);
@@ -510,49 +514,51 @@ class AdrTest {
 
     @Test
     void anApprovalOfARecordThatIsDecidedAddsItsOwnLineAfterTheFirst() throws IOException {
-        run(Adr.ADD, HAT_TITLE);
-        run(List.of(GRETA), Adr.DECIDE, FIRST);
+        run(Adr.ADD, HAT.title());
+        run(List.of(GRETA.name()), Adr.DECIDE, FIRST);
 
-        run(List.of(GRETA, DIGBY), Adr.DECIDE, FIRST);
+        run(List.of(GRETA.name(), DIGBY.name()), Adr.DECIDE, FIRST);
 
-        assertEquals(logged(decided(GRETA), decided(DIGBY)), changelog(HAT));
+        assertEquals(logged(decided(GRETA.name()), decided(DIGBY.name())), changelog(HAT.file()));
     }
 
     @Test
     void updateSendsADecidedRecordBackToReviewAndSaysSinceWhichCommit() throws IOException {
-        run(Adr.ADD, HAT_TITLE);
-        run(List.of(GRETA), Adr.DECIDE);
-        gitHoldsTheDecisionOf(HAT);
+        run(Adr.ADD, HAT.title());
+        run(List.of(GRETA.name()), Adr.DECIDE);
+        gitHoldsTheDecisionOf(HAT.file());
         out.reset();
 
         run(Adr.UPDATE, FIRST);
 
-        assertEquals(lines(record(HAT)), printed());
-        assertEquals(stamped(IN_REVIEW, Adr.PENDING), stamp(HAT));
-        String written = Files.readString(record(HAT));
+        assertEquals(lines(record(HAT.file())), printed());
+        assertEquals(stamped(IN_REVIEW, Adr.PENDING), stamp(HAT.file()));
+        String written = Files.readString(record(HAT.file()));
         assertTrue(written.contains(signed(Adr.UPDATED, THE_USER)), written);
-        assertEquals(logged(decided(GRETA), updated(THE_USER, DECISION, 1)), changelog(HAT));
+        assertEquals(
+                logged(decided(GRETA.name()), updated(THE_USER, DECISION, 1)),
+                changelog(HAT.file()));
     }
 
     @Test
     void updateTakesTheWordsOfTheAuthorAsTheSummary() throws IOException {
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
         run(Adr.DECIDE);
-        gitHoldsTheDecisionOf(HAT);
+        gitHoldsTheDecisionOf(HAT.file());
 
         run(words(Adr.UPDATE, FIRST, sentence(SUMMARY)));
 
         assertTrue(
-                changelog(HAT).contains(lines(updated(THE_USER, DECISION, SUMMARY, 1))),
-                changelog(HAT));
+                changelog(HAT.file()).contains(lines(updated(THE_USER, DECISION, SUMMARY, 1))),
+                changelog(HAT.file()));
     }
 
     @Test
     void updateWithAiSummaryAsksClaudeWithThePromptOfTheRecordsAndTheDiff() throws IOException {
         theSettingsSay(oneFolder().on(Brief.SECTION).text());
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
         run(Adr.DECIDE);
-        gitHoldsTheDecisionOf(HAT);
+        gitHoldsTheDecisionOf(HAT.file());
         List<String> asked =
                 List.of(
                         ofTheTool(Brief.PROGRAM),
@@ -560,21 +566,22 @@ class AdrTest {
                         Brief.PROMPT,
                         Adr.seed(),
                         WHAT_CHANGED);
-        answers.put(typed(asked), "\n" + lines(sentence(SUMMARY_OF_CLAUDE)));
+        answers.put(typed(asked), lines("", sentence(SUMMARY_OF_CLAUDE)));
 
         run(asking(Adr.UPDATE, FIRST).withAiSummary());
 
         assertTrue(ran.contains(asked), ran.toString());
         assertTrue(
-                changelog(HAT).contains(lines(updated(THE_USER, DECISION, SUMMARY_OF_CLAUDE, 1))),
-                changelog(HAT));
+                changelog(HAT.file())
+                        .contains(lines(updated(THE_USER, DECISION, SUMMARY_OF_CLAUDE, 1))),
+                changelog(HAT.file()));
     }
 
     @Test
     void aSummaryOfClaudeNeedsTheBriefsOn() {
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
         run(Adr.DECIDE);
-        gitHoldsTheDecisionOf(HAT);
+        gitHoldsTheDecisionOf(HAT.file());
 
         Refused refused =
                 assertThrows(Refused.class, () -> run(asking(Adr.UPDATE, FIRST).withAiSummary()));
@@ -586,7 +593,7 @@ class AdrTest {
 
     @Test
     void aSummaryIsTheWordsOfTheAuthorOrTheOneOfClaudeAndBothAreRefusedWithTheUsage() {
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
 
         Refused refused =
                 assertThrows(
@@ -599,34 +606,34 @@ class AdrTest {
     @Test
     void updateOfARecordThatIsNotDecidedYetWritesTheRowUpdatedAndAsksGitNothing()
             throws IOException {
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
 
         run(Adr.UPDATE, FIRST);
 
-        assertEquals(stamped(DRAFT, Adr.PENDING), stamp(HAT));
-        String written = Files.readString(record(HAT));
+        assertEquals(stamped(DRAFT, Adr.PENDING), stamp(HAT.file()));
+        String written = Files.readString(record(HAT.file()));
         assertTrue(written.contains(signed(Adr.UPDATED, THE_USER)), written);
-        assertEquals("", changelog(HAT));
+        assertEquals("", changelog(HAT.file()));
         assertEquals(List.of(), ran);
     }
 
     @Test
     void updateOfARecordThatIsAsItWasDecidedIsRefused() throws IOException {
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
         run(Adr.DECIDE);
-        gitHoldsTheDecisionOf(HAT);
-        answers.put(difference(path(RECORDS, HAT), DECISION), "");
+        gitHoldsTheDecisionOf(HAT.file());
+        answers.put(difference(path(RECORDS, HAT.file()), DECISION), "");
 
         Refused refused = assertThrows(Refused.class, () -> run(Adr.UPDATE, FIRST));
 
         assertEquals(Adr.AS_DECIDED.formatted(FIRST, DECISION), refused.getMessage());
-        assertEquals(stamped(DECIDED, THE_USER), stamp(HAT));
+        assertEquals(stamped(DECIDED, THE_USER), stamp(HAT.file()));
     }
 
     @Test
     void diffPrintsWhatGitSaysOfARecordAgainstItsLastDecision() {
-        run(Adr.ADD, HAT_TITLE);
-        gitHoldsTheDecisionOf(HAT);
+        run(Adr.ADD, HAT.title());
+        gitHoldsTheDecisionOf(HAT.file());
         out.reset();
 
         run(Adr.DIFF, FIRST);
@@ -637,8 +644,8 @@ class AdrTest {
     @Test
     void diffTakesItsCommitsBeforeTheDashesAsGitDoes() {
         String between = AdrFixtures.A_DIFFERENCE;
-        run(Adr.ADD, HAT_TITLE);
-        answers.put(difference(path(RECORDS, HAT), A_COMMIT, ANOTHER_COMMIT), between);
+        run(Adr.ADD, HAT.title());
+        answers.put(difference(path(RECORDS, HAT.file()), A_COMMIT, ANOTHER_COMMIT), between);
         out.reset();
 
         run(asking(Adr.DIFF, A_COMMIT, ANOTHER_COMMIT).afterTheDashes(FIRST));
@@ -648,10 +655,10 @@ class AdrTest {
 
     @Test
     void diffWithoutANumberTakesEveryRecordThatHasADecision() {
-        run(Adr.ADD, HAT_TITLE);
-        run(Adr.ADD, BEARD_TITLE);
-        gitHoldsTheDecisionOf(HAT);
-        answers.put(history(DECIDED, path(RECORDS, BEARD)), "");
+        run(Adr.ADD, HAT.title());
+        run(Adr.ADD, BEARD.title());
+        gitHoldsTheDecisionOf(HAT.file());
+        answers.put(history(DECIDED, path(RECORDS, BEARD.file())), "");
         out.reset();
 
         run(Adr.DIFF);
@@ -661,8 +668,8 @@ class AdrTest {
 
     @Test
     void diffOfARecordGitHoldsNoDecisionOfIsRefusedByItsNumber() {
-        run(Adr.ADD, HAT_TITLE);
-        answers.put(history(DECIDED, path(RECORDS, HAT)), "");
+        run(Adr.ADD, HAT.title());
+        answers.put(history(DECIDED, path(RECORDS, HAT.file())), "");
 
         Refused refused = assertThrows(Refused.class, () -> run(Adr.DIFF, FIRST));
 
@@ -672,27 +679,27 @@ class AdrTest {
     @Test
     void addAlwaysAppendsTheNumberAfterTheLast() throws IOException {
         Files.createDirectories(records());
-        Files.writeString(record(named(3, "the-third")), lines(titled(3, "The third")));
-        Files.writeString(record(named(12, OLDER_NAME)), lines(titled(12, OLDER_TITLE)));
+        Files.writeString(record(named(3, BEARD.name())), lines(titled(3, BEARD.title())));
+        Files.writeString(record(OLDER.file()), lines(titled(OLDER.number(), OLDER.title())));
 
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
 
-        assertTrue(Files.isRegularFile(record(named(13, HAT_NAME))), printed());
+        assertTrue(Files.isRegularFile(record(named(OLDER.number() + 1, HAT.name()))), printed());
     }
 
     @Test
     void addWritesFromTheTemplateOfTheFolderWhenInitPutOneThere() throws IOException {
-        String template = Adr.TITLE + "%s %s, %s";
+        String template = AdrFixtures.OF_THE_FOLDER;
         Files.createDirectories(records());
         Files.writeString(
                 record(Adr.TEMPLATE),
                 lines(template.formatted(Adr.THE_NUMBER, Adr.THE_TITLE, Adr.THE_DATE)));
 
-        run(Adr.ADD, SHORT_TITLE);
+        run(Adr.ADD, SHORT.title());
 
         assertEquals(
-                lines(template.formatted(Adr.NUMBER.formatted(1), SHORT_TITLE, TODAY)),
-                Files.readString(record(SHORT)));
+                lines(template.formatted(Adr.NUMBER.formatted(1), SHORT.title(), TODAY)),
+                Files.readString(record(SHORT.file())));
     }
 
     @Test
@@ -701,27 +708,27 @@ class AdrTest {
         String template = AdrFixtures.ITS_TEMPLATE;
         theSettingsSay(oneFolder(key(Adr.OWN_TEMPLATE), mine.getFileName().toString()).text());
 
-        Refused refused = assertThrows(Refused.class, () -> run(Adr.ADD, SHORT_TITLE));
+        Refused refused = assertThrows(Refused.class, () -> run(Adr.ADD, SHORT.title()));
         assertEquals(
                 Adr.NO_TEMPLATE.formatted(
                         Init.SETTINGS, Adr.OWN_TEMPLATE, Refused.noFile(mine).getMessage()),
                 refused.getMessage());
 
         Files.writeString(mine, lines(template.formatted(Adr.THE_NUMBER)));
-        run(Adr.ADD, SHORT_TITLE);
+        run(Adr.ADD, SHORT.title());
         assertEquals(
                 lines(template.formatted(Adr.NUMBER.formatted(1))),
-                Files.readString(record(SHORT)));
+                Files.readString(record(SHORT.file())));
     }
 
     @Test
     void withoutSettingsTheRecordsAreInDocsAdr() throws IOException {
         Files.delete(folder.resolve(Init.SETTINGS));
 
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
 
         assertTrue(
-                Files.isRegularFile(folder.resolve(ofTheTool(Adr.RECORDS)).resolve(HAT)),
+                Files.isRegularFile(folder.resolve(ofTheTool(Adr.RECORDS)).resolve(HAT.file())),
                 printed());
     }
 
@@ -731,7 +738,7 @@ class AdrTest {
 
     /// Runs the words on the set of that name, as `--records <name>` asks.
     private void runOn(String records, String... words) {
-        run(asking(words).approvedBy(GRETA).on(records));
+        run(asking(words).approvedBy(GRETA.name()).on(records));
     }
 
     private Path ofTheGuild(String name) {
@@ -742,37 +749,37 @@ class AdrTest {
     void aCommandWithoutRecordsWorksOnTheFirstFolderTheSettingsName() throws IOException {
         theSettingsNameTwoSets();
 
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
 
-        assertEquals(lines(record(HAT)), printed());
+        assertEquals(lines(record(HAT.file())), printed());
     }
 
     @Test
     void addWithRecordsWritesIntoThatFolderWithANumberOfItsOwn() throws IOException {
         theSettingsNameTwoSets();
-        run(Adr.ADD, HAT_TITLE);
-        run(Adr.ADD, BEARD_TITLE);
+        run(Adr.ADD, HAT.title());
+        run(Adr.ADD, BEARD.title());
         out.reset();
 
-        runOn(GUILD, Adr.ADD, PAGES_TITLE);
+        runOn(GUILD, Adr.ADD, PAGES.title());
 
-        assertEquals(lines(ofTheGuild(PAGES)), printed());
+        assertEquals(lines(ofTheGuild(PAGES.file())), printed());
     }
 
     @Test
     void listPrintsTheRecordsOfTheFirstFolderAndWithRecordsTheOnesOfThatFolder()
             throws IOException {
         theSettingsNameTwoSets();
-        run(Adr.ADD, HAT_TITLE);
-        runOn(GUILD, Adr.ADD, PAGES_TITLE);
+        run(Adr.ADD, HAT.title());
+        runOn(GUILD, Adr.ADD, PAGES.title());
         out.reset();
 
         run(Adr.LIST);
-        assertEquals(lines(listed(1, DRAFT, TODAY, HAT_TITLE)), printed());
+        assertEquals(lines(listed(1, DRAFT, TODAY, HAT.title())), printed());
         out.reset();
 
         runOn(GUILD, Adr.LIST);
-        assertEquals(lines(listed(1, DRAFT, TODAY, PAGES_TITLE)), printed());
+        assertEquals(lines(listed(1, DRAFT, TODAY, PAGES.title())), printed());
     }
 
     @ParameterizedTest
@@ -780,22 +787,22 @@ class AdrTest {
     void aSubcommandWithRecordsTakesTheRecordOfThatNumberInThatFolder(String subcommand)
             throws IOException {
         theSettingsNameTwoSets();
-        run(Adr.ADD, HAT_TITLE);
-        runOn(GUILD, Adr.ADD, PAGES_TITLE);
+        run(Adr.ADD, HAT.title());
+        runOn(GUILD, Adr.ADD, PAGES.title());
         out.reset();
 
         runOn(GUILD, subcommand, FIRST);
 
-        assertEquals(lines(ofTheGuild(PAGES)), printed());
-        assertEquals(stamped(DRAFT, Adr.PENDING), stamp(HAT));
+        assertEquals(lines(ofTheGuild(PAGES.file())), printed());
+        assertEquals(stamped(DRAFT, Adr.PENDING), stamp(HAT.file()));
     }
 
     @Test
     void diffWithRecordsAsksGitForTheRecordOfThatFolder() throws IOException {
         String said = AdrFixtures.A_DIFFERENCE_OF_THE_GUILD;
         theSettingsNameTwoSets();
-        runOn(GUILD, Adr.ADD, PAGES_TITLE);
-        answers.put(difference(path(RECORDS_OF_THE_GUILD, PAGES), A_COMMIT), said);
+        runOn(GUILD, Adr.ADD, PAGES.title());
+        answers.put(difference(path(RECORDS_OF_THE_GUILD, PAGES.file()), A_COMMIT), said);
         out.reset();
 
         run(asking(Adr.DIFF, A_COMMIT).afterTheDashes(FIRST).on(GUILD));
@@ -811,7 +818,7 @@ class AdrTest {
         Refused refused = assertThrows(Refused.class, () -> runOn(gnomes, Adr.LIST));
 
         assertEquals(
-                Adr.NO_RECORDS_NAMED.formatted(gnomes, String.join(Adr.AND, BURROW, GUILD)),
+                Adr.NO_RECORDS_NAMED.formatted(gnomes, Refused.listed(List.of(BURROW, GUILD))),
                 refused.getMessage());
     }
 
@@ -844,32 +851,32 @@ class AdrTest {
     @Test
     void aSetWithWordsOfItsOwnIsMovedInThoseWords() throws IOException {
         theGuildHasWordsOfItsOwn();
-        runOn(GUILD, Adr.ADD, PAGES_TITLE);
+        runOn(GUILD, Adr.ADD, PAGES.title());
 
         runOn(GUILD, Adr.REVIEW, FIRST);
-        assertEquals(PROPOSED, statusOfTheGuilds(PAGES));
+        assertEquals(PROPOSED, statusOfTheGuilds(PAGES.file()));
 
         runOn(GUILD, Adr.DECIDE, FIRST);
-        assertEquals(ACCEPTED, statusOfTheGuilds(PAGES));
+        assertEquals(ACCEPTED, statusOfTheGuilds(PAGES.file()));
     }
 
     @Test
     void theFirstSetKeepsTheWordsOfTheRepositoryBesideASetWithItsOwn() throws IOException {
         theGuildHasWordsOfItsOwn();
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, HAT.title());
 
         run(Adr.REVIEW, FIRST);
 
-        assertEquals(stamped(IN_REVIEW, Adr.PENDING), stamp(HAT));
+        assertEquals(stamped(IN_REVIEW, Adr.PENDING), stamp(HAT.file()));
     }
 
     @Test
     void updateReadsTheDecisionOfASetInTheWordOfThatSet() throws IOException {
         theGuildHasWordsOfItsOwn();
-        runOn(GUILD, Adr.ADD, PAGES_TITLE);
+        runOn(GUILD, Adr.ADD, PAGES.title());
         runOn(GUILD, Adr.DECIDE, FIRST);
         // git is asked for the word of the set, and holds no commit with it
-        answers.put(history(ACCEPTED, path(RECORDS_OF_THE_GUILD, PAGES)), "");
+        answers.put(history(ACCEPTED, path(RECORDS_OF_THE_GUILD, PAGES.file())), "");
 
         Refused refused = assertThrows(Refused.class, () -> runOn(GUILD, Adr.UPDATE, FIRST));
 
@@ -895,32 +902,32 @@ class AdrTest {
 
     @Test
     void listPrintsALinePerRecordByNumberWithStatusDateAndTitle() {
-        run(Adr.ADD, PAGES_TITLE);
-        run(Adr.ADD, HAT_TITLE);
+        run(Adr.ADD, PAGES.title());
+        run(Adr.ADD, HAT.title());
         out.reset();
 
         run(Adr.LIST);
 
         assertEquals(
-                lines(listed(1, DRAFT, TODAY, PAGES_TITLE), listed(2, DRAFT, TODAY, HAT_TITLE)),
+                lines(listed(1, DRAFT, TODAY, PAGES.title()), listed(2, DRAFT, TODAY, HAT.title())),
                 printed());
     }
 
     @Test
     void anApprovalOfANumberNoRecordHasIsRefused() {
         String seven = AdrFixtures.NO_RECORD;
-        run(Adr.ADD, PAGES_TITLE);
+        run(Adr.ADD, PAGES.title());
 
         Refused refused =
-                assertThrows(Refused.class, () -> fix(List.of(ARCHIE), Adr.DECIDE, seven));
+                assertThrows(Refused.class, () -> fix(List.of(ARCHIE.name()), Adr.DECIDE, seven));
 
         assertEquals(Adr.NO_RECORD.formatted(seven), refused.getMessage());
     }
 
     @Test
     void theUsageOfTheHelpSaysWhatEachFormDoesInOneColumn() {
-        String usage = Adr.HELP.substring(Adr.HELP.indexOf("USAGE"), Adr.HELP.indexOf("COMMANDS"));
-        Pattern said = Pattern.compile("(?<= {3})\\S");
+        String usage = CommandFixtures.theUsageIn(Adr.HELP);
+        Pattern said = Pattern.compile(CommandFixtures.SAID_OF_A_FORM);
 
         List<Integer> columns =
                 usage.lines()

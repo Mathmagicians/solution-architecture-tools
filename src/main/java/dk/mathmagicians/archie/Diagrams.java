@@ -1,5 +1,7 @@
 package dk.mathmagicians.archie;
 
+import dk.mathmagicians.archie.atlassian.Markdown;
+import dk.mathmagicians.archie.atlassian.Pages;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
@@ -10,11 +12,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -73,16 +71,22 @@ final class Diagrams {
     static final String IMAGE = "diagrams.image";
     static final String MERMAID_IMAGE = "diagrams.mermaid-image";
 
-    private static final String MERMAID_LANGUAGE = "mermaid";
+    private static final String MERMAID_LANGUAGE = Markdown.MERMAID;
+    private static final String PLANTUML_LANGUAGE = "plantuml";
+
+    /// the endings our sources are written with
+    static final String PUML = ".puml";
+
+    static final String MMD = ".mmd";
 
     /// the language Kroki draws a file as, by the end of its name
     private static final Map<String, String> LANGUAGES =
             Map.of(
-                    ".puml",
-                    "plantuml",
+                    PUML,
+                    PLANTUML_LANGUAGE,
                     ".plantuml",
-                    "plantuml",
-                    ".mmd",
+                    PLANTUML_LANGUAGE,
+                    MMD,
                     MERMAID_LANGUAGE,
                     ".mermaid",
                     MERMAID_LANGUAGE);
@@ -90,22 +94,23 @@ final class Diagrams {
     /// its subcommands of its own, as they are typed
     static final String GENERATE = "generate";
 
-    static final String STATUS = "status";
+    static final String STATUS = Archie.STATUS;
 
-    static final String SVG = ".svg";
+    static final String SVG = Pages.SVG;
 
     /// the style as the jar holds it
     private static final String SEED = "diagrams.css";
 
     /// Kroki and the container beside it that draws Mermaid, on a network of their own
-    private static final String KROKI = "archie-kroki";
+    static final String KROKI = "archie-kroki";
 
-    private static final String MERMAID = KROKI + "-mermaid";
+    static final String MERMAID = KROKI + "-mermaid";
     private static final String DOCKER = Archie.DOCKER;
     private static final String NETWORK = "network";
-    private static final String FILTER = "--filter";
-    private static final String OURS = "name=" + KROKI;
-    private static final String FORMAT = "--format";
+    private static final String ON_NETWORK = "--network";
+    private static final String FILTER = Slidev.FILTER;
+    private static final String OURS = Slidev.NAMED + KROKI;
+    private static final String FORMAT = Slidev.FORMAT;
 
     /// the port Kroki listens on in its image
     private static final String IN_IMAGE_PORT = "8000";
@@ -338,19 +343,11 @@ final class Diagrams {
                         : images
                                 + " "
                                 + STYLE_MARK.formatted(
-                                        sha256(style.getBytes(StandardCharsets.UTF_8)));
+                                        Sha256.of(style.getBytes(StandardCharsets.UTF_8)));
         try {
-            return MARK.formatted(sha256(Files.readAllBytes(diagram)), drawnWith);
+            return MARK.formatted(Sha256.of(Files.readAllBytes(diagram)), drawnWith);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
-        }
-    }
-
-    private static String sha256(byte[] bytes) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
         }
     }
 
@@ -358,7 +355,7 @@ final class Diagrams {
     private static boolean ours(Path file) {
         for (Path part : file) {
             String name = part.toString();
-            if (name.equals("node_modules") || name.startsWith(".")) {
+            if (name.equals(Slidev.PACKAGES) || name.startsWith(".")) {
                 return false;
             }
         }
@@ -384,23 +381,23 @@ final class Diagrams {
             docker.run(
                     List.of(
                             DOCKER,
-                            "run",
+                            Slidev.RUN,
                             "-d",
-                            "--rm",
-                            "--name",
+                            Slidev.ONCE,
+                            Slidev.NAME,
                             MERMAID,
-                            "--network",
+                            ON_NETWORK,
                             KROKI,
                             settings.value(MERMAID_IMAGE)));
             docker(
                     List.of(
                             DOCKER,
-                            "run",
+                            Slidev.RUN,
                             "-d",
-                            "--rm",
-                            "--name",
+                            Slidev.ONCE,
+                            Slidev.NAME,
                             KROKI,
-                            "--network",
+                            ON_NETWORK,
                             KROKI,
                             // on this machine only
                             "-p",
@@ -432,11 +429,9 @@ final class Diagrams {
     /// Stops what of Kroki is up, and prints it; Docker is asked first, so a run with nothing up
     /// stops nothing.
     private void down() {
-        List<String> up = listed(List.of(DOCKER, Slidev.PS, FILTER, OURS, FORMAT, "{{.Names}}"));
+        List<String> up = listed(Slidev.Docker.up(KROKI));
         if (!up.isEmpty()) {
-            List<String> stop = new ArrayList<>(List.of(DOCKER, "stop"));
-            stop.addAll(up);
-            docker(stop);
+            docker(Slidev.Docker.stop(up));
         }
         // the name of the container that draws Mermaid starts as the network is named
         if (listed(List.of(DOCKER, NETWORK, "ls", FILTER, OURS, FORMAT, "{{.Name}}"))
@@ -490,7 +485,7 @@ final class Diagrams {
                 HttpResponse<String> drawn =
                         http.send(
                                 HttpRequest.newBuilder(URI.create(DRAW.formatted(port, language)))
-                                        .header("Content-Type", "text/plain")
+                                        .header(Archie.CONTENT_TYPE, "text/plain")
                                         .POST(HttpRequest.BodyPublishers.ofFile(diagram))
                                         .build(),
                                 HttpResponse.BodyHandlers.ofString());
@@ -499,7 +494,7 @@ final class Diagrams {
                 throw new UncheckedIOException(e);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                return new Slidev.Docker.Answer(0, "interrupted");
+                return new Slidev.Docker.Answer(0, Refused.INTERRUPTED);
             }
         }
     }

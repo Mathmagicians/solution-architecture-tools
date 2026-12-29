@@ -53,7 +53,7 @@ class FromStorageTest {
 
     /// The Markdown a page is pulled as, a line each, without the line break that closes it.
     private static String markdown(Object... parts) {
-        return String.join("\n", lines(parts));
+        return FileFixtures.text(parts);
     }
 
     static Stream<Arguments> anImageOfConfluenceAndItsLine() {
@@ -73,19 +73,20 @@ class FromStorageTest {
                 Arguments.of("of two sizes as near, the smaller is taken", sized(hat, 344), small),
                 Arguments.of(
                         "a width that is no whole number comes without a size",
-                        sized(hat, "50%"),
+                        sized(hat, StorageFixtures.HALF_THE_PAGE),
                         unsized));
     }
 
     @Test
     void aPageInALayoutIsPulledTopToBottomWithoutTheDayOfItsFirstCell() {
-        String ladder = "The ladder";
-        String command = "One command.";
+        String ladder = Trench.LADDER.name();
+        String command = WE_DIG;
         assertEquals(
                 markdown(FileFixtures.heading(ladder), "", command, "", fence(BASH, MAKE_CHECK)),
                 pulled(
                         layout(
-                                asWideAsThePage(updated("2026-12-14") + heading(ladder)),
+                                asWideAsThePage(
+                                        updated(ConfluenceFixtures.THAT_DAY) + heading(ladder)),
                                 sideBySide(paragraph(command), codeOf(BASH, MAKE_CHECK)))));
     }
 
@@ -101,7 +102,7 @@ class FromStorageTest {
                 macro(
                         Name.EXPAND,
                         parameter(Name.TITLE, title),
-                        parameter("breakoutWidth", "1011"),
+                        StorageFixtures.itsWidth(),
                         richText(body)));
     }
 
@@ -117,9 +118,9 @@ class FromStorageTest {
     }
 
     static Stream<Arguments> aFoldOfConfluenceAndItsBlock() {
-        String seeTheLadder = "Click to see the ladder";
-        String up = "Up.";
-        String theWayOut = "The way out is up.";
+        String seeTheLadder = Trench.see(Trench.LADDER.name());
+        String up = Trench.DEEP;
+        String theWayOut = Trench.DEEPER;
         return Stream.of(
                 Arguments.of(
                         "a fold comes as the block a browser folds, its title the summary",
@@ -127,8 +128,8 @@ class FromStorageTest {
                         folded(seeTheLadder, WE_DIG)),
                 Arguments.of(
                         "the title of a fold comes with its characters as they are read",
-                        fold("Dig &amp; climb the ladder", paragraph(up)),
-                        folded("Dig & climb the ladder", up)),
+                        fold(StorageFixtures.escaped(Trench.DIG_AND_CLIMB), paragraph(up)),
+                        folded(Trench.DIG_AND_CLIMB, up)),
                 Arguments.of(
                         "a code block in a fold ends itself, and the fold ends after what follows it",
                         fold(seeTheLadder, code(BASH, DIG_UP), paragraph(theWayOut))
@@ -151,7 +152,7 @@ class FromStorageTest {
     }
 
     static Stream<Arguments> anInfoPanelOfConfluenceAndItsQuote() {
-        String green = "Green";
+        String green = Trench.GREEN;
         return Stream.of(
                 Arguments.of(
                         "a paragraph and a list of an info panel come as one quote",
@@ -186,8 +187,12 @@ class FromStorageTest {
         assertEquals(quote, pulled(storage));
     }
 
+    /// The letter and its entity, typed here: that the one is pulled as the other is what the test
+    /// proves.
     @Test
     void aLetterConfluenceWritesAsAnEntityIsPulledAsTheLetter() {
-        assertEquals("`Grün`", pulled(paragraph("<code>Gr&uuml;n</code>")));
+        assertEquals(
+                FileFixtures.code("Grün"),
+                pulled(paragraph(StorageFixtures.inlineCode("Gr&uuml;n"))));
     }
 }

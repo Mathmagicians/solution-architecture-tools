@@ -132,6 +132,15 @@ UNIT <passed>/<total> | BDD <passed>/<total> | <pending> pending | <failed> fail
 - themathmagician's code and intent change only on their explicit approval. What they wrote, a class, a name, a test, a
   comment, is the style and voice to follow; a move, a trim, a rename, or a rewrite of it is its own proposal with
   its own go, never part of a go on something else. Ask and discuss first.
+- What a standard decides is never asked. The README, this file, and the skills are read before a question is
+  listed: a string typed a second time, a document a change made stale, is a defect against them, fixed in the
+  change that finds it and named in the report. An open question is what no standard decides.
+- The code is written on more than one machine, and commits arrive from the other. A finding, a question, and a
+  task are read against the code and the log as they are, before they are carried into a reply: what a commit
+  answered leaves the list.
+- The other machine gathers ideas: its commits write the spec, the maps and the catalog under `docs/releases`.
+  What is specced is built here. When commits arrive, what they changed under `docs/releases` is read first,
+  and the reply says what was specced, its state, and what its next gate waits on.
 - A command themathmagician asks you to run is a request for its result. When it fails, report the cause and the fix you
   would make, and stop. This holds for files you own too: a dependency, a plugin, a Makefile target.
 - The sandbox is one of the Security settings, and work stays inside it. A command you start runs in the sandbox
@@ -162,6 +171,9 @@ UNIT <passed>/<total> | BDD <passed>/<total> | <pending> pending | <failed> fail
   Where no target runs the tool, that is a finding, and the file stays as it is.
 - Push back once when a request breaks a README standard. When they confirm, do it and record the deviation in the
   PR description.
+- Done is a gate. The `software-factory` skill holds the line a change moves down and the gate at each station:
+  a task, a fix, a document is reported as done after its checks ran, with their evidence, and has its own word
+  until then.
 - Plumbing is run before it is declared done: `make build` for Gradle changes, `make <target>` for Makefile
   changes, a pushed branch and `gh run watch` for a workflow. You run the make target; the push and the watch are
   themathmagician's, or yours when asked. Until one has run, the plumbing is reported as written, not as done.
@@ -186,4 +198,5 @@ UNIT <passed>/<total> | BDD <passed>/<total> | <pending> pending | <failed> fail
 - The toolchain of the repository the tool is carved out of needs no review and no go to enter here: what its
   build already uses, such as SnakeYAML and Cucumber on the JUnit Platform.
 - Write feature or domain code when themathmagician asks for it.
-- Keep to the asked scope. List everything else as findings.
+- Keep to the asked scope. What no standard decides is listed as a finding. A defect against a standard is never
+  listed: it is fixed as its kind, the `software-factory` skill, A defect and its kind.

@@ -1,6 +1,7 @@
 package dk.mathmagicians.archie.atlassian;
 
 import dk.mathmagicians.archie.Refused;
+import dk.mathmagicians.archie.Sha256;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
@@ -8,12 +9,9 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -182,9 +180,6 @@ final class Issues {
     static final String HANGS_ON_NO_ISSUE = "%s: jira-sync: children needs jira-key";
     static final String PARENT_FIRST = "%s: its parent is not in Jira, push it first: %s";
     static final String NO_TRANSITION = "%s: no transition to %s; it can go to: %s";
-
-    /// between the statuses a refusal lists
-    static final String AND = ", ";
 
     static final String NO_TYPE = "%s has no issue type %s";
     static final String NOT_HELD = "%s: its description does not hold: %s";
@@ -429,7 +424,7 @@ final class Issues {
                 return;
             }
         }
-        throw new Refused(NO_TRANSITION, key, status, String.join(AND, reached));
+        throw new Refused(NO_TRANSITION, key, status, Refused.listed(reached));
     }
 
     /// Adds the text, Jira wiki markup, as a paragraph at the end of the description of an issue.
@@ -510,7 +505,7 @@ final class Issues {
                     Thread.sleep(2000);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    throw new Refused(MOVE_FAILED, key, type, "interrupted");
+                    throw new Refused(MOVE_FAILED, key, type, Refused.INTERRUPTED);
                 }
             }
         }
@@ -583,13 +578,6 @@ final class Issues {
     }
 
     private static String sha256(String text) {
-        try {
-            return HexFormat.of()
-                    .formatHex(
-                            MessageDigest.getInstance("SHA-256")
-                                    .digest(text.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return Sha256.of(text.getBytes(StandardCharsets.UTF_8));
     }
 }

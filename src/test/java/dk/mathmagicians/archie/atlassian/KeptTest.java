@@ -4,7 +4,6 @@ import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.TD;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.WRITTEN_ON;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.asHeld;
-import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.checksum;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.commented;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.drawing;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.drawn;
@@ -22,6 +21,10 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.widenedFold;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.widenedTable;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.withAnId;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.written;
+import static dk.mathmagicians.archie.atlassian.Trench.FLOW;
+import static dk.mathmagicians.archie.atlassian.Trench.UP;
+import static dk.mathmagicians.archie.atlassian.Trench.WE_DIG_A_WAY;
+import static dk.mathmagicians.archie.atlassian.Trench.WHY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.stream.Stream;
@@ -32,20 +35,20 @@ import org.junit.jupiter.params.provider.MethodSource;
 class KeptTest {
 
     static Stream<Arguments> aPageWhatItsFileGivesAndWhatAPushWrites() {
-        String why = heading("Why");
-        String up = paragraph("We dig up.");
-        String upInBold = paragraph("We dig " + strong("up") + ".");
-        String down = paragraph("We dig down.");
-        String climb = paragraph("Then we climb.");
-        String rest = paragraph("Then we rest.");
-        String signs = table(headerRow("Sign", "Means"), row(TD, "up", "the way out"));
-        String ladder = "The ladder";
-        String commentedOn = withAnId(paragraph("We dig " + commented("up") + "."));
-        String theirs = "The ladder-17.drawio";
-        String ours = "ladder.drawio";
-        String sum = checksum("drawn");
-        String drawnAgain = drawn(ours, checksum("drawn again"), "102", "52");
-        String before = updated(Plan.DAY.format(WRITTEN_ON));
+        String why = heading(WHY);
+        String up = paragraph(WE_DIG_A_WAY.formatted(UP));
+        String upInBold = paragraph(WE_DIG_A_WAY.formatted(strong(UP)));
+        String down = paragraph(WE_DIG_A_WAY.formatted(Trench.DOWN));
+        String climb = paragraph(Trench.THEN_WE_CLIMB);
+        String rest = paragraph(Trench.THEN_WE_REST);
+        String signs = table(headerRow(Trench.SIGN, Trench.MEANS), row(TD, UP, Trench.THE_WAY_OUT));
+        String ladder = Trench.LADDER.name();
+        String commentedOn = withAnId(paragraph(WE_DIG_A_WAY.formatted(commented(UP))));
+        String theirs = Trench.THEIR_DRAWING;
+        String ours = FLOW.file();
+        String sum = FLOW.checksum();
+        String drawnAgain = drawn(ours, Trench.ANOTHER_CHECKSUM, FLOW.width(), FLOW.height());
+        String before = updated(ConfluenceFixtures.THAT_DAY);
         String after = updated(Plan.DAY.format(WRITTEN_ON.plusDays(1)));
         String asItIs = asHeld(withAnId(why), withAnId(upInBold), widenedTable(signs), emptyLine());
         String dated = asHeld(before, withAnId(up));
@@ -77,18 +80,18 @@ class KeptTest {
                 Arguments.of(
                         "a comment stays on its words where the line around them changes",
                         asHeld(commentedOn),
-                        paragraph("We dig up, and then we rest."),
-                        paragraph("We dig " + commented("up") + ", and then we rest.")),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(UP)),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(commented(UP)))),
                 Arguments.of(
                         "a comment on words that stand twice stays on the ones it was put on",
-                        asHeld(withAnId(paragraph("Up we dig, " + commented("up") + " we go."))),
-                        paragraph("Up we dig, up and up we go."),
-                        paragraph("Up we dig, " + commented("up") + " and up we go.")),
+                        asHeld(withAnId(paragraph(Trench.UP_WE_GO.formatted(commented(UP))))),
+                        paragraph(Trench.UP_AND_UP_WE_GO.formatted(UP)),
+                        paragraph(Trench.UP_AND_UP_WE_GO.formatted(commented(UP)))),
                 Arguments.of(
                         "a comment under the day of the update stays where the day is written",
-                        asHeld(before, withAnId(heading(commented("Why"))), withAnId(down)),
+                        asHeld(before, withAnId(heading(commented(WHY))), withAnId(down)),
                         after + why + up,
-                        after + heading(commented("Why")) + up),
+                        after + heading(commented(WHY)) + up),
                 Arguments.of(
                         "a comment goes with its words where the file no longer has them",
                         asHeld(commentedOn),
@@ -102,7 +105,7 @@ class KeptTest {
                 Arguments.of(
                         "a drawing whose file is the one the page was drawn from stays its macro",
                         asHeld(drawnFrom(ours, sum), withAnId(down)),
-                        drawn(ours, sum, "102", "52") + up,
+                        drawn(FLOW) + up,
                         written(drawnFrom(ours, sum), up)),
                 Arguments.of(
                         "a drawing whose file changed is drawn again",

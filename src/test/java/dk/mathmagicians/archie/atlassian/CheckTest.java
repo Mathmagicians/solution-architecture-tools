@@ -9,7 +9,7 @@ import static dk.mathmagicians.archie.atlassian.Trench.EPIC;
 import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
 import static dk.mathmagicians.archie.atlassian.Trench.SITE;
 import static dk.mathmagicians.archie.atlassian.Trench.STORY;
-import static dk.mathmagicians.archie.atlassian.Trench.THE_TRENCH;
+import static dk.mathmagicians.archie.atlassian.Trench.TRENCH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import dk.mathmagicians.archie.Printed;
@@ -48,10 +48,14 @@ class CheckTest {
 
     @Test
     void confluenceAnswersWithThePageThePagesHangUnder() {
-        Confluence.check(answering(json(object("title", THE_TRENCH))), SITE, ROOT, out.stream());
+        Confluence.check(
+                answering(json(object(InConfluence.Field.TITLE, TRENCH.title()))),
+                SITE,
+                ROOT,
+                out.stream());
 
         assertEquals(List.of(Plan.PAGE.formatted(ROOT)), asked);
-        assertEquals(printed(Confluence.ANSWERS.formatted(SITE, THE_TRENCH)), out.portable());
+        assertEquals(printed(Confluence.ANSWERS.formatted(SITE, TRENCH.title())), out.portable());
     }
 
     @Test

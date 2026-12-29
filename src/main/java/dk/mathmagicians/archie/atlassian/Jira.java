@@ -1,6 +1,7 @@
 package dk.mathmagicians.archie.atlassian;
 
 import dk.mathmagicians.archie.Account;
+import dk.mathmagicians.archie.Archie;
 import dk.mathmagicians.archie.Refused;
 import dk.mathmagicians.archie.Settings;
 import java.io.PrintStream;
@@ -15,12 +16,12 @@ public final class Jira {
     /// its subcommands, as they are typed
     public static final String RENDER = Atlassian.RENDER;
 
-    public static final String STATUS = "status";
-    public static final String PUSH = "push";
-    public static final String DIFF = "diff";
-    public static final String PULL = "pull";
+    public static final String STATUS = Archie.STATUS;
+    public static final String PUSH = Atlassian.PUSH;
+    public static final String DIFF = Archie.DIFF;
+    public static final String PULL = Atlassian.PULL;
     public static final String SHOW = "show";
-    public static final String LIST = "list";
+    public static final String LIST = Archie.LIST;
     public static final String TYPES = "types";
     public static final String MOVE = "move";
     public static final String RETYPE = "retype";

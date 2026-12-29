@@ -2,8 +2,6 @@ package dk.mathmagicians.archie.atlassian;
 
 import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
 import static dk.mathmagicians.archie.Gnomes.GRETA;
-import static dk.mathmagicians.archie.Gnomes.GRETAS_ACCOUNT;
-import static dk.mathmagicians.archie.Gnomes.GUILD;
 import static dk.mathmagicians.archie.Gnomes.OLAV;
 import static dk.mathmagicians.archie.Gnomes.PROJECT;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
@@ -25,7 +23,9 @@ import static dk.mathmagicians.archie.atlassian.IssueFixtures.queuedAs;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.taking;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.task;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.transition;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.transitionTo;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.transitions;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.typeLine;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.types;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.valued;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.keyed;
@@ -41,7 +41,6 @@ import static dk.mathmagicians.archie.atlassian.Trench.CUT;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
 import static dk.mathmagicians.archie.atlassian.Trench.DIG;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETA_GNOME;
 import static dk.mathmagicians.archie.atlassian.Trench.HIGH;
 import static dk.mathmagicians.archie.atlassian.Trench.IN_PROGRESS;
 import static dk.mathmagicians.archie.atlassian.Trench.ISSUES;
@@ -56,6 +55,7 @@ import static dk.mathmagicians.archie.atlassian.Trench.WARNING;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import dk.mathmagicians.archie.Gnomes;
 import dk.mathmagicians.archie.Printed;
 import dk.mathmagicians.archie.Refused;
 import dk.mathmagicians.archie.atlassian.Issues.Field;
@@ -92,10 +92,10 @@ class IssuesTest {
         jira.answers(
                 Issues.PROJECT.formatted(PROJECT),
                 types(
-                        issueType(Trench.TASK_ID, Issues.TASK, 0, false),
-                        issueType(STORY_ID, STORY, 0, false),
-                        issueType(Trench.EPIC_ID, Trench.EPIC, 1, false),
-                        issueType(Trench.SUB_TASK_ID, Trench.SUB_TASK, -1, true)));
+                        issueType(Trench.TASK_ID, Issues.TASK, Trench.LEVEL, false),
+                        issueType(STORY_ID, STORY, Trench.LEVEL, false),
+                        issueType(Trench.EPIC_ID, Trench.EPIC, Trench.ABOVE, false),
+                        issueType(Trench.SUB_TASK_ID, Trench.SUB_TASK, Trench.BELOW, true)));
     }
 
     private Issues tool() {
@@ -110,7 +110,7 @@ class IssuesTest {
 
     /// The key of an issue of the project.
     private static String key(int number) {
-        return PROJECT + "-" + number;
+        return Gnomes.issue(number);
     }
 
     private static String of(String key) {
@@ -132,12 +132,7 @@ class IssuesTest {
 
     /// A paragraph as a description of Jira holds it, closed by an empty line.
     private static String described(String paragraph) {
-        return paragraph + "\n\n";
-    }
-
-    /// The id the stand-in gives the transition to a status.
-    private static String transitionTo(String status) {
-        return "to-" + status;
+        return file(paragraph, "");
     }
 
     private static String created(String type, String summary) {
@@ -180,7 +175,7 @@ class IssuesTest {
                         Issues.TYPE, STORY,
                         Issues.LABELS, LABELLED,
                         Issues.PRIORITY, HIGH,
-                        Issues.ASSIGNEE, GRETA);
+                        Issues.ASSIGNEE, GRETA.name());
         String[] named =
                 Stream.concat(Stream.of(Issues.KEY, key(1)), said.stream()).toArray(String[]::new);
         return Stream.of(
@@ -199,7 +194,7 @@ class IssuesTest {
                         created(STORY, DIG),
                         theTrenchAsSent(DEEP, LABELS)
                                 .priority(HIGH)
-                                .assignedTo(GRETAS_ACCOUNT)
+                                .assignedTo(GRETA.account())
                                 .project(PROJECT)
                                 .type(STORY)
                                 .fields(),
@@ -210,7 +205,7 @@ class IssuesTest {
     @MethodSource("aFileWithoutAKeyAndWhatAPushCreates")
     void theStatusOfAFileWithoutAKeyIsALineAndNothingIsSent(String rule, String file, String line)
             throws IOException {
-        Path trench = issue(TRENCH, file);
+        Path trench = issue(TRENCH.file(), file);
 
         tool().plan(null, false);
 
@@ -224,7 +219,7 @@ class IssuesTest {
     void aPushCreatesTheIssueOfAFileWithoutAKeyAndNamesItInTheFile(
             String rule, String file, String line, Map<String, Object> created, String named)
             throws IOException {
-        Path trench = issue(TRENCH, file);
+        Path trench = issue(TRENCH.file(), file);
 
         tool().plan(null, true);
 
@@ -238,8 +233,8 @@ class IssuesTest {
 
     @Test
     void theIssueOfAFolderIsCreatedFirstAndIsTheParentOfTheIssuesInIt() throws IOException {
-        issue(RUNG, file(title(CUT)));
-        issue(LADDER, file(title(BUILD)));
+        issue(RUNG.file(), RUNG.text());
+        issue(LADDER.file(), LADDER.text());
 
         tool().plan(null, true);
 
@@ -260,13 +255,13 @@ class IssuesTest {
 
     @Test
     void anIssueThatIsAnothersStaysAsItIsAndItsChildrenHangOnIt() throws IOException {
-        String rule = "Write the rule";
+        String rule = Trench.RULES.name();
         issue(
-                md(GUILD, GUILD),
+                Trench.THE_GUILD.inItsFolder(),
                 file(
                         header(Issues.KEY, key(9), Issues.SYNC, Pages.CHILDREN),
-                        title("The epic of the guild")));
-        issue(md(GUILD, "rule"), file(title(rule)));
+                        title(Trench.THE_GUILD.name())));
+        issue(Trench.THE_GUILD.over(Trench.RULES), file(title(rule)));
 
         tool().plan(null, true);
 
@@ -280,7 +275,7 @@ class IssuesTest {
 
     static Stream<Arguments> whatChangedInAFileSinceItsPush() {
         String changed = updated(key(1), DIG);
-        String moat = "Dig the moat";
+        String moat = PUMP;
         return Stream.of(
                 Arguments.of(
                         "nothing: an issue as its file has no line",
@@ -290,10 +285,14 @@ class IssuesTest {
                 Arguments.of("its description", List.of(), anIssue(DIG, DEEPER), changed),
                 Arguments.of(
                         "a line of its header",
-                        List.of(Issues.LABELS, "deep"),
+                        List.of(Issues.LABELS, LABELLED),
                         theTrench(),
                         changed),
-                Arguments.of("its assignee", List.of(Issues.ASSIGNEE, GRETA), theTrench(), changed),
+                Arguments.of(
+                        "its assignee",
+                        List.of(Issues.ASSIGNEE, GRETA.name()),
+                        theTrench(),
+                        changed),
                 Arguments.of("its summary", List.of(), anIssue(moat, DEEP), updated(key(1), moat)));
     }
 
@@ -301,7 +300,7 @@ class IssuesTest {
     @MethodSource("whatChangedInAFileSinceItsPush")
     void theStatusNamesAnIssueWhoseFileChangedSinceItsPush(
             String rule, List<String> said, List<String> issue, String line) throws IOException {
-        Path trench = issue(TRENCH, file(theTrench()));
+        Path trench = issue(TRENCH.file(), file(theTrench()));
         pushed();
         String[] named =
                 Stream.concat(Stream.of(Issues.KEY, key(1)), said.stream()).toArray(String[]::new);
@@ -315,8 +314,8 @@ class IssuesTest {
 
     @Test
     void aPushWritesAnIssueWhoseFileChangedAndLeavesTheOneThatIsTheSame() throws IOException {
-        Path trench = issue(TRENCH, file(theTrench()));
-        issue(WATER, file(title(PUMP)));
+        Path trench = issue(TRENCH.file(), file(theTrench()));
+        issue(WATER.file(), WATER.text());
         pushed();
         Files.writeString(trench, file(header(Issues.KEY, key(1)), anIssue(DIG, DEEPER)));
 
@@ -333,7 +332,7 @@ class IssuesTest {
 
     @Test
     void anIssueNoPushWroteIsUpdated() throws IOException {
-        issue(TRENCH, file(header(Issues.KEY, key(1)), theTrench()));
+        issue(TRENCH.file(), file(header(Issues.KEY, key(1)), theTrench()));
         jira.refuses(GET, Issues.PROPERTY.formatted(key(1)));
 
         tool().plan(null, false);
@@ -343,8 +342,8 @@ class IssuesTest {
 
     @Test
     void theStatusOfOneFileIsTheLineOfThatIssue() throws IOException {
-        issue(TRENCH, file(theTrench()));
-        Path water = issue(WATER, file(title(PUMP)));
+        issue(TRENCH.file(), file(theTrench()));
+        Path water = issue(WATER.file(), WATER.text());
 
         tool().plan(water, false);
 
@@ -356,12 +355,15 @@ class IssuesTest {
         return Stream.of(
                 Arguments.of(
                         "a file without a summary",
-                        Map.of(TRENCH, file(DEEP)),
+                        Map.of(TRENCH.file(), file(DEEP)),
                         null,
-                        refusal(issues -> Issues.NO_SUMMARY.formatted(issues.resolve(TRENCH)))),
+                        refusal(
+                                issues ->
+                                        Issues.NO_SUMMARY.formatted(
+                                                issues.resolve(TRENCH.file())))),
                 Arguments.of(
                         "a folder without the file of its issue",
-                        Map.of(RUNG, rung),
+                        Map.of(RUNG.file(), rung),
                         null,
                         refusal(
                                 issues ->
@@ -369,38 +371,43 @@ class IssuesTest {
                                                 issues.resolve(FOLDER), md(FOLDER)))),
                 Arguments.of(
                         "an assignee the file of the people does not name",
-                        Map.of(TRENCH, file(header(Issues.ASSIGNEE, OLAV), theTrench())),
+                        Map.of(
+                                TRENCH.file(),
+                                file(header(Issues.ASSIGNEE, OLAV.name()), theTrench())),
                         null,
                         refusal(
                                 issues ->
                                         Issues.NO_ASSIGNEE.formatted(
-                                                issues.resolve(TRENCH),
-                                                OLAV,
+                                                issues.resolve(TRENCH.file()),
+                                                OLAV.name(),
                                                 issues.resolveSibling(People.FILE)))),
                 Arguments.of(
                         "an issue that is another's, without its key",
-                        Map.of(TRENCH, file(header(Issues.SYNC, Pages.CHILDREN), theTrench())),
+                        Map.of(
+                                TRENCH.file(),
+                                file(header(Issues.SYNC, Pages.CHILDREN), theTrench())),
                         null,
                         refusal(
                                 issues ->
                                         Issues.HANGS_ON_NO_ISSUE.formatted(
-                                                issues.resolve(TRENCH)))),
+                                                issues.resolve(TRENCH.file())))),
                 Arguments.of(
                         "one file that is no issue of the folder",
-                        Map.of(TRENCH, file(theTrench())),
-                        WATER,
+                        Map.of(TRENCH.file(), file(theTrench())),
+                        WATER.file(),
                         refusal(
                                 issues ->
                                         Issues.NO_ISSUE_OF.formatted(
-                                                issues.resolve(WATER), issues))),
+                                                issues.resolve(WATER.file()), issues))),
                 Arguments.of(
                         "one file whose parent is not in Jira",
-                        Map.of(LADDER, file(title(BUILD)), RUNG, rung),
-                        RUNG,
+                        Map.of(LADDER.file(), LADDER.text(), RUNG.file(), rung),
+                        RUNG.file(),
                         refusal(
                                 issues ->
                                         Issues.PARENT_FIRST.formatted(
-                                                issues.resolve(RUNG), issues.resolve(LADDER)))));
+                                                issues.resolve(RUNG.file()),
+                                                issues.resolve(LADDER.file())))));
     }
 
     @ParameterizedTest(name = BY_ITS_RULE)
@@ -430,13 +437,13 @@ class IssuesTest {
                                 .status(IN_PROGRESS)
                                 .parent(key(1))
                                 .labels(LABELS)
-                                .assignee(GRETA_GNOME, GRETAS_ACCOUNT)
+                                .assignee(GRETA.shown(), GRETA.account())
                                 .fields(),
                         printed(
                                 Issues.ISSUE_LINE.formatted(key(2), STORY, IN_PROGRESS),
                                 Issues.PARENT_LINE.formatted(key(1)),
                                 Issues.LABELS_LINE.formatted(LABELLED),
-                                Issues.ASSIGNEE_LINE.formatted(GRETA_GNOME, GRETAS_ACCOUNT),
+                                Issues.ASSIGNEE_LINE.formatted(GRETA.shown(), GRETA.account()),
                                 "",
                                 title(DIG),
                                 "",
@@ -478,17 +485,17 @@ class IssuesTest {
         String ofTheProject = search(Issues.OF_THE_PROJECT.formatted(PROJECT));
         String jql = A_JQL;
         String ofAJql = search(jql);
-        String token = "t2";
+        String token = IssueFixtures.A_TOKEN;
         String theNext = ofTheProject + Issues.NEXT.formatted(token);
         Map<String, Object> full =
                 IssueFixtures.issue()
                         .summary(DIG)
                         .type(STORY)
                         .status(IN_PROGRESS)
-                        .assignee(GRETA_GNOME, null)
+                        .assignee(GRETA.shown(), null)
                         .parent(key(1))
                         .priority(HIGH)
-                        .updated("2026-12-14T09:30:00.000+0100")
+                        .updated(IssueFixtures.UPDATED_AT)
                         .labels(LABELS)
                         .keyedAs(key(2));
         Map<String, Object> sparse =
@@ -503,10 +510,10 @@ class IssuesTest {
                         key(2),
                         STORY,
                         IN_PROGRESS,
-                        GRETA_GNOME,
+                        GRETA.shown(),
                         key(1),
                         HIGH,
-                        "2026-12-14",
+                        IssueFixtures.UPDATED_ON,
                         LABELLED,
                         DIG);
         String sparseLine =
@@ -541,6 +548,7 @@ class IssuesTest {
                         printed(fullLine, sparseLine)));
     }
 
+    /// The JQL as an address holds it, typed here: that it is written so is what the test proves.
     @Test
     void aJqlGoesIntoTheAddressWithEachSpaceAsPercentTwenty() {
         assertEquals("labels%20%3D%20deep", Issues.inAnAddress(A_JQL));
@@ -568,10 +576,14 @@ class IssuesTest {
 
         assertEquals(
                 printed(
-                        tabbed("1", Trench.EPIC_ID, Trench.EPIC, ""),
-                        tabbed("0", Trench.TASK_ID, Issues.TASK, ""),
-                        tabbed("0", STORY_ID, STORY, ""),
-                        tabbed("-1", Trench.SUB_TASK_ID, Trench.SUB_TASK, Issues.SUB_TASK)),
+                        typeLine(Trench.ABOVE, Trench.EPIC_ID, Trench.EPIC, ""),
+                        typeLine(Trench.LEVEL, Trench.TASK_ID, Issues.TASK, ""),
+                        typeLine(Trench.LEVEL, STORY_ID, STORY, ""),
+                        typeLine(
+                                Trench.BELOW,
+                                Trench.SUB_TASK_ID,
+                                Trench.SUB_TASK,
+                                Issues.SUB_TASK)),
                 out.text());
     }
 
@@ -603,21 +615,21 @@ class IssuesTest {
     @Test
     void aStatusNoTransitionLeadsToIsRefusedWithTheOnesTheIssueCanGoTo() {
         theIssueCanGoTo(TO_DO, IN_PROGRESS);
-        String done = "Done";
+        String done = Trench.DONE;
 
         Refused refused = assertThrows(Refused.class, () -> tool().move(key(2), done));
 
         assertEquals(
                 Issues.NO_TRANSITION.formatted(
-                        key(2), done, String.join(Issues.AND, TO_DO, IN_PROGRESS)),
+                        key(2), done, Refused.listed(List.of(TO_DO, IN_PROGRESS))),
                 refused.getMessage());
         assertEquals(List.of(), jira.sent);
     }
 
     static Stream<Arguments> aDescriptionAndWhatIsWritten() {
-        String wide = "Five %1$s deep, five %1$s wide.";
-        String meters = "meters";
-        String metres = "metres";
+        String wide = Trench.DEEP_AND_WIDE;
+        String meters = Trench.METERS;
+        String metres = Trench.METRES;
         return Stream.of(
                 Arguments.of(
                         "append: an issue without a description gets the text",
@@ -667,9 +679,10 @@ class IssuesTest {
     @Test
     void aTextTheDescriptionDoesNotHoldIsRefusedAndNothingIsWritten() {
         theDescriptionIs(DEEP);
-        String yards = "yards";
+        String yards = Trench.METRES;
 
-        Refused refused = assertThrows(Refused.class, () -> tool().replace(key(2), yards, "feet"));
+        Refused refused =
+                assertThrows(Refused.class, () -> tool().replace(key(2), yards, Trench.METERS));
 
         assertEquals(Issues.NOT_HELD.formatted(key(2), yards), refused.getMessage());
         assertEquals(List.of(), jira.sent);
@@ -677,7 +690,7 @@ class IssuesTest {
 
     @Test
     void aCommentIsTheMarkdownOfAFileAndTheIssueStaysAsItIs() throws IOException {
-        tool().comment(key(2), issue(TRENCH, file(theTrench())));
+        tool().comment(key(2), issue(TRENCH.file(), file(theTrench())));
 
         theIssueGotTheComment(described(DEEP));
     }
@@ -704,7 +717,7 @@ class IssuesTest {
     }
 
     private void theMoveIsQueuedAndEnds(Map<String, Object> queued) {
-        String task = "q1";
+        String task = IssueFixtures.A_TASK;
         jira.answersTo(POST, Issues.MOVE, queuedAs(task));
         jira.answers(Issues.QUEUE.formatted(task), queued);
     }
@@ -751,10 +764,10 @@ class IssuesTest {
 
     static Stream<Arguments> aMoveThatDidNotEndWell() {
         return Stream.of(
-                Arguments.of("a move that failed", task("FAILED", null)),
+                Arguments.of("a move that failed", task(IssueFixtures.FAILED, null)),
                 Arguments.of(
                         "a move that is complete and names an issue it left",
-                        task(Issues.COMPLETE, object(key(2), List.of("no")))));
+                        task(Issues.COMPLETE, object(key(2), List.of(IssueFixtures.NOT_MOVED)))));
     }
 
     @ParameterizedTest(name = BY_ITS_RULE)
@@ -772,7 +785,7 @@ class IssuesTest {
 
     @Test
     void aTypeTheProjectDoesNotHaveIsRefusedBeforeAnythingIsSent() {
-        String saga = "Saga";
+        String saga = Trench.SAGA;
 
         Refused refused = assertThrows(Refused.class, () -> tool().retype(key(2), saga, null));
 

@@ -54,7 +54,7 @@ final class FromStorage {
     private static final String IMAGE = "![%s](%s%s)";
 
     /// a link: what it shows, and where it leads
-    private static final String LINKED = "[%s](%s)";
+    static final String LINKED = "[%s](%s)";
 
     /// what closes a cell of a row; after a bar alone, it is a cell that holds nothing
     private static final String CELL_END = " " + Markdown.BAR;
@@ -178,8 +178,8 @@ final class FromStorage {
             if (open > at) {
                 text(s.substring(at, open));
             }
-            if (s.startsWith("<![CDATA[", open)) {
-                int end = s.indexOf("]]>", open);
+            if (s.startsWith(Kept.CDATA, open)) {
+                int end = s.indexOf(Kept.CDATA_END, open);
                 String data = s.substring(open + 9, end);
                 if (macro.equals(Name.CODE)) {
                     code.append(data);
@@ -223,15 +223,15 @@ final class FromStorage {
         } else if (name.equals("code")) {
             buf.append('`');
         } else if (name.equals("sub")) {
-            buf.append(closing ? "</sub>" : "<sub>");
+            buf.append(closing ? Storage.SUB_END : Storage.SUB);
         } else if (name.equals("br")) {
             buf.append(' ');
         } else if (name.equals("ri:user")) {
             String account = attribute(tag, "ri:account-id");
-            buf.append(who.getOrDefault(account, "@" + account));
+            buf.append(who.getOrDefault(account, People.AT + account));
         } else if (name.equals("ri:page")) {
             String whole = attribute(tag, "ri:content-title");
-            toPage = whole.replaceFirst("^.* \\| ", "");
+            toPage = Storage.BEFORE_THE_LAST_PART.matcher(whole).replaceFirst("");
             if (!toPage.contains(" ")) {
                 toPage = whole;
             }
@@ -243,7 +243,7 @@ final class FromStorage {
             String linked = buf.substring(pageMark);
             if (!linked.contains(" ")) {
                 buf.setLength(pageMark);
-                buf.append("[[").append(linked).append("]]");
+                buf.append(Markdown.IN_BRACKETS.formatted(linked));
             }
             toPage = "";
         } else if (name.equals("ac:image")) {
@@ -322,7 +322,7 @@ final class FromStorage {
                 open(attribute(tag, "key"));
             } else {
                 inParam = false;
-                if (paramName.equals("diagram-name") && !inFallback) {
+                if (paramName.equals(Push.Drawio.NAME) && !inFallback) {
                     diagram = param.toString();
                 }
                 paramName = "";
@@ -503,7 +503,7 @@ final class FromStorage {
             print("");
         } else if (macro.equals(Name.CODE)
                 && (paramName.equals(Name.LANGUAGE)
-                        || (paramName.equals(Name.TITLE) && value.equals("mermaid")))) {
+                        || (paramName.equals(Name.TITLE) && value.equals(Markdown.MERMAID)))) {
             lang = value;
         } else if (macro.equals(Name.CODE)
                 && paramName.equals(Name.TITLE)
@@ -526,8 +526,8 @@ final class FromStorage {
 
     private static String unescaped(String s) {
         return s.replace("&nbsp;", " ")
-                .replace("&lt;", "<")
-                .replace("&gt;", ">")
+                .replace(Storage.LT, "<")
+                .replace(Storage.GT, ">")
                 .replaceAll("&quot;|&ldquo;|&rdquo;", "\"")
                 .replaceAll("&apos;|&rsquo;|&lsquo;", "'")
                 .replace("&mdash;", "—")
@@ -535,7 +535,7 @@ final class FromStorage {
                 .replace("&rarr;", "→")
                 .replace("&middot;", "·")
                 .transform(FromStorage::lettered)
-                .replace("&amp;", "&");
+                .replace(Storage.AMP, "&");
     }
 
     /// A letter or a sign Confluence writes as an entity, by its name or by its number, as the
@@ -576,7 +576,7 @@ final class FromStorage {
     }
 
     private static String attribute(String tag, String name) {
-        Matcher attribute = Pattern.compile(Pattern.quote(name) + "=\"([^\"]*)\"").matcher(tag);
+        Matcher attribute = Pattern.compile(Pattern.quote(name) + Storage.IN_QUOTES).matcher(tag);
         return attribute.find() ? unescaped(attribute.group(1)) : "";
     }
 

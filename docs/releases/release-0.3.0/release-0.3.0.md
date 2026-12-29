@@ -2,7 +2,7 @@
 
 | **Version** | **Date** | **Updated** | **Branch** |
 |---|---|---|---|
-| 0.3.0 | 2026-12-12 | 2026-12-28 | `tool-evolves-as-dog-food` |
+| 0.3.0 | 2026-12-12 | 2026-12-29 | `tool-evolves-as-dog-food` |
 
 The tool runs in the pipeline of a GitOps repository: a change to the architecture decision records is mirrored to
 Confluence with the status of the change, Draft, in review for a pull request, Decided for a push to `main`.
@@ -28,6 +28,7 @@ It follows [release 0.2.0](../archived/release-0.2.0/release-0.2.0.md). A row he
 | archie adr export | | Discovery | | | | [map](discovery.md#archie-adr-export) |
 | archie nugget, list and show | | Discovery | | | | [map](discovery.md#archie-nugget-list-and-show) |
 | archie code, the repositories and their activity | | Discovery | | | | [map](discovery.md#archie-code-the-repositories-and-their-activity) |
+| archie lint, the Java sources hold one home per fact | | Automation | | | | `LintTest`, `DryTest`, and the README, archie lint |
 | archie slides, the image the tool brings | | Parked | | | | [map](discovery.md#archie-slides) |
 
 ## Parked
@@ -57,4 +58,3 @@ What waits beside the rows, each for the release themathmagician names for it.
 | | a make target that exports the decks; folders a setting names mounted beside the decks | `docs/generated/slides` is committed, and no target writes it |
 | the download | a checksum per zip on the release, SHA-256 | asked for by a repository that takes the tool, 2026-12-12 |
 | Archie's voice | the help of every command but `adr` and `diagrams`, and the line of a section that is off | the lines of `archie adr` have it |
-| the code | one SHA-256 for `Diagrams`, `Wrapper`, `Plan`, and `Issues` | each has its own |

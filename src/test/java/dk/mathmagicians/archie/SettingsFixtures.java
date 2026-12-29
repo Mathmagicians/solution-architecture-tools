@@ -1,6 +1,8 @@
 package dk.mathmagicians.archie;
 
 import dk.mathmagicians.archie.atlassian.Confluence;
+import dk.mathmagicians.archie.atlassian.FileFixtures;
+import dk.mathmagicians.archie.atlassian.People;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,10 +30,10 @@ public final class SettingsFixtures {
     static final String NO_SECTION = "decks";
 
     /// what a file of the repository holds that the tool leaves as it is
-    static final String OURS = "ours\n";
+    static final String OURS = FileFixtures.file(CommandFixtures.OURS);
 
     /// Two sections of a cache, and the entry the second holds.
-    static final String PEOPLE = "people";
+    static final String PEOPLE = People.SECTION;
 
     static final String BURROWS = "burrows";
     static final String THE_TRENCH = "trench";
@@ -71,7 +73,7 @@ public final class SettingsFixtures {
     static final String ANOTHER_WIDTH = "24";
 
     private static final String SAYS = "%s: %s";
-    private static final String OPENS = "%s:";
+    private static final String OPENS = Init.OPENS;
 
     /// a level of the file: a setting stands one under its section, and what a set says three
     private static final String IN = "  ";
@@ -84,6 +86,11 @@ public final class SettingsFixtures {
     private final List<String> lines = new ArrayList<>();
 
     private SettingsFixtures() {}
+
+    /// A value of a file of settings with a comment after it, as a person writes one.
+    static String commented(Object value, String comment) {
+        return "%s  %s %s".formatted(value, COMMENT, comment);
+    }
 
     /// The settings with nothing in them.
     public static SettingsFixtures settings() {
@@ -197,6 +204,6 @@ public final class SettingsFixtures {
 
     /// The text of the file, each line closed.
     public String text() {
-        return String.join("\n", lines) + "\n";
+        return FileFixtures.file(lines);
     }
 }

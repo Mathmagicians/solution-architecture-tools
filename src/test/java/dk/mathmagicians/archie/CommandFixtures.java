@@ -17,8 +17,35 @@ final class CommandFixtures {
     /// the version of a build: three numbers, and the mark of a build between two releases
     static final String A_VERSION = "\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?";
 
-    /// what a faked program answers
+    /// what ends a line the tool prints, as a pattern reads it
+    static final String A_LINE_BREAK = "\\R";
+
+    /// The headings the help of a command has its usage between, which the code spells in its text,
+    /// and what a line of the usage says of its form, after three spaces.
+    private static final String USAGE = "USAGE";
+
+    private static final String COMMANDS = "COMMANDS";
+    static final String SAID_OF_A_FORM = "(?<= {3})\\S";
+
+    /// What the help of the decks says, which the code spells in its text: what the decks need, and
+    /// the form that plays one.
+    static final String NEEDS_DOCKER = "you need Docker installed";
+
+    static final String PLAYS_A_DECK = "up <deck>:";
+
+    /// what a faked program answers, and a name that is nothing but a space
     static final String NOTHING = "";
+
+    static final String A_SPACE = " ";
+
+    /// what a repository has git ignore already, as a file that is not closed, and as one that is
+    static final String IGNORED = "build/";
+
+    // a constant, since the annotation of a test takes it
+    static final String IGNORED_AND_CLOSED = IGNORED + FileFixtures.LINE_BREAK;
+
+    /// the word of ours a comment in a file of settings holds
+    static final String OURS = "ours";
 
     /// Words no command and no flag of the tool is, and a word a line has too many or too few of.
     static final String NO_COMMAND = "fly";
@@ -55,14 +82,34 @@ final class CommandFixtures {
         return USAGE_OF.formatted(Archie.NAME, command);
     }
 
+    /// The usage of a help: from its heading to the heading of the commands.
+    static String theUsageIn(String help) {
+        return help.substring(help.indexOf(USAGE), help.indexOf(COMMANDS));
+    }
+
     /// A line as it is typed: its words, a space between them.
     static String line(String... words) {
-        return String.join(" ", words);
+        return String.join(A_SPACE, words);
+    }
+
+    /// A word as it is typed with a space before and after it.
+    static String spaced(String word) {
+        return A_SPACE + word + A_SPACE;
+    }
+
+    /// How a line starts that goes on with more words.
+    static String goingOn(String line) {
+        return line + A_SPACE;
+    }
+
+    /// The text of a file, and what is added to it on the line after.
+    static String under(String text, String added) {
+        return text + FileFixtures.LINE_BREAK + added;
     }
 
     /// The words of a line, as a shell hands them to the tool.
     static String[] words(String line) {
-        return line.split(" ");
+        return line.split(A_SPACE);
     }
 
     /// A flag and its value as one word.
@@ -77,7 +124,7 @@ final class CommandFixtures {
 
     /// What a command prints, each line closed.
     static String lines(String... lines) {
-        return String.join("\n", lines) + "\n";
+        return FileFixtures.file((Object[]) lines);
     }
 
     /// The names as a sentence lists them.

@@ -118,8 +118,7 @@ final class Init {
     private static final String WROTE_NAME = "wrote your name for an approval into %s";
     static final String ADD_THE_LINE = Refused.IS_THERE + ": add the line %s";
 
-    /// a line of a person's `.archie`: a name and its value
-    static final String LINE = "%s=%s";
+    static final String LINE = Account.LINE;
 
     private static final String IS_ON = "%s is on";
     private static final String IS_OFF = "%s is off";
@@ -372,7 +371,7 @@ final class Init {
 
     /// The usage, with the sections a line turns on and off.
     static String usage() {
-        return USAGE.formatted(String.join(", ", sections()), Adr.COMMAND);
+        return USAGE.formatted(Refused.listed(sections()), Adr.COMMAND);
     }
 
     private static List<String> switched(Asked asked) {

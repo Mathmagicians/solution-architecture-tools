@@ -139,9 +139,9 @@ class InitTest {
     @Test
     void theNameGivenAtTheTerminalIsWrittenIntoTheFileOfThePersonAndNotIntoTheSettings()
             throws IOException {
-        init(" " + ARCHIE + " ");
+        init(CommandFixtures.spaced(ARCHIE.name()));
 
-        assertEquals(ARCHIE, approver());
+        assertEquals(ARCHIE.name(), approver());
         assertFalse(Files.readString(theSettings()).contains(DIAGNOME));
     }
 
@@ -149,11 +149,11 @@ class InitTest {
     void inARepositoryThatHasItsSettingsAColleagueStillGetsTheFileOfTheirOwn() throws IOException {
         Files.writeString(theSettings(), SETTINGS_THAT_ARE_THERE);
 
-        int code = init(GRETA);
+        int code = init(GRETA.name());
 
         assertEquals(Archie.OK, code);
         assertEquals(SETTINGS_THAT_ARE_THERE, Files.readString(theSettings()));
-        assertEquals(GRETA, approver());
+        assertEquals(GRETA.name(), approver());
         assertEquals(lines(Account.FILE), printed(out));
     }
 
@@ -161,15 +161,15 @@ class InitTest {
     void aFileOfThePersonThatIsThereStaysAsItIsAndTheHintNamesTheLineToAdd() throws IOException {
         Path own = AccountTest.own(repository, lines(A_LINE_OF_THE_PERSON));
 
-        init(ARCHIE);
+        init(ARCHIE.name());
 
         assertEquals(lines(A_LINE_OF_THE_PERSON), Files.readString(own));
-        String hint = Init.ADD_THE_LINE.formatted(Account.FILE, line(Adr.APPROVER, ARCHIE));
+        String hint = Init.ADD_THE_LINE.formatted(Account.FILE, line(Adr.APPROVER, ARCHIE.name()));
         assertTrue(printed(err).contains(Archie.said(hint)), printed(err));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", " "})
+    @ValueSource(strings = {CommandFixtures.NOTHING, CommandFixtures.A_SPACE})
     void withoutANameNoFileOfThePersonIsWritten(String name) {
         init(name);
 
@@ -234,7 +234,8 @@ class InitTest {
         init(asked(Diagrams.SECTION));
 
         assertEquals(
-                SETTINGS_THAT_ARE_THERE + "\n" + settings().on(Diagrams.SECTION).text(),
+                CommandFixtures.under(
+                        SETTINGS_THAT_ARE_THERE, settings().on(Diagrams.SECTION).text()),
                 Files.readString(theSettings()));
     }
 
@@ -266,7 +267,7 @@ class InitTest {
 
     /// The settings of the decks: on or off, a comment of ours after the value, and their port.
     private static String theDecks(boolean on) {
-        String ours = on + "  " + COMMENT + " ours";
+        String ours = SettingsFixtures.commented(on, CommandFixtures.OURS);
         return settings().section(Slidev.SECTION, Settings.ENABLED, ours, key(PORT), A_PORT).text();
     }
 
@@ -374,13 +375,13 @@ class InitTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"build/\n", "build/"})
+    @ValueSource(strings = {CommandFixtures.IGNORED_AND_CLOSED, CommandFixtures.IGNORED})
     void theLinesGitIgnoresStayAndTheCacheIsALineMore(String theirs) throws IOException {
         Path ignored = Files.writeString(repository.resolve(Init.IGNORED), theirs);
 
         init(asked(Confluence.COMMAND));
 
-        assertEquals(theirs.strip() + "\n" + lines(Cache.FILE), Files.readString(ignored));
+        assertEquals(lines(CommandFixtures.IGNORED, Cache.FILE), Files.readString(ignored));
     }
 
     @ParameterizedTest
@@ -559,7 +560,7 @@ class InitTest {
 
     @Test
     void resetRemovesAFileOfThePersonThatHeldTheNameOnly() {
-        init(ARCHIE);
+        init(ARCHIE.name());
 
         init(everySectionOff(true));
 
@@ -586,7 +587,7 @@ class InitTest {
 
         init(everySectionOff(true));
 
-        assertEquals(GRETA, approver());
+        assertEquals(GRETA.name(), approver());
         String stays = Init.NAME_STAYS.formatted(Account.OF_THE_HOME_FOLDER);
         assertTrue(printed(err).contains(Archie.said(stays)), printed(err));
     }

@@ -4,6 +4,8 @@ import static dk.mathmagicians.archie.AdrFixtures.ofTheTool;
 import static dk.mathmagicians.archie.AdrFixtures.path;
 import static dk.mathmagicians.archie.CommandFixtures.lines;
 
+import java.util.List;
+
 /// The diagrams the tests of `archie diagrams` play on, in the folders the tool brings: a source of
 /// Mermaid and one of PlantUML, the style of the repository, what Kroki answers, the mark a drawing
 /// carries, and what Docker is asked and answers. A line of the tool is built from the words
@@ -20,9 +22,8 @@ final class DiagramsFixtures {
     private static final String FLOW_NAMED = "flow";
     private static final String GNOME_NAMED = "gnome";
 
-    /// A source of Mermaid, its drawing, and the drawing as a line of the tool names it. The end of
-    /// the name of a source is the one `Diagrams` draws by, which it spells inline.
-    static final String A_SOURCE = FLOW_NAMED + ".mmd";
+    /// A source of Mermaid, its drawing, and the drawing as a line of the tool names it.
+    static final String A_SOURCE = FLOW_NAMED + Diagrams.MMD;
 
     static final String ITS_DRAWING = FLOW_NAMED + Diagrams.SVG;
     static final String DRAWN = path(DRAWINGS, ITS_DRAWING);
@@ -33,7 +34,7 @@ final class DiagramsFixtures {
     static final String STAR = lines("  glasses --> star;");
 
     /// A source of PlantUML, what it holds, and its drawing as a line of the tool names it.
-    static final String ANOTHER_SOURCE = GNOME_NAMED + ".puml";
+    static final String ANOTHER_SOURCE = GNOME_NAMED + Diagrams.PUML;
 
     static final String GNOME = lines("@startuml", "@enduml");
     static final String NOT_DRAWN = path(DRAWINGS, GNOME_NAMED + Diagrams.SVG);
@@ -66,17 +67,17 @@ final class DiagramsFixtures {
 
     /// The containers of Kroki, whose network has the name of the first, and what Docker is asked
     /// of them, as it is typed.
-    static final String KROKI = "archie-kroki";
+    static final String KROKI = Diagrams.KROKI;
 
-    static final String MERMAID = KROKI + "-mermaid";
-    static final String UP = "docker ps --filter name=" + KROKI + " --format {{.Names}}";
+    static final String MERMAID = Diagrams.MERMAID;
+    static final String UP = String.join(" ", Slidev.Docker.up(KROKI));
     static final String NETWORKS =
             "docker network ls --filter name=" + KROKI + " --format {{.Name}}";
-    static final String STOPPED = "docker stop " + KROKI + " " + MERMAID;
+    static final String STOPPED = String.join(" ", Slidev.Docker.stop(List.of(KROKI, MERMAID)));
     static final String NETWORK_REMOVED = "docker network rm " + KROKI;
 
     /// the word of Docker that starts a container
-    static final String RUN = "run";
+    static final String RUN = Slidev.RUN;
 
     private DiagramsFixtures() {}
 

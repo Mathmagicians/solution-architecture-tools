@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dk.mathmagicians.archie.atlassian.FileFixtures;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.nio.file.Files;
@@ -143,7 +144,7 @@ class DiagramsTest {
         run(Diagrams.GENERATE);
 
         List<String> drawn = Files.readAllLines(folder.resolve(DRAWN));
-        assertEquals(styled(PAPER), String.join("\n", drawn.subList(0, drawn.size() - 1)));
+        assertEquals(styled(PAPER), FileFixtures.text(drawn.subList(0, drawn.size() - 1)));
         assertTrue(drawn.get(drawn.size() - 1).matches(MARK_WITH_A_STYLE), drawn.toString());
         // the style is no diagram
         assertEquals(1, drew.size());

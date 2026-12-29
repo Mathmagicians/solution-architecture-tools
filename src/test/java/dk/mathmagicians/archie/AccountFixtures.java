@@ -31,7 +31,7 @@ final class AccountFixtures {
     static final String MINE = "mine";
 
     /// The permissions of the file: its owner's alone, as the tool writes it, and read by others.
-    static final String FOR_ITS_OWNER = "rw-------";
+    static final String FOR_ITS_OWNER = Account.OWNERS;
 
     static final String READ_BY_OTHERS = "rw-r--r--";
 
@@ -45,7 +45,7 @@ final class AccountFixtures {
     /// approval, the issues turned off, and the pages turned on.
     static final String A_LINE_OF_THE_PERSON = line(Jira.USER, A_USER);
 
-    static final String GRETAS_NAME = line(Adr.APPROVER, Gnomes.GRETA);
+    static final String GRETAS_NAME = line(Adr.APPROVER, Gnomes.GRETA.name());
     static final String JIRA_OFF = line(TURNS_THE_ISSUES, OFF);
     static final String CONFLUENCE_ON = line(Settings.line(Confluence.COMMAND), ON);
 

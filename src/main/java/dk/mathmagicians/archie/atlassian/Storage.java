@@ -39,9 +39,6 @@ final class Storage {
     static final String NO_SIZE = "%s: the image %s names the size %s, which is none of %s: %s";
     static final String NO_WIDTH = "%s.%s is %s, and a width is a whole number";
 
-    /// between the sizes a refusal lists
-    static final String LISTED = ", ";
-
     private static final String SEVERAL_FILES = "%s: %s names %s files under %s";
     private static final String NO_MIRRORED_FILE =
             "%s: %s is missing or empty beside the page and under %s";
@@ -89,7 +86,7 @@ final class Storage {
     private static final Pattern GEOMETRY = Pattern.compile("<mx(Geometry|Point) ");
 
     /// the last part of a title, `Team | Topic | Page`, the name a text links the page by
-    private static final Pattern BEFORE_THE_LAST_PART = Pattern.compile("^.* \\| ");
+    static final Pattern BEFORE_THE_LAST_PART = Pattern.compile("^.* \\| ");
 
     /// The names the storage format has: of its macros, of their parameters, and of its tags.
     interface Name {
@@ -133,10 +130,34 @@ final class Storage {
     private static final String LINK_TO = "<a href=\"%s\"%s>%s</a>";
 
     /// an element, by its tag and what it holds, and the two tags of one that holds lines
-    private static final String ELEMENT = "<%1$s>%2$s</%1$s>";
+    static final String ELEMENT = "<%1$s>%2$s</%1$s>";
 
-    private static final String TAG = "<%s>";
+    static final String TAG = "<%s>";
     private static final String TAG_END = "</%s>";
+
+    /// an item of a list, which holds the lists under it
+    static final String LI = "<li>";
+
+    static final String LI_END = "</li>";
+
+    /// small text, as a file writes it and as a page holds it
+    static final String SUB = "<sub>";
+
+    static final String SUB_END = "</sub>";
+
+    /// the marks of the format, as a text holds them
+    static final String AMP = "&amp;";
+
+    static final String LT = "&lt;";
+    static final String GT = "&gt;";
+
+    /// what an attribute says, in its quotes, as a pattern after its name
+    static final String IN_QUOTES = "=\"([^\"]*)\"";
+
+    /// an image of the web, and one attached to the page
+    private static final String OF_THE_WEB = "<ri:url ri:value=\"%s\"/>";
+
+    private static final String ATTACHED = "<ri:attachment ri:filename=\"%s\"/>";
 
     /// the attribute of an image that says how wide it is shown
     private static final String WIDTH = " ac:width=\"%s\"";
@@ -161,7 +182,7 @@ final class Storage {
 
     /// A line of a code macro: what would end its CDATA is split over two.
     private static String inCdata(String line) {
-        return line.replace("]]>", "]]]]><![CDATA[>");
+        return line.replace(Kept.CDATA_END, "]]]]><![CDATA[>");
     }
 
     private final Map<String, String> people = new HashMap<>();
@@ -439,7 +460,7 @@ final class Storage {
                     print(
                             macro(Name.EXPAND)
                                     + (named ? parameter(Name.TITLE, escape(summary.group(1))) : "")
-                                    + "<ac:rich-text-body>");
+                                    + Kept.BODY);
                     if (named) {
                         continue;
                     }
@@ -490,7 +511,7 @@ final class Storage {
                     opening = true;
                 } else if (line.equals(Markdown.FOLD_END)) {
                     closeAll();
-                    print("</ac:rich-text-body>" + MACRO_END);
+                    print(Kept.BODY_END + MACRO_END);
                 } else if (line.startsWith(Pages.TITLE) && !titled) {
                     titled = true;
                     ownFull = line.substring(Pages.TITLE.length());
@@ -504,7 +525,10 @@ final class Storage {
                     noLink = false;
                     begin(Kind.TEXT);
                     if (line.matches("^#+ Pages$")) {
-                        print(macro(Name.CHILDREN) + parameter("all", "true") + MACRO_END);
+                        print(
+                                macro(Name.CHILDREN)
+                                        + parameter("all", String.valueOf(true))
+                                        + MACRO_END);
                     }
                 } else if (line.startsWith(Markdown.BAR)) {
                     flushParagraph();
@@ -563,7 +587,7 @@ final class Storage {
             language = Markdown.language(language);
             List<String> content = path.isEmpty() ? List.of() : mirror(path);
             out.append(macro(Name.CODE));
-            if (language.equals("mermaid")) {
+            if (language.equals(Markdown.MERMAID)) {
                 out.append(parameter(Name.TITLE, language));
             } else if (language.matches("^(bash|java|json|xml|yaml|sql)$")) {
                 out.append(parameter(Name.LANGUAGE, language));
@@ -667,7 +691,7 @@ final class Storage {
         }
 
         private static String attribute(String line, String name) {
-            Matcher attribute = Pattern.compile(" " + name + "=\"([^\"]*)\"").matcher(line);
+            Matcher attribute = Pattern.compile(" " + name + IN_QUOTES).matcher(line);
             return attribute.find() ? attribute.group(1) : "";
         }
 
@@ -687,9 +711,9 @@ final class Storage {
                 quote.clear();
                 print(
                         macro(Name.INFO)
-                                + "<ac:rich-text-body>"
+                                + Kept.BODY
                                 + held.topToBottom().stripTrailing()
-                                + "</ac:rich-text-body>"
+                                + Kept.BODY_END
                                 + MACRO_END);
             }
         }
@@ -708,7 +732,7 @@ final class Storage {
 
         private void closeListsDeeperThan(int level) {
             while (lists.size() > level) {
-                print("</li>" + TAG_END.formatted(lists.remove(lists.size() - 1)));
+                print(LI_END + TAG_END.formatted(lists.remove(lists.size() - 1)));
             }
         }
 
@@ -771,13 +795,13 @@ final class Storage {
             int level = indent / 2 + 1;
             closeListsDeeperThan(level);
             if (lists.size() == level) {
-                print("</li>");
+                print(LI_END);
             }
             while (lists.size() < level) {
                 lists.add(type);
                 print(TAG.formatted(type));
             }
-            print("<li>" + inline(line));
+            print(LI + inline(line));
         }
 
         /// A line of text: `code` as it stands, the rest with its images, links, and marks.
@@ -803,10 +827,8 @@ final class Storage {
                 String path = image.group(2);
                 String shown =
                         Markdown.web(path)
-                                ? "<ri:url ri:value=\"" + path + "\"/>"
-                                : "<ri:attachment ri:filename=\""
-                                        + path.substring(path.lastIndexOf('/') + 1)
-                                        + "\"/>";
+                                ? OF_THE_WEB.formatted(path)
+                                : ATTACHED.formatted(path.substring(path.lastIndexOf('/') + 1));
                 span.append(words(rest.substring(0, image.start())))
                         .append("<ac:image ac:alt=\"")
                         .append(alt)
@@ -834,7 +856,7 @@ final class Storage {
                         path,
                         size,
                         Confluence.SIZES,
-                        String.join(LISTED, sizes.keySet()));
+                        Refused.listed(sizes.keySet()));
             }
             return WIDTH.formatted(sizes.get(size));
         }
@@ -861,8 +883,8 @@ final class Storage {
             String words =
                     linked.append(linkPages(rest))
                             .toString()
-                            .replace("&lt;sub&gt;", "<sub>")
-                            .replace("&lt;/sub&gt;", "</sub>");
+                            .replace(escape(SUB), SUB)
+                            .replace(escape(SUB_END), SUB_END);
             Matcher status = STATUS.matcher(words);
             while (status.find()) {
                 String label = words.substring(status.start() + 8, status.end() - 1);
@@ -988,6 +1010,6 @@ final class Storage {
     }
 
     static String escape(String text) {
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return text.replace("&", AMP).replace("<", LT).replace(">", GT);
     }
 }

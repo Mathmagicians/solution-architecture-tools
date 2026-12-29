@@ -21,20 +21,22 @@ final class JsonFixtures {
 
     /// The list a site answers with, under `results`.
     static Map<String, Object> results(Object... found) {
-        return object("results", List.of(found));
+        return object(InConfluence.Field.RESULTS, List.of(found));
     }
 
+    /// What Jira names: a type, a status, a priority.
     static Map<String, Object> named(String name) {
-        return object("name", name);
+        return object(Issues.Field.NAME, name);
     }
 
+    /// What Jira knows by its key: an issue, a project.
     static Map<String, Object> keyed(String key) {
-        return object("key", key);
+        return object(Issues.Field.KEY, key);
     }
 
     /// A version, as a page and a property carry it.
     static Map<String, Object> numbered(int number) {
-        return object("number", number);
+        return object(InConfluence.Field.NUMBER, number);
     }
 
     /// The value as the text of the JSON a site answers with.

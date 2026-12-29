@@ -7,13 +7,13 @@ import java.util.Map;
 
 /// The people a page mentions and an issue is assigned to: the section `people` of the cache, a
 /// line per person, the name as a page writes it after its `@`, and the account id of Atlassian.
-final class People {
+public final class People {
 
     /// the file of the people
     static final String FILE = Cache.FILE;
 
     /// the section of the cache the people are, and the sign a page writes before a name
-    static final String SECTION = "people";
+    public static final String SECTION = "people";
 
     static final String AT = "@";
 

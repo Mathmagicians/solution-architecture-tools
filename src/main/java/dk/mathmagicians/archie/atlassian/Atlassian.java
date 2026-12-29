@@ -15,6 +15,8 @@ import java.util.function.Supplier;
 final class Atlassian {
 
     static final String RENDER = "render";
+    static final String PUSH = "push";
+    static final String PULL = "pull";
     private static final String USAGE = "archie %s " + RENDER + " [--] <file>...";
     private static final String SUBCOMMAND = "archie %s %s";
     static final String NO_ACCOUNT =

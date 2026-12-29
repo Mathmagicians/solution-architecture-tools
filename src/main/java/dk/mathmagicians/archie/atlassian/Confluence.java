@@ -1,6 +1,7 @@
 package dk.mathmagicians.archie.atlassian;
 
 import dk.mathmagicians.archie.Account;
+import dk.mathmagicians.archie.Archie;
 import dk.mathmagicians.archie.Refused;
 import dk.mathmagicians.archie.Settings;
 import java.io.OutputStream;
@@ -13,7 +14,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /// The commands of `archie confluence`.
 public final class Confluence {
@@ -60,12 +60,12 @@ public final class Confluence {
     /// its subcommands, as they are typed
     public static final String RENDER = Atlassian.RENDER;
 
-    public static final String STATUS = "status";
-    public static final String LIST = "list";
+    public static final String STATUS = Archie.STATUS;
+    public static final String LIST = Archie.LIST;
     public static final String LOG = "log";
-    public static final String PUSH = "push";
-    public static final String PULL = "pull";
-    public static final String DIFF = "diff";
+    public static final String PUSH = Atlassian.PUSH;
+    public static final String PULL = Atlassian.PULL;
+    public static final String DIFF = Archie.DIFF;
     private static final List<String> SYNC = List.of(STATUS, LIST, LOG, DIFF, PULL, PUSH);
     private static final List<String> NOT_YET = List.of();
     private static final String SYNC_USAGE =
@@ -194,9 +194,7 @@ public final class Confluence {
                                         NO_SET,
                                         named,
                                         PAGES,
-                                        trees.stream()
-                                                .map(Tree::name)
-                                                .collect(Collectors.joining(Issues.AND))));
+                                        Refused.listed(trees.stream().map(Tree::name).toList())));
     }
 
     /// The sets of pages of `archie.yaml`: the one folder under `confluence.root-page`, or the sets
@@ -292,7 +290,8 @@ public final class Confluence {
     /// both places, and which edit stays is for the one who reads the two.
     private static void settled(String refusal, List<Path> marked) {
         if (!marked.isEmpty()) {
-            String files = String.join("\n  ", marked.stream().map(Path::toString).toList());
+            String files =
+                    String.join(Archie.A_LINE_EACH, marked.stream().map(Path::toString).toList());
             throw new Refused(refusal, Markdown.OURS_MARK, Markdown.THEIRS_MARK, files);
         }
     }
@@ -312,7 +311,7 @@ public final class Confluence {
         }
         settled(MARKED, marked);
         if (!edited.isEmpty()) {
-            throw new Refused(EDITED, String.join("\n  ", edited));
+            throw new Refused(EDITED, String.join(Archie.A_LINE_EACH, edited));
         }
         String drawio = Settings.of(folder).valueOr(DRAWIO_MACRO, "");
         for (Tree tree : trees) {
@@ -355,7 +354,7 @@ public final class Confluence {
     }
 
     static void check(Site site, String host, String rootPage, PrintStream out) {
-        String title = Site.text(site.get(Plan.PAGE.formatted(rootPage)).path("title"));
+        String title = InConfluence.page(site, Plan.PAGE.formatted(rootPage)).title();
         out.println(ANSWERS.formatted(host, title));
     }
 

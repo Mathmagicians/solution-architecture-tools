@@ -2,11 +2,11 @@ package dk.mathmagicians.archie.atlassian;
 
 import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
 import static dk.mathmagicians.archie.Gnomes.ARCHIE;
-import static dk.mathmagicians.archie.Gnomes.ARCHIES_ACCOUNT;
 import static dk.mathmagicians.archie.NuggetFixtures.nugget;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.asWideAsThePage;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.checksum;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.drawn;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.expand;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.heading;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.layout;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.mention;
@@ -24,6 +24,7 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.inBrackets;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.label;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.nested;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.onOneLine;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.people;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.quote;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.row;
@@ -33,7 +34,10 @@ import static dk.mathmagicians.archie.atlassian.StorageFixtures.CODE;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.DRAWING;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.FENCE;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.IN_COLUMNS;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.ITS_HEIGHT;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.ITS_WIDTH;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.JIRA_SERVER;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.OF_THE_CHILDREN;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.PAGE;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.SHAPE;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.THE_BURROW;
@@ -42,12 +46,15 @@ import static dk.mathmagicians.archie.atlassian.StorageFixtures.UNDER_THE_HEAD;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.cell;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.code;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.codeOf;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.escaped;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.imageAt;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.inlineCode;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.item;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.link;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.list;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.macro;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.ofSize;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.onItsLine;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.opens;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.pageLink;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.parameter;
@@ -58,16 +65,31 @@ import static dk.mathmagicians.archie.atlassian.StorageFixtures.sized;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.smartLink;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.table;
 import static dk.mathmagicians.archie.atlassian.Trench.ABOVE_GROUND;
+import static dk.mathmagicians.archie.atlassian.Trench.AFTER;
 import static dk.mathmagicians.archie.atlassian.Trench.A_HAT;
 import static dk.mathmagicians.archie.atlassian.Trench.BASH;
+import static dk.mathmagicians.archie.atlassian.Trench.BEFORE;
+import static dk.mathmagicians.archie.atlassian.Trench.CUT;
+import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
+import static dk.mathmagicians.archie.atlassian.Trench.DIG_AND_CLIMB;
 import static dk.mathmagicians.archie.atlassian.Trench.DIG_UP;
 import static dk.mathmagicians.archie.atlassian.Trench.HAT;
+import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
 import static dk.mathmagicians.archie.atlassian.Trench.LG;
+import static dk.mathmagicians.archie.atlassian.Trench.MEANS;
+import static dk.mathmagicians.archie.atlassian.Trench.NO_CODE;
 import static dk.mathmagicians.archie.atlassian.Trench.NO_HAT;
 import static dk.mathmagicians.archie.atlassian.Trench.PNG;
+import static dk.mathmagicians.archie.atlassian.Trench.PUMP;
+import static dk.mathmagicians.archie.atlassian.Trench.SIGN;
 import static dk.mathmagicians.archie.atlassian.Trench.SIZES;
 import static dk.mathmagicians.archie.atlassian.Trench.SM;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_WAY_OUT;
+import static dk.mathmagicians.archie.atlassian.Trench.UP;
 import static dk.mathmagicians.archie.atlassian.Trench.WE_DIG;
+import static dk.mathmagicians.archie.atlassian.Trench.WHY;
+import static dk.mathmagicians.archie.atlassian.Trench.both;
+import static dk.mathmagicians.archie.atlassian.Trench.see;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -97,7 +119,7 @@ class StorageTest {
 
     @BeforeEach
     void thePagesOfArchie() throws IOException {
-        Files.writeString(pages.resolve(People.FILE), people(ARCHIE, ARCHIES_ACCOUNT));
+        Files.writeString(pages.resolve(People.FILE), people(ARCHIE.name(), ARCHIE.account()));
         Files.writeString(pages.resolve(md(Gnomes.BURROW)), file(title(THE_BURROW)));
         Files.writeString(pages.resolve(HAT), PNG);
     }
@@ -112,21 +134,6 @@ class StorageTest {
         Files.writeString(file, header + TITLE + markdown);
         return new Storage(pages, pages.resolve(People.FILE), JIRA_SERVER, null, SIZES)
                 .render(file);
-    }
-
-    /// A fold as a page gets it: the macro and its title open on a line, and its lines follow.
-    private static String fold(String title, String lines) {
-        return macro(Name.EXPAND, title, richText("\n" + lines)) + "\n";
-    }
-
-    /// Two that a line names, with the word between them.
-    private static String both(String one, String other) {
-        return "%s and %s".formatted(one, other);
-    }
-
-    /// The sentence that names a page.
-    private static String see(String page) {
-        return "See " + page + ".";
     }
 
     /// The line of a file that shows the hat, with the title that names its size.
@@ -144,45 +151,31 @@ class StorageTest {
                 Arguments.of(
                         "what stands before a code block is the left column, and the code the right",
                         file(
-                                        FileFixtures.heading("The ladder"),
+                                        FileFixtures.heading(LADDER.name()),
                                         "",
-                                        "One command.",
+                                        WE_DIG,
                                         "",
-                                        FileFixtures.item("for all"),
+                                        FileFixtures.item(CUT),
                                         "")
                                 + FENCE,
-                        asWideAsThePage(heading("The ladder"))
-                                + sideBySide(
-                                        paragraph("One command.") + list(Name.UL, item("for all")),
-                                        CODE)),
+                        asWideAsThePage(heading(LADDER.name()))
+                                + sideBySide(paragraph(WE_DIG) + list(Name.UL, item(CUT)), CODE)),
                 Arguments.of(
                         "what no code block follows is as wide as the page",
-                        file("Before.", "")
+                        file(BEFORE, "")
                                 + FENCE
-                                + file(
-                                        "",
-                                        "After.",
-                                        "",
-                                        FileFixtures.heading("No code"),
-                                        "",
-                                        "Text."),
-                        sideBySide(paragraph("Before."), CODE)
+                                + file("", AFTER, "", FileFixtures.heading(NO_CODE), "", WE_DIG),
+                        sideBySide(paragraph(BEFORE), CODE)
                                 + asWideAsThePage(
-                                        paragraph("After.")
-                                                + heading("No code")
-                                                + paragraph("Text."))),
+                                        paragraph(AFTER) + heading(NO_CODE) + paragraph(WE_DIG))),
                 Arguments.of(
                         "code blocks that follow each other are the right column together",
-                        file("Two.", "") + FENCE + file("") + FENCE,
-                        sideBySide(paragraph("Two."), CODE + CODE)),
+                        file(BEFORE, "") + FENCE + file("") + FENCE,
+                        sideBySide(paragraph(BEFORE), CODE + CODE)),
                 Arguments.of(
                         "a code block right under a heading is as wide as the page",
-                        file(FileFixtures.heading("Run"), "")
-                                + FENCE
-                                + file("", "Then.", "")
-                                + FENCE,
-                        asWideAsThePage(heading("Run") + CODE)
-                                + sideBySide(paragraph("Then."), CODE)));
+                        file(FileFixtures.heading(WHY), "") + FENCE + file("", AFTER, "") + FENCE,
+                        asWideAsThePage(heading(WHY) + CODE) + sideBySide(paragraph(AFTER), CODE)));
     }
 
     @ParameterizedTest(name = BY_ITS_RULE)
@@ -194,13 +187,12 @@ class StorageTest {
 
     @Test
     void aPageThatAsksForColumnsAndHasNoCodeBlockIsWrittenWithoutALayout() throws IOException {
-        String text = "Text.";
-        assertEquals(paragraph(text), rendered(IN_COLUMNS, file(text)));
+        assertEquals(paragraph(WE_DIG), rendered(IN_COLUMNS, file(WE_DIG)));
     }
 
     @Test
     void anotherWordForTheColumnsIsRefusedWithTheWordThereIs() {
-        String word = "left";
+        String word = Trench.NARROW;
         Refused refused =
                 assertThrows(
                         Refused.class, () -> rendered(file(header(Pages.COLUMNS, word)), FENCE));
@@ -210,27 +202,16 @@ class StorageTest {
                 refused.getMessage());
     }
 
+    /// The pipe a cell escapes, typed here: that it is written as a pipe is what the test proves.
     static Stream<Arguments> aPageAndItsStorageFormat() {
-        String sign = "Sign";
-        String thePage = "The page";
-        String same = "is the same";
-        String status = "Status";
-        String nobody = "@Nobody.Here";
-        String issue = "https://gnomes.atlassian.net/browse/GN-1";
-        String elsewhere = "https://example.org";
-        String there = "there";
-        String done = "Done";
-        String green = "Green";
-        String json = "json";
-        String object = "{}";
-        String address = "https://example.org/hat.png";
-        String cut = "cut a rung";
-        String pump = "pump the water";
+        String issue = Trench.IN_A_BROWSER;
+        String elsewhere = Trench.AN_ADDRESS;
+        String address = FileFixtures.path(elsewhere, HAT);
         return Stream.of(
                 Arguments.of(
                         "the title line is no part of the page",
-                        file("Hello & welcome"),
-                        paragraph("Hello &amp; welcome")),
+                        file(DIG_AND_CLIMB),
+                        paragraph(escaped(DIG_AND_CLIMB))),
                 Arguments.of(
                         "the markers of a nugget are no text of the page",
                         file(nugget(Burrow.DECISION, WE_DIG)),
@@ -238,52 +219,63 @@ class StorageTest {
                 Arguments.of(
                         "a heading, a paragraph, and a list are written",
                         file(
-                                FileFixtures.heading("Why"),
+                                FileFixtures.heading(WHY),
                                 "",
-                                "One line",
-                                "and %s and %s".formatted(bold("bold"), FileFixtures.code("a < b")),
+                                DEEP,
+                                both(bold(UP), FileFixtures.code(Trench.LESS)),
                                 "",
-                                FileFixtures.item("first"),
-                                nested("nested")),
-                        heading("Why")
+                                FileFixtures.item(CUT),
+                                nested(PUMP)),
+                        heading(WHY)
                                 + paragraph(
-                                        "One line and <strong>bold</strong> and"
-                                                + " <code>a &lt; b</code>")
-                                + list(Name.UL, item("first", list(Name.UL, item("nested"))))),
+                                        onOneLine(
+                                                DEEP,
+                                                both(
+                                                        ConfluenceFixtures.strong(UP),
+                                                        inlineCode(escaped(Trench.LESS)))))
+                                + list(Name.UL, item(CUT, list(Name.UL, item(PUMP))))),
                 Arguments.of(
                         "a table has a header row, and a pipe a cell escapes",
-                        file(row(sign, thePage), UNDER_THE_HEAD, row("a\\|b", same)),
+                        file(row(SIGN, MEANS), UNDER_THE_HEAD, row("a\\|b", THE_WAY_OUT)),
                         table(
-                                rowOf(cell(Name.TH, sign), cell(Name.TH, thePage)),
-                                rowOf(cell(Name.TD, "a|b"), cell(Name.TD, same)))),
+                                rowOf(cell(Name.TH, SIGN), cell(Name.TH, MEANS)),
+                                rowOf(cell(Name.TD, "a|b"), cell(Name.TD, THE_WAY_OUT)))),
                 Arguments.of(
                         "a table with an empty header row has a header column",
-                        file(emptyRow(2), UNDER_THE_HEAD, row(status, Trench.DRAFT)),
-                        table(rowOf(cell(Name.TH, status), cell(Name.TD, Trench.DRAFT)))),
+                        file(emptyRow(2), UNDER_THE_HEAD, row(Trench.STATUS_ROW, Trench.DRAFT)),
+                        table(
+                                rowOf(
+                                        cell(Name.TH, Trench.STATUS_ROW),
+                                        cell(Name.TD, Trench.DRAFT)))),
                 Arguments.of(
                         "a quote is an info panel",
-                        file(quote("Read this", "first")),
-                        macro(Name.INFO, richText(paragraph("Read this first").strip())) + "\n"),
+                        file(quote(DEEP, WE_DIG)),
+                        onItsLine(
+                                macro(
+                                        Name.INFO,
+                                        richText(paragraph(onOneLine(DEEP, WE_DIG)).strip())))),
                 Arguments.of(
                         "a quote over an empty line is one info panel, with its paragraphs and"
                                 + " its list",
-                        file(quote(WE_DIG, "", FileFixtures.item(cut), FileFixtures.item(pump))),
-                        macro(
+                        file(quote(WE_DIG, "", FileFixtures.item(CUT), FileFixtures.item(PUMP))),
+                        onItsLine(
+                                macro(
                                         Name.INFO,
                                         richText(
                                                 paragraph(WE_DIG),
-                                                list(Name.UL, item(cut), item(pump)).strip()))
-                                + "\n"),
+                                                list(Name.UL, item(CUT), item(PUMP)).strip())))),
                 Arguments.of(
                         "a code block in a quote is in the info panel",
                         file(quote(WE_DIG, "", fence(BASH, DIG_UP))),
-                        macro(Name.INFO, richText(paragraph(WE_DIG), code(BASH, file(DIG_UP))))
-                                + "\n"),
+                        onItsLine(
+                                macro(
+                                        Name.INFO,
+                                        richText(paragraph(WE_DIG), code(BASH, file(DIG_UP)))))),
                 Arguments.of(
                         "a fold is the expand macro, its summary the title and its lines the body",
                         file(
                                 Markdown.FOLD,
-                                Markdown.SUMMARY.formatted("Dig & climb"),
+                                Markdown.SUMMARY.formatted(DIG_AND_CLIMB),
                                 "",
                                 WE_DIG,
                                 "",
@@ -292,22 +284,23 @@ class StorageTest {
                                 Markdown.FOLD_END,
                                 "",
                                 ABOVE_GROUND),
-                        fold(
-                                        parameter(Name.TITLE, "Dig &amp; climb"),
-                                        paragraph(WE_DIG) + codeOf(BASH, DIG_UP))
+                        expand(escaped(DIG_AND_CLIMB), paragraph(WE_DIG), codeOf(BASH, DIG_UP))
                                 + paragraph(ABOVE_GROUND)),
                 Arguments.of(
                         "a fold without a summary has no title",
                         file(Markdown.FOLD, "", WE_DIG, "", Markdown.FOLD_END),
-                        fold("", paragraph(WE_DIG))),
+                        expand("", paragraph(WE_DIG))),
                 Arguments.of(
                         "the lines of a fold in a fence are code",
-                        file(fence("html", Markdown.FOLD, Markdown.FOLD_END)),
-                        macro(Name.CODE, plainText(file(Markdown.FOLD, Markdown.FOLD_END))) + "\n"),
+                        file(fence(Trench.HTML, Markdown.FOLD, Markdown.FOLD_END)),
+                        onItsLine(
+                                macro(
+                                        Name.CODE,
+                                        plainText(file(Markdown.FOLD, Markdown.FOLD_END))))),
                 Arguments.of(
                         "a person the people name is mentioned, and another stays text",
-                        file(both(ARCHIE, nobody)),
-                        paragraph(both(mention(ARCHIES_ACCOUNT), nobody))),
+                        file(both(ARCHIE.name(), Gnomes.NOBODY)),
+                        paragraph(both(mention(ARCHIE.account()), Gnomes.NOBODY))),
                 Arguments.of(
                         "a page named in the text is a link to it, and in a heading stays text",
                         file(FileFixtures.heading(BURROW), "", see(BURROW)),
@@ -315,23 +308,23 @@ class StorageTest {
                 Arguments.of(
                         "a link to Jira is a smart link, and another keeps its label",
                         file(
-                                FileFixtures.link("GN-1", issue)
-                                        + " "
-                                        + FileFixtures.link(there, elsewhere)),
-                        paragraph(smartLink(issue) + " " + link(elsewhere, there))),
+                                onOneLine(
+                                        FileFixtures.link(Gnomes.AN_ISSUE, issue),
+                                        FileFixtures.link(Trench.THERE, elsewhere))),
+                        paragraph(onOneLine(smartLink(issue), link(elsewhere, Trench.THERE)))),
                 Arguments.of(
                         "a status is a label with its colour",
-                        file(label(done, green)),
+                        file(label(Trench.DONE, Trench.GREEN)),
                         paragraph(
                                 macro(
                                         Name.STATUS,
-                                        parameter(Name.TITLE, done),
-                                        parameter(Name.COLOUR, green)))),
+                                        parameter(Name.TITLE, Trench.DONE),
+                                        parameter(Name.COLOUR, Trench.GREEN)))),
                 Arguments.of("a fence is a code macro with its language", FENCE, CODE),
                 Arguments.of(
                         "a fence of JSON keeps its language, as a page of Confluence has it",
-                        file(fence(json, object)),
-                        codeOf(json, object)),
+                        file(fence(Trench.JSON, Trench.AN_OBJECT)),
+                        codeOf(Trench.JSON, Trench.AN_OBJECT)),
                 Arguments.of(
                         "an image is shown from its attachment",
                         file(image(A_HAT, HAT)),
@@ -359,12 +352,12 @@ class StorageTest {
     }
 
     static Stream<Arguments> aPageAndAMacroItHolds() {
-        String jql = "project = GN";
+        String jql = IssueFixtures.A_JQL;
         String issues = file(Storage.FENCE_OF_JIRA, jql, Markdown.FENCE);
         return Stream.of(
                 Arguments.of(
                         "the heading Pages lists the children",
-                        file(FileFixtures.heading("Pages")),
+                        file(FileFixtures.heading(OF_THE_CHILDREN)),
                         opens(Name.CHILDREN)),
                 Arguments.of(
                         "a jira fence asks the server of the settings",
@@ -395,7 +388,7 @@ class StorageTest {
     void anImageInACommentIsNoImageOfThePage() {
         assertEquals(
                 List.of(HAT),
-                Storage.namedImages(List.of(comment(image("No hat", NO_HAT)), image(A_HAT, HAT))));
+                Storage.namedImages(List.of(comment(image(A_HAT, NO_HAT)), image(A_HAT, HAT))));
     }
 
     @ParameterizedTest
@@ -409,18 +402,20 @@ class StorageTest {
 
     @Test
     void anImageInACellOfATableIsShownAtItsSize() throws IOException {
-        String word = " Hat";
         String page =
                 rendered(
-                        file(row("Term", "Means"), UNDER_THE_HEAD, row(theHat(SM) + word, "worn")));
+                        file(
+                                row(SIGN, MEANS),
+                                UNDER_THE_HEAD,
+                                row(onOneLine(theHat(SM), UP), THE_WAY_OUT)));
 
-        assertTrue(page.contains(cell(Name.TD, theHatShown(SM) + word)), page);
+        assertTrue(page.contains(cell(Name.TD, onOneLine(theHatShown(SM), UP))), page);
     }
 
     @Test
     void aTitleThatIsNoNameOfASizeIsRefusedWithTheSizesThereAre() {
-        String width = "48";
-        String sizes = LG + Storage.LISTED + SM;
+        String width = ITS_WIDTH;
+        String sizes = Refused.listed(List.of(LG, SM));
         Refused refused = assertThrows(Refused.class, () -> rendered(file(theHat(width))));
         assertEquals(
                 Storage.NO_SIZE.formatted(pages.resolve(PAGE), HAT, width, Confluence.SIZES, sizes),
@@ -429,20 +424,21 @@ class StorageTest {
 
     @Test
     void aWidthOfTheSettingsThatIsNoWholeNumberIsRefusedWithItsSetting() {
-        String width = "wide";
+        String width = LG;
         Refused refused = assertThrows(Refused.class, () -> Storage.sizes(Map.of(SM, width)));
         assertEquals(Storage.NO_WIDTH.formatted(Confluence.SIZES, SM, width), refused.getMessage());
     }
 
     /// The line of the drawing beside the pages: its checksum, and its size with a margin of one.
     private static String theDrawing() {
-        return drawn(DRAWING, checksum(SHAPE), "102", "52");
+        return drawn(DRAWING, checksum(SHAPE), ITS_WIDTH, ITS_HEIGHT);
     }
 
     @Test
     void aDrawingIsALineWithItsChecksumAndItsSize() throws IOException {
         Files.writeString(pages.resolve(DRAWING), SHAPE);
-        assertEquals(theDrawing(), rendered(file(fence("mermaid " + DRAWING, "flowchart LR"))));
+        assertEquals(
+                theDrawing(), rendered(file(FileFixtures.mermaid(DRAWING, Trench.OF_MERMAID))));
     }
 
     @Test
@@ -453,7 +449,7 @@ class StorageTest {
 
     @Test
     void aDrawingOfDrawioThatIsOnThePageOnlyIsALineWithItsName() throws IOException {
-        String onThePage = "The ladder-17.drawio";
+        String onThePage = Trench.THEIR_DRAWING;
         assertEquals(drawn(onThePage), rendered(file(drawio(onThePage))));
     }
 

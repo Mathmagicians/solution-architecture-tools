@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie.atlassian;
 
+import dk.mathmagicians.archie.Archie;
 import dk.mathmagicians.archie.Refused;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -15,7 +16,6 @@ import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import tools.jackson.databind.JsonNode;
 
 /// What a pull reads: a page of Confluence as the Markdown its file holds, and the difference of
 /// the two as git shows one.
@@ -31,7 +31,7 @@ final class Pull {
     private static final Pattern DRAWING_FENCE = Pattern.compile("^```mermaid ([^ ]+\\.drawio)$");
 
     /// how the fence of a drawing opens where the file has its Mermaid
-    private static final String OF_MERMAID = Markdown.FENCE + "mermaid ";
+    static final String OF_MERMAID = Markdown.FENCE + "mermaid ";
 
     private static final String NOT_LETTERS = "[^A-Za-z]";
 
@@ -62,7 +62,7 @@ final class Pull {
     private Pull(Site site, Path people, String host, Map<String, Integer> sizes, Storage storage) {
         this.site = site;
         this.people = people;
-        this.host = host.replaceAll("/+$", "");
+        this.host = Site.bare(host);
         this.sizes = sizes;
         this.storage = storage;
     }
@@ -98,8 +98,8 @@ final class Pull {
     /// The page the site has at the path as lines of Markdown, with the comments and the fences of
     /// the lines of its file.
     private List<String> page(String path, List<String> lines) {
-        JsonNode page = site.get(path);
-        String storage = Site.text(page.path("body").path("storage").path("value"));
+        InConfluence.Page page = InConfluence.page(site, path);
+        String storage = page.storage();
         learn(site, people, storage);
         Map<String, StringBuilder> fences = new HashMap<>();
         String name = "";
@@ -114,8 +114,7 @@ final class Pull {
                 fences.put(name, new StringBuilder());
             }
         }
-        StringBuilder markdown =
-                new StringBuilder(Pages.TITLE + Site.text(page.path("title")) + "\n\n");
+        StringBuilder markdown = new StringBuilder(Pages.TITLE + page.title() + "\n\n");
         String pulled =
                 FromStorage.of(
                         storage,
@@ -250,7 +249,7 @@ final class Pull {
         }
         try {
             Process git =
-                    new ProcessBuilder("git", "diff", "--no-index", "--", from, to)
+                    new ProcessBuilder(Archie.GIT, Archie.DIFF, "--no-index", "--", from, to)
                             .directory(folder.toFile())
                             .redirectErrorStream(true)
                             .start();
@@ -260,7 +259,7 @@ final class Pull {
             throw new Refused(NO_GIT, e.getMessage());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new Refused(NO_GIT, "interrupted");
+            throw new Refused(NO_GIT, Refused.INTERRUPTED);
         }
     }
 
@@ -296,23 +295,18 @@ final class Pull {
             }
             String name;
             try {
-                name =
-                        Site.text(
-                                site.send(Site.POST, USERS, Map.of("accountIds", List.of(id)))
-                                        .path("results")
-                                        .path(0)
-                                        .path("displayName"));
+                name = InConfluence.person(site, USERS, id);
             } catch (Refused e) {
                 // a token that may not read the people leaves the mention as its account id
                 continue;
             }
-            String[] words = name.strip().split("\\s+");
+            String[] words = Markdown.wordsOf(name);
             String first = words[0].replaceAll(NOT_LETTERS, "");
             String last = words[words.length - 1].replaceAll(NOT_LETTERS, "");
             if (words.length < 2 || first.isEmpty() || last.isEmpty()) {
                 continue;
             }
-            String handle = "@" + first + "." + last;
+            String handle = People.AT + first + "." + last;
             if (who.containsValue(handle)) {
                 continue;
             }

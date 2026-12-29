@@ -1,9 +1,7 @@
 package dk.mathmagicians.archie;
 
 import static dk.mathmagicians.archie.Gnomes.GRETA;
-import static dk.mathmagicians.archie.Gnomes.GRETAS_ACCOUNT;
 import static dk.mathmagicians.archie.Gnomes.OLAV;
-import static dk.mathmagicians.archie.Gnomes.OLAVS_ACCOUNT;
 import static dk.mathmagicians.archie.Gnomes.named;
 import static dk.mathmagicians.archie.SettingsFixtures.BURROWS;
 import static dk.mathmagicians.archie.SettingsFixtures.DEEP;
@@ -27,9 +25,9 @@ import org.junit.jupiter.api.io.TempDir;
 class CacheTest {
 
     /// the two people as a cache names them: an account has a colon in it
-    private final String greta = named(GRETA);
+    private final String greta = named(GRETA.name());
 
-    private final String olav = named(OLAV);
+    private final String olav = named(OLAV.name());
 
     @TempDir Path folder;
 
@@ -46,12 +44,12 @@ class CacheTest {
                 cache,
                 settings()
                         .section(BURROWS, THE_TRENCH, DEEP)
-                        .section(PEOPLE, olav, OLAVS_ACCOUNT, greta, GRETAS_ACCOUNT)
+                        .section(PEOPLE, olav, OLAV.account(), greta, GRETA.account())
                         .text());
 
         Map<String, String> people = Cache.of(cache, PEOPLE);
 
-        assertEquals(Map.of(olav, OLAVS_ACCOUNT, greta, GRETAS_ACCOUNT), people);
+        assertEquals(Map.of(olav, OLAV.account(), greta, GRETA.account()), people);
         assertEquals(List.of(olav, greta), List.copyOf(people.keySet()));
     }
 
@@ -66,10 +64,10 @@ class CacheTest {
 
     @Test
     void theFirstEntryWritesTheFileWithItsSection() throws IOException {
-        Cache.add(cache, PEOPLE, greta, GRETAS_ACCOUNT);
+        Cache.add(cache, PEOPLE, greta, GRETA.account());
 
         assertEquals(
-                settings().section(PEOPLE, greta, GRETAS_ACCOUNT).text(), Files.readString(cache));
+                settings().section(PEOPLE, greta, GRETA.account()).text(), Files.readString(cache));
     }
 
     @Test
@@ -78,22 +76,22 @@ class CacheTest {
                 cache,
                 settings()
                         .section(BURROWS, THE_TRENCH, DEEP)
-                        .section(PEOPLE, greta, GRETAS_ACCOUNT)
+                        .section(PEOPLE, greta, GRETA.account())
                         .text());
 
-        Cache.add(cache, PEOPLE, olav, OLAVS_ACCOUNT);
+        Cache.add(cache, PEOPLE, olav, OLAV.account());
 
         assertEquals(
                 settings()
                         .section(BURROWS, THE_TRENCH, DEEP)
-                        .section(PEOPLE, greta, GRETAS_ACCOUNT, olav, OLAVS_ACCOUNT)
+                        .section(PEOPLE, greta, GRETA.account(), olav, OLAV.account())
                         .text(),
                 Files.readString(cache));
     }
 
     @Test
     void aFileThatIsNoYamlIsRefusedByItsName() throws IOException {
-        Files.writeString(cache, GRETA);
+        Files.writeString(cache, GRETA.name());
 
         Refused refused = assertThrows(Refused.class, () -> Cache.of(cache, PEOPLE));
 

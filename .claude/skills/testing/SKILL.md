@@ -64,6 +64,12 @@ words. A test without a reason is deleted:
 - The invented team has one home a kind: its people and its two sets in `Gnomes`, its site, its pages, and its
   issues in `Trench`, the record a deck takes a nugget of in `Burrow`. The name of a parameterized case is of
   `Cases`.
+- A thing of the team is one object with its parts, built by the builder of its kind: a person a `Gnome` of
+  `Gnomes`, a page a `Page` and a drawing a `Drawing` of `Trench`, a record a `Decision` of `AdrFixtures`, an
+  issue an `Issue` of `IssueFixtures`, a deck a `Deck` of `Burrow`. A case starts from the object, says what
+  differs, `LADDER.atTheTop()`, and reads what it asserts from what it built, `HAT.title()`.
+- A line break is `FileFixtures.LINE_BREAK`, and lines are joined by `FileFixtures.file` and `text`: the root
+  fixtures' `lines` call them.
 - A form a test proves is typed once, as the data of its case, and its comment says so: the comment each kind
   of file marks a nugget with, the lines the two wrapper scripts share, the greeting of the logo.
 - What another program gets is typed once, in the fixture of its command: what Docker is asked for the decks in

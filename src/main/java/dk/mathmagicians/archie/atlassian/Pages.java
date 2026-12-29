@@ -14,15 +14,18 @@ import java.util.stream.Stream;
 /// The pages of a folder as a tree: one `.md` file in the folder is the root page, a folder below
 /// it is a page, `<folder>/<folder>.md`, with the other files and folders in it as its children. A
 /// file opens with a header between two lines `---`, which names the page of Confluence it is.
-final class Pages {
+public final class Pages {
 
-    /// what a file of a page and of an issue is written with: its name, the line that opens and
-    /// closes its header, and the mark of its title
-    static final String MD = ".md";
+    /// what a file of Markdown is written with, a page, an issue, a record, and a deck: its name,
+    /// the line that opens and closes its header, and the mark of its title
+    public static final String MD = ".md";
 
-    static final String HEADER = "---";
-    static final String TITLE = "# ";
-    private static final String SAYS = "%s: %s";
+    public static final String HEADER = "---";
+    public static final String TITLE = "# ";
+    static final String SAYS = "%s: %s";
+
+    /// how the name of a drawing ends, an image a page shows
+    public static final String SVG = ".svg";
 
     /// in place of the id of a page, and of the key of an issue, that a push creates
     static final String NEW = "new:";
@@ -150,7 +153,7 @@ final class Pages {
     static String header(Path file, String key) {
         List<String> lines = Text.lines(file);
         for (int at = 1; at < body(lines) - 1; at++) {
-            String[] words = lines.get(at).strip().split("\\s+");
+            String[] words = Markdown.wordsOf(lines.get(at));
             if (words.length > 1 && words[0].equals(key + ":")) {
                 return words[1];
             }

@@ -2,12 +2,10 @@ package dk.mathmagicians.archie.atlassian;
 
 import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
 import static dk.mathmagicians.archie.Gnomes.GRETA;
-import static dk.mathmagicians.archie.Gnomes.GRETAS_ACCOUNT;
 import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.mention;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.theSiteNames;
-import static dk.mathmagicians.archie.atlassian.FileFixtures.fence;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.item;
@@ -15,7 +13,6 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.lines;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.quote;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
-import static dk.mathmagicians.archie.atlassian.Trench.A_LADDER;
 import static dk.mathmagicians.archie.atlassian.Trench.BROKEN_IN_TWO;
 import static dk.mathmagicians.archie.atlassian.Trench.CUT;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
@@ -23,14 +20,12 @@ import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
 import static dk.mathmagicians.archie.atlassian.Trench.DRAWN;
 import static dk.mathmagicians.archie.atlassian.Trench.EVERY_RUNG;
 import static dk.mathmagicians.archie.atlassian.Trench.EXAMPLE;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETA_GNOME;
 import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
 import static dk.mathmagicians.archie.atlassian.Trench.PAGES;
 import static dk.mathmagicians.archie.atlassian.Trench.PUMP;
 import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
 import static dk.mathmagicians.archie.atlassian.Trench.RUNGS;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_HASH_OF_ANOTHER_TEXT;
-import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -70,7 +65,9 @@ class RoundTripTest {
         Storage storage = Confluence.storage(repository, settings.path(Confluence.PAGES));
         String pushed =
                 Plan.stamped(storage.render(file), ConfluenceFixtures.WRITTEN_ON.format(Plan.DAY));
-        there.has(LADDER, "", Pages.title(file), null).storage = edited.apply(pushed);
+        ConfluenceFixtures.There page = there.has(LADDER.atTheTop());
+        page.title = Pages.title(file);
+        page.storage = edited.apply(pushed);
         there.answer();
         Pull pull =
                 new Pull(
@@ -78,7 +75,7 @@ class RoundTripTest {
                         Confluence.people(repository),
                         settings.value(Confluence.HOST),
                         Storage.sizes(settings.byName(Confluence.SIZES)));
-        return pull.of(storage).markdown(LADDER, file);
+        return pull.of(storage).markdown(LADDER.id(), file);
     }
 
     /// The page of a file: what stands under its header.
@@ -101,14 +98,14 @@ class RoundTripTest {
                         image(EVERY_RUNG, DRAWN)),
                 Arguments.of(
                         "a link keeps a target that is still to be filled in",
-                        "[how a rung is asked for](<URL of the request>)"),
+                        Trench.STILL_TO_FILL_IN),
                 Arguments.of(
                         "a fence in a fold names its file, and holds nothing",
                         lines(
                                 Markdown.FOLD,
-                                Markdown.SUMMARY.formatted("The rungs"),
+                                Markdown.SUMMARY.formatted(LADDER.name()),
                                 "",
-                                fence("yaml " + RUNGS),
+                                FileFixtures.naming(Trench.YAML, RUNGS),
                                 "",
                                 Markdown.FOLD_END)));
     }
@@ -126,9 +123,10 @@ class RoundTripTest {
                 .on(Confluence.COMMAND, Confluence.PAGES, PAGES, Confluence.ROOT_PAGE, ROOT)
                 .in(folder);
         Path pages = Files.createDirectories(folder.resolve(PAGES));
-        Files.writeString(pages.resolve(RUNGS), file("rungs: 5"));
-        Files.writeString(pages.resolve(DRAWN), file("<svg/>"));
-        return Files.writeString(pages.resolve(md(A_LADDER)), file(title(THE_LADDER), "", holds));
+        Files.writeString(pages.resolve(RUNGS), file(Trench.OF_THE_RUNGS));
+        Files.writeString(pages.resolve(DRAWN), file(Trench.OF_AN_SVG));
+        return Files.writeString(
+                pages.resolve(md(LADDER.folder())), file(title(LADDER.title()), "", holds));
     }
 
     @ParameterizedTest(name = BY_ITS_RULE)
@@ -146,7 +144,7 @@ class RoundTripTest {
 
         String pulled = pulled(folder, ladder, pushed -> pushed.replace(DEEP, DEEPER));
 
-        assertEquals(file(title(THE_LADDER), "", BROKEN_IN_TWO, "", DEEPER), pulled);
+        assertEquals(file(title(LADDER.title()), "", BROKEN_IN_TWO, "", DEEPER), pulled);
     }
 
     @Test
@@ -157,29 +155,30 @@ class RoundTripTest {
 
         String pulled = pulled(folder, ladder, pushed -> pushed.replace(DEEP, DEEPER));
 
-        assertEquals(file(title(THE_LADDER), "", quote(DEEPER, theSteps)), pulled);
+        assertEquals(file(title(LADDER.title()), "", quote(DEEPER, theSteps)), pulled);
     }
 
     @Test
     void aPushFromARepositoryWithoutACacheLeavesAMentionOfThePageAMention() throws IOException {
-        theLadder(GRETA + " digs deeper.");
+        theLadder(Trench.digsDeeper(GRETA.name()));
         StandInSite confluence = new StandInSite();
         ConfluenceFixtures there = new ConfluenceFixtures(confluence);
-        String greta = mention(GRETAS_ACCOUNT);
-        there.has(ROOT, "", THE_LADDER, THE_HASH_OF_ANOTHER_TEXT).storage =
-                paragraph(greta + " digs.");
+        String greta = mention(GRETA.account());
+        ConfluenceFixtures.There page = there.has(LADDER.numbered(ROOT).atTheTop());
+        page.hash = THE_HASH_OF_ANOTHER_TEXT;
+        page.storage = paragraph(Trench.digs(greta));
         there.answer();
-        confluence.answersTo(Site.POST, Pull.USERS, theSiteNames(GRETA_GNOME));
+        confluence.answersTo(Site.POST, Pull.USERS, theSiteNames(GRETA.shown()));
 
         Confluence.sync(folder, confluence, new Printed().stream(), false, null, Confluence.PUSH);
 
         String written =
                 confluence.sent.stream()
                         .filter(one -> one.path().equals(Plan.PAGE.formatted(ROOT)))
-                        .map(one -> Site.text(one.body().path("body").path("value")))
+                        .map(ConfluenceFixtures::storageOf)
                         .findFirst()
                         .orElse("");
         assertTrue(written.contains(greta), written);
-        assertEquals(Map.of(GRETA, GRETAS_ACCOUNT), People.of(folder.resolve(Cache.FILE)));
+        assertEquals(Map.of(GRETA.name(), GRETA.account()), People.of(folder.resolve(Cache.FILE)));
     }
 }

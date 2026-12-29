@@ -59,7 +59,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -116,17 +115,18 @@ class ArchieTest {
     @Test
     void manPrintsTheReadmeOfTheBuildAsAReaderSeesItWithoutTheMarkersOfItsNuggets()
             throws IOException {
-        String marker = Nugget.COMMENTS.get(0).opens() + " ";
-        String example = "   " + lines(NuggetFixtures.opens(Burrow.DECISION));
+        String marker = CommandFixtures.goingOn(Nugget.COMMENTS.get(0).opens());
+        String example = NuggetFixtures.underAnItem(lines(NuggetFixtures.opens(Burrow.DECISION)));
 
         int code = tool.run(Archie.MAN_COMMAND);
 
         assertEquals(Archie.OK, code);
         // a marker of the README stands at the start of its line; an example of one is indented
         assertEquals(
-                Files.readAllLines(Path.of(Archie.MANUAL)).stream()
-                        .filter(line -> !line.startsWith(marker))
-                        .collect(Collectors.joining("\n", "", "\n")),
+                lines(
+                        Files.readAllLines(Path.of(Archie.MANUAL)).stream()
+                                .filter(line -> !line.startsWith(marker))
+                                .toArray(String[]::new)),
                 out.text());
         assertTrue(out.text().contains(example), out.text());
         assertEquals("", printed(err));
@@ -198,8 +198,12 @@ class ArchieTest {
 
     static Stream<String> aLineWithTheFlagThatFixesAnApprover() {
         return Stream.of(
-                line(Adr.COMMAND, Adr.DECIDE, NO_RECORD, Archie.FIX_APPROVER, ARCHIE),
-                line(Adr.COMMAND, Adr.DECIDE, valued(Archie.FIX_APPROVER, ARCHIE), NO_RECORD));
+                line(Adr.COMMAND, Adr.DECIDE, NO_RECORD, Archie.FIX_APPROVER, ARCHIE.name()),
+                line(
+                        Adr.COMMAND,
+                        Adr.DECIDE,
+                        valued(Archie.FIX_APPROVER, ARCHIE.name()),
+                        NO_RECORD));
     }
 
     @ParameterizedTest
@@ -262,9 +266,9 @@ class ArchieTest {
         int code = tool.run(Slidev.SECTION, Archie.HELP_FLAG);
 
         assertEquals(Archie.OK, code);
-        assertTrue(printed(out).contains("you need Docker installed"), printed(out));
+        assertTrue(printed(out).contains(CommandFixtures.NEEDS_DOCKER), printed(out));
         assertTrue(printed(out).contains(Slidev.DOCKERFILE), printed(out));
-        assertTrue(printed(out).contains("up <deck>:"), printed(out));
+        assertTrue(printed(out).contains(CommandFixtures.PLAYS_A_DECK), printed(out));
     }
 
     @Test
@@ -275,6 +279,7 @@ class ArchieTest {
         assertEquals(said(Refused.NO_FILE.formatted(Archie.HELP_FLAG)), printed(err));
     }
 
+    /// The lines of the greeting, typed here: that the logo holds them is what the test proves.
     @ParameterizedTest
     @ValueSource(
             strings = {
@@ -318,7 +323,8 @@ class ArchieTest {
     @ParameterizedTest
     @MethodSource("theSpellingsOfVersion")
     void versionPrintsTheNameAndTheVersionOfTheBuild(String spelling) {
-        String pattern = Archie.VERSIONED.formatted(Archie.NAME, A_VERSION) + "\\R";
+        String pattern =
+                Archie.VERSIONED.formatted(Archie.NAME, A_VERSION) + CommandFixtures.A_LINE_BREAK;
 
         int code = tool.run(spelling);
 
@@ -482,7 +488,9 @@ class ArchieTest {
             throws IOException {
         write(aSite());
         String[] typed = words(line);
-        String usage = Archie.said(Refused.USAGE.formatted(line(Archie.NAME, typed[0]))) + " ";
+        String usage =
+                CommandFixtures.goingOn(
+                        Archie.said(Refused.USAGE.formatted(line(Archie.NAME, typed[0]))));
 
         int code = in(folder, AN_ACCOUNT).run(typed);
 
@@ -604,7 +612,9 @@ class ArchieTest {
         assertEquals(Archie.OK, code, printed(err));
         assertEquals(3, asked.size(), asked.toString());
         assertEquals(version(Adr.GIT), asked.get(0));
-        assertTrue(asked.get(1).startsWith(line(Archie.DOCKER, Slidev.PS) + " "), asked.toString());
+        assertTrue(
+                asked.get(1).startsWith(CommandFixtures.goingOn(line(Archie.DOCKER, Slidev.PS))),
+                asked.toString());
         assertEquals(version(ANOTHER), asked.get(2));
         assertEquals(
                 lines(adrIsOn(NOTHING), Slidev.NONE_UP, answers(ANOTHER, NOTHING)), out.portable());

@@ -1,6 +1,6 @@
 ---
 name: software-factory
-description: The line a change moves down, from a rule of the plan to a release that runs, and the gate it passes at each station - Examples agreed, Spec signed, Spec green, In production, and the done gate every piece of work passes before it is reported. Use before the word done, fixed, ready, works, or green is written, in a reply, a plan file, or a message to a peer, when a task, a fix, a refactor, a plumbing step, a document, or a skill is finished, when a gate is presented, signed, moved, or skipped, when a peer or a subagent reports done, and when a run turns red. The plan-and-supervise skill holds the method, each phase skill the checks of its gate, the review-standard skill the review; this skill holds that nothing passes a gate without the evidence of a run.
+description: The line a change moves down, from a rule of the plan to a release that runs, and the gate it passes at each station - Examples agreed, Spec signed, Spec green, In production, and the done gate every piece of work passes before it is reported. Use before the word done, fixed, ready, works, or green is written, in a reply, a plan file, or a message to a peer, when a task, a fix, a refactor, a plumbing step, a document, or a skill is finished, when a defect is found, before a finding is listed, before a sweep starts, when a gate is presented, signed, moved, or skipped, when a peer or a subagent reports done, and when a run turns red. The plan-and-supervise skill holds the method, each phase skill the checks of its gate, the review-standard skill the review; this skill holds that nothing passes a gate without the evidence of a run.
 ---
 
 # Software factory
@@ -49,10 +49,12 @@ document, a skill. A check that does not apply is named as such in the report, n
 | Check | Passed when | Its evidence | Its home |
 |---|---|---|---|
 | The go | the change was asked for, in themathmagician's words | their words | the `sign-off` skill |
+| The shape | a part that gets a new shape, a class, a fixture, a format, a target, has its brief and its yes before it is built | the brief, and the yes | the `archie-brief` skill |
 | The rule | a behaviour stands in the plan before its code | the entry of the plan | the `plan-and-supervise` and `orchestrator` skills |
 | Test first | each behaviour has a test that was red for the reason the behaviour was missing, and is green | the test, by its name | the `testing` skill |
 | The build | `make check` on the tree as it is: the format, a compile without a warning, the unit tests, the jar | the test line | `CLAUDE.md`, The test line |
 | The standards | every file the change touches holds the `archie-dry`, `testing`, `code-comments`, and `voice` skills, as a whole, and the diff has no finding above Minor | "no findings", or each finding with its fix | the `review-standard` skill |
+| The kind | the defect the work fixes is gone from the whole tree, and so is each defect a check found on the way | the search, as the command that was run, and what it printed | this skill, A defect and its kind |
 | The documents | the README, the help of a command, the `##` of the Makefile, the plan, and the skills say what the code does, searched for the words the change replaced | the lines that changed | the `archie-dry` and `documentar` skills |
 | The plumbing ran | a make target by its run, a workflow by its run on a pushed branch | the run | `CLAUDE.md`, Pairing protocol |
 | The externals | each entered on a go on its name, with its review | the go, and the review | `CLAUDE.md`, Pairing protocol |
@@ -61,8 +63,31 @@ document, a skill. A check that does not apply is named as such in the report, n
 - The checks run in this order, and a failed one stops the rest: a build that is red is not reviewed.
 - The standards are checked by reading every changed file in full, and by the search the `review-standard` skill
   names. A look at the diff alone misses the copy in the file next to it.
-- What a check found inside the change is fixed before the gate, unasked: a string typed a second time, a line
-  of the README the change made stale. What it found outside the change is a finding, fixed on its go.
+- What a check found is fixed before the gate, unasked, in the change and beside it: A defect and its kind.
+
+## A defect and its kind
+
+A defect against a standard is never a finding to list: a text typed a second time, a value a test types, a
+behaviour without its test, a document that says what is no longer so. It is fixed in the change that finds it,
+wherever it stands, and the report names what changed in a file themathmagician owns.
+
+- A defect is fixed as its kind. One place of it is a pointer: the search that finds every place is written
+  first, and run on the whole tree, the code, the tests, the fixtures, and the documents.
+- The search is the test of the fix. Red first: it prints the places, and they are the work. Green after: it
+  prints nothing.
+- What the search still prints stays by a rule of a standard, and each place is named with its rule: the name
+  of a case, a form a test proves, a word that is two facts. A place without its rule is work that is left.
+- The report carries the search and what it printed. A kind without its search is not done.
+- A check of the build is written in the language of the build, Java, as a test `make check` runs. No script
+  of a second language is added for it. A check an architect would run on a code base is a command of the tool,
+  and the repository runs it on itself: one home per fact is `archie lint`, which `DryTest` plays on the repository.
+- A sweep is sized by its search before the first edit. Where the places need a shape that is not there, a
+  builder, a class they share, the shape is briefed first, the done gate, The shape: a home made up place by
+  place is a second defect.
+- Only a choice of design waits: where no standard says which of two fixes is right, the work is blocked, with
+  the options and the fact behind each, and what does not depend on the choice is finished first.
+- A place of a kind that turns up after the kind was reported done opens the kind again, under its first
+  number, and the search is sharpened until it finds that place.
 
 ## The words of a report
 
@@ -71,18 +96,24 @@ document, a skill. A check that does not apply is named as such in the report, n
 | passed the done gate | done, with the test line and what each check showed |
 | is written, and a check has not run | written, not run: the check, and who runs it |
 | has a check that failed | red: the cause in words, and what is done about it |
+| has a place of its kind that is left, or a part that is not built | not done: what its search still prints, by file, and what it waits on |
 | waits on a command that was refused, or on a decision | blocked: the command with its output, or the decision |
 | works, and no test reaches it | unproven: what, and why no seam reaches it |
 
 - The words done, fixed, ready, works, and green stand for a gate that was passed. No "should work", no "should
-  pass", no "mostly": a check ran, or it did not.
+  pass", no "mostly", no "partly", no "largely": a check ran, or it did not, and a search prints nothing, or it
+  prints what is left.
+- Done is said of a kind, never of the places that were reached: a number of a finding is closed when its
+  search is empty.
+- A report that lists a defect against a standard among its findings reports work that is not done.
 - A report says what it did not check, in a line of its own.
 - A count is from a run and stands in the test line, nowhere else.
 
 ## The line stops
 
-A red run, a finding above Minor, a behaviour without its rule or its test, a document that says what is no
-longer so, an external without its go, and a command that was refused stop the line.
+A red run, a finding above Minor, a defect against a standard that is listed in place of fixed, a search of a
+kind that still prints a place without its rule, a behaviour without its rule or its test, a document that says
+what is no longer so, an external without its go, and a command that was refused stop the line.
 
 - The stop is reported first, with its run, before anything else is said.
 - Nothing is built on a stopped line: the next work is what starts it again.

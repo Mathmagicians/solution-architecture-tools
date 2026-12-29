@@ -89,7 +89,7 @@ your machine, the same file on macOS, Linux, and Windows.
 
 In a repository, the tool comes with the checkout, and nobody installs it:
 
-1. Once, in the repository, one line takes the jar of the latest release and has it write the wrapper:
+1. Once, in the repository, one line takes the jar of a release and has it write the wrapper:
 
    ```bash
    curl -fsSLO https://github.com/Mathmagicians/solution-architecture-tools/releases/download/v<version>/archie-<version>.jar && java -jar archie-<version>.jar wrapper && rm archie-<version>.jar
@@ -125,6 +125,7 @@ The jar and a Java 25 are all `archie help`, `archie init`, `archie nugget`, and
 
 | For | You need | Without it |
 |---|---|---|
+| `archie lint`, the sources the setting `lint.sources` names | a JDK, whose compiler reads the Java; the download for Linux brings it | the command says this Java brings no compiler |
 | `archie adr decide`, your name as the approver | [`gh`](https://cli.github.com), the command line of GitHub, logged in | name yourself: `--approver`, or the line `ADR_APPROVER` of `.archie` |
 | `archie adr diff`, `archie adr update` | git, with the history of the repository | the command says git is not on this machine |
 | `archie adr update --ai-summary` | [`claude`](https://code.claude.com/docs/en/cli-reference), as `archie brief` needs it, and the section `brief` on | write the summary yourself: `archie adr update <number> <summary>` |
@@ -254,6 +255,51 @@ refused.
 
 `0`, with `1` for a form above it does not take, which it answers with its usage, and with `2` for a flag it
 does not know.
+
+### archie lint
+
+**SYNOPSIS**
+
+```
+archie lint
+```
+
+**DESCRIPTION**
+
+It reads `archie.yaml` and what that file names, and prints a line per finding,
+`<file>:<line>: <what it is about>: <what fails>`, every finding in one run, and nothing when all holds. It
+reads no token and calls no site.
+
+| It reads | A finding is |
+|---|---|
+| `archie.yaml` | a setting the tool does not know, and a folder or a file a setting names that is not there |
+| the Java sources of the folder the setting `lint.sources` names | a text a class types that stands in two places |
+
+The sources are read as the compiler of a JDK reads them, and held to one home per fact:
+
+```yaml
+lint:
+  sources: src
+```
+
+```
+src/main/java/Ladder.java:12: "the way out": is spelled again in src/test/java/LadderTest.java:30
+```
+
+- A mark of one or two characters, a number, a text block, and what an annotation names are no finding.
+- A text two facts spell alike has a line in the file `two-facts.txt` of that folder: the text as it is typed,
+  and what the facts are. A line whose text stands in one place again is a finding too.
+
+  ```
+  "status"   the subcommand, and a name of the JSON of Jira
+  ```
+
+- The tool lints the repository it is built in: ours are [`archie.yaml`](archie.yaml) and
+  [`src/two-facts.txt`](src/two-facts.txt).
+
+**EXIT STATUS**
+
+`0`, with `1` for a finding.
 
 ## How to use
 

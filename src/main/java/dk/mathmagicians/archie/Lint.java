@@ -26,16 +26,25 @@ import org.yaml.snakeyaml.nodes.NodeTuple;
 import org.yaml.snakeyaml.nodes.ScalarNode;
 import org.yaml.snakeyaml.nodes.Tag;
 
-/// The linter of `archie.yaml`: a line per finding, every finding in one run. It reads no token and
-/// calls no site. The settings the tool knows are those its template and its defaults name.
+/// The linter of a repository, its `archie.yaml` and the sources that file names: a line per
+/// finding, every finding in one run. It reads no token and calls no site. The settings the tool
+/// knows are those its template and its defaults name.
 final class Lint {
 
     static final String HELP =
             """
             Lint archie.yaml, the settings of your site: a setting archie does not know, and a
             folder or a file a setting names that is not there. It prints a line per finding to
-            standard error, archie.yaml:<line>: <setting>: <what fails>, every finding in one run,
-            and nothing when the settings hold. It reads no token and calls no site.
+            standard error, <file>:<line>: <what it is about>: <what fails>, every finding in one
+            run, and nothing when all holds. It reads no token and calls no site.
+
+            With the setting lint.sources, it reads the Java sources of that folder too, as the
+            compiler of a JDK reads them, and holds them to one home per fact: a text a class
+            types that stands in two places is a finding, with both places. A mark of one or two
+            characters, a number, a text block, and what an annotation names are no finding. A
+            text two facts spell alike has a line in the file two-facts.txt of that folder: the
+            text as it is typed, and what the facts are. A line whose text stands in one place
+            again is a finding too.
 
             USAGE
               archie lint
@@ -50,10 +59,12 @@ final class Lint {
 
     static final String FINDING = "%s:%d: %s: %s";
     static final String UNKNOWN = "is no setting of " + Archie.NAME;
-    static final String NOT_THERE = "%s is not there";
+    static final String NOT_THERE = Nugget.NOT_THERE;
 
-    /// between a section and a setting of it, in the name of a setting
-    private static final String OF = ".";
+    /// the setting that names the folder of the Java sources, which are read where it is named
+    static final String SOURCES = "lint.sources";
+
+    private static final String OF = Settings.OF;
 
     /// A setting the template leaves out as a comment, `# decks:`: a line of prose holds a word
     /// that is no name of a setting before its colon, or none.
@@ -68,7 +79,8 @@ final class Lint {
                     Jira.ISSUES,
                     Adr.OWN_TEMPLATE,
                     Slidev.DOCKERFILE,
-                    Brief.AI_PROMPT);
+                    Brief.AI_PROMPT,
+                    SOURCES);
 
     /// the settings under which stand the names a repository gives, its own: the folders of its
     /// records, the sets of its pages, the sizes of its images
@@ -80,7 +92,7 @@ final class Lint {
     /// Lints `archie.yaml` of the folder, and gives the code the command ends with.
     static int run(Path folder, PrintStream err) {
         // the refusals of a file that is not there, or is no YAML
-        Settings.of(folder);
+        Settings settings = Settings.of(folder);
         Set<String> known = Known.SETTINGS;
         List<String> findings = new ArrayList<>();
         each(
@@ -98,6 +110,10 @@ final class Lint {
                         findings.add(finding(line, setting, NOT_THERE.formatted(named.getValue())));
                     }
                 });
+        Path sources = settings.pathOr(SOURCES, null);
+        if (sources != null && Files.isDirectory(sources)) {
+            findings.addAll(Sources.findings(folder, sources));
+        }
         findings.forEach(err::println);
         return findings.isEmpty() ? Archie.OK : Archie.REFUSED;
     }

@@ -1,10 +1,10 @@
 package dk.mathmagicians.archie.atlassian;
 
-import static dk.mathmagicians.archie.atlassian.JsonFixtures.named;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.numbered;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.object;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.results;
 
+import dk.mathmagicians.archie.atlassian.InConfluence.Field;
 import dk.mathmagicians.archie.atlassian.Storage.Name;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -20,15 +20,19 @@ import java.util.stream.Stream;
 /// a body, built from its parts. A path is the one the code asks, by its name there.
 final class ConfluenceFixtures {
 
+    /// what Confluence says a child is that is no page
+    static final String A_WHITEBOARD = "whiteboard";
+
     /// the first cell of a row: a header, or none
     static final String TH = "th";
 
     static final String TD = "td";
 
-    /// the day every page of the stand-in was written, the time of that day, and the two as the
-    /// site says them
+    /// the day every page of the stand-in was written, as a page says it, the time of that day, and
+    /// the two as the site says them
     static final LocalDate WRITTEN_ON = LocalDate.of(2026, 12, 1);
 
+    static final String THAT_DAY = Plan.DAY.format(WRITTEN_ON);
     private static final String AT_NINE = "09:00";
     private static final String WRITTEN_AT = WRITTEN_ON + "T" + AT_NINE + ":00.000Z";
 
@@ -36,14 +40,14 @@ final class ConfluenceFixtures {
     /// message.
     static Map<String, Object> version(String number, String account, String message) {
         Map<String, Object> version = version(Integer.parseInt(number), message);
-        version.put("createdAt", WRITTEN_AT);
-        version.put("authorId", account);
+        version.put(Field.CREATED_AT, WRITTEN_AT);
+        version.put(Field.AUTHOR_ID, account);
         return version;
     }
 
     /// A line of the log of a page: a version, when it was written, who wrote it, and its message.
     static String logged(String number, String who, String message) {
-        String when = Plan.WHEN.formatted(WRITTEN_ON.format(Plan.DAY), AT_NINE);
+        String when = Plan.WHEN.formatted(THAT_DAY, AT_NINE);
         return Plan.VERSION.formatted(number, when, who, message).stripTrailing();
     }
 
@@ -69,17 +73,22 @@ final class ConfluenceFixtures {
         return line(sign, Plan.DEEPER.repeat(deep) + Plan.LISTED.formatted(id, title));
     }
 
+    /// The line of a page of the team in the tree Confluence has.
+    static String listed(Plan.Sign sign, int deep, Trench.Page page) {
+        return listed(sign, deep, page.id(), page.title());
+    }
+
     /// The line the lines of a set of pages stand under.
     static String ofTheSet(String name) {
         return FileFixtures.printed(Confluence.HEADING.formatted(name));
     }
 
     static String paragraph(String text) {
-        return "<p>%s</p>\n".formatted(text);
+        return StorageFixtures.onItsLine("<p>%s</p>".formatted(text));
     }
 
     static String heading(String text) {
-        return "<h2>%s</h2>\n".formatted(text);
+        return StorageFixtures.onItsLine("<h2>%s</h2>".formatted(text));
     }
 
     static String strong(String text) {
@@ -92,7 +101,12 @@ final class ConfluenceFixtures {
 
     /// What the site answers when it is asked who an account is: the name it shows the person by.
     static Map<String, Object> theSiteNames(String person) {
-        return results(object("displayName", person));
+        return results(object(Field.DISPLAY_NAME, person));
+    }
+
+    /// What the site is asked, to say who an account is.
+    static Map<String, Object> whoIs(String account) {
+        return object(Field.ACCOUNT_IDS, List.of(account));
     }
 
     static String image(String alt, String file) {
@@ -103,11 +117,12 @@ final class ConfluenceFixtures {
     /// A fold: the macro with its title, none for a fold without one, around the elements of its
     /// body.
     static String expand(String title, String... elements) {
-        return StorageFixtures.macro(
+        return StorageFixtures.onItsLine(
+                StorageFixtures.macro(
                         Name.EXPAND,
                         title.isEmpty() ? "" : StorageFixtures.parameter(Name.TITLE, title),
-                        StorageFixtures.richText("\n" + String.join("", elements)))
-                + "\n";
+                        StorageFixtures.richText(
+                                FileFixtures.LINE_BREAK + String.join("", elements))));
     }
 
     /// Words a colleague put a comment on.
@@ -124,27 +139,31 @@ final class ConfluenceFixtures {
 
     /// The elements as Confluence holds them: on one line, without the breaks between them.
     static String asHeld(String... elements) {
-        return String.join("", elements).replace(">\n", ">");
+        return String.join("", elements).replace(">" + FileFixtures.LINE_BREAK, ">");
     }
 
     /// What a push writes of the parts: a part a line.
     static String written(String... parts) {
         return Stream.of(parts)
-                .map(part -> part.endsWith("\n") ? part : part + "\n")
+                .map(
+                        part ->
+                                part.endsWith(FileFixtures.LINE_BREAK)
+                                        ? part
+                                        : StorageFixtures.onItsLine(part))
                 .collect(Collectors.joining());
     }
 
     /// The empty paragraph Confluence holds where a colleague left a line open.
     static String emptyLine() {
-        return "<p local-id=\"held\" />\n";
+        return StorageFixtures.onItsLine("<p local-id=\"held\" />");
     }
 
     /// The table as Confluence holds it after a colleague widened it: on one line, with its layout
     /// and the width of a column, which no file writes.
     static String widenedTable(String table) {
         String widened = before(">", asHeld(table), " data-layout=\"wide\"");
-        return before("<tbody>", widened, "<colgroup><col style=\"width: 90px;\" /></colgroup>")
-                + "\n";
+        return StorageFixtures.onItsLine(
+                before("<tbody>", widened, "<colgroup><col style=\"width: 90px;\" /></colgroup>"));
     }
 
     /// The fold as Confluence holds it after a colleague widened it: with the id of its macro and
@@ -155,13 +174,13 @@ final class ConfluenceFixtures {
                         ">",
                         fold,
                         " ac:schema-version=\"1\" data-layout=\"wide\" ac:macro-id=\"held\"");
-        return before(Kept.BODY, widened, StorageFixtures.parameter("breakoutWidth", "1011"));
+        return before(Kept.BODY, widened, StorageFixtures.itsWidth());
     }
 
     /// A parameter of the macro of draw.io, typed where its value is a number.
     static String parameter(String key, String type, String value) {
         return "<ac:adf-parameter key=\"%s\"%s>%s</ac:adf-parameter>"
-                .formatted(key, type.isEmpty() ? "" : " type=\"" + type + "\"", value);
+                .formatted(key, type.isEmpty() ? "" : Push.TYPED.formatted(type), value);
     }
 
     /// An attribute of the macro of draw.io.
@@ -171,12 +190,31 @@ final class ConfluenceFixtures {
 
     /// The line the storage format leaves for a drawing, which a push puts the macro in place of.
     static String drawn(String file, String checksum, String width, String height) {
-        return String.join(Push.BETWEEN, Push.DRAWING, file, checksum, width, height) + "\n";
+        return StorageFixtures.onItsLine(
+                String.join(Push.BETWEEN, Push.DRAWING, file, checksum, width, height));
+    }
+
+    /// The line the storage format leaves for a drawing of the team.
+    static String drawn(Trench.Drawing drawing) {
+        return drawn(drawing.file(), drawing.checksum(), drawing.width(), drawing.height());
     }
 
     /// The line the storage format leaves for a drawing that has no file beside its page.
     static String drawn(String file) {
-        return String.join(Push.BETWEEN, Push.DRAWING, file) + "\n";
+        return StorageFixtures.onItsLine(String.join(Push.BETWEEN, Push.DRAWING, file));
+    }
+
+    /// What the macro of draw.io a push writes names: the key the site has for it, the page, and
+    /// the drawing by its file, at the revision, with the name draw.io shows it by, and its size.
+    static List<String> theMacroNames(String page, Trench.Drawing drawing, String revision) {
+        return List.of(
+                attribute("extension-key", Trench.DRAWIO_MACRO),
+                parameter(Push.Drawio.REVISION, Push.Drawio.INTEGER, revision),
+                parameter(Push.Drawio.PAGE, "", page),
+                parameter(Push.Drawio.NAME, "", drawing.file()),
+                parameter(Push.Drawio.DISPLAY_NAME, "", drawing.name()),
+                parameter(Push.Drawio.WIDTH, Push.Drawio.DOUBLE, drawing.width()),
+                parameter(Push.Drawio.HEIGHT, Push.Drawio.DOUBLE, drawing.height()));
     }
 
     /// The element as Confluence holds it: with the id it gives one, which no file writes.
@@ -187,7 +225,20 @@ final class ConfluenceFixtures {
     /// An attachment as a list of attachments names it: its name, and as its comment the checksum
     /// of the file it was sent from.
     static Map<String, Object> attachment(String name, String checksum) {
-        return object("title", name, "comment", checksum);
+        return object(Field.TITLE, name, Field.COMMENT, checksum);
+    }
+
+    /// The attachment as the list names one Confluence holds at a revision.
+    static Map<String, Object> attachment(String name, String checksum, int revision) {
+        Map<String, Object> attachment = attachment(name, checksum);
+        attachment.put(Field.VERSION, numbered(revision));
+        return attachment;
+    }
+
+    /// What Confluence answers where it is asked for a page, an attachment, or a property that is
+    /// at the version.
+    static Map<String, Object> at(int version) {
+        return object(Field.VERSION, numbered(version));
     }
 
     /// The checksum of a file that holds the text, as an attachment says it.
@@ -203,27 +254,101 @@ final class ConfluenceFixtures {
     /// A version of a page, with the message it was written with.
     static Map<String, Object> version(int number, String message) {
         Map<String, Object> version = numbered(number);
-        version.put("message", message);
+        version.put(Field.MESSAGE, message);
         return version;
     }
 
     /// The body of a page as it is sent.
     static Map<String, Object> body(String storage) {
-        return object("representation", Push.STORAGE, "value", storage);
+        return object(Field.REPRESENTATION, Push.STORAGE, Field.VALUE, storage);
+    }
+
+    /// What Confluence answers a push that creates a page: the id it gave the page.
+    static Map<String, Object> createdAs(String id) {
+        return object(Field.ID, id);
+    }
+
+    /// A page of the team as a push sends it to create it: in the space of the team, under its
+    /// parent, with the storage format as its body.
+    static Map<String, Object> toCreate(Trench.Page page, String storage) {
+        return object(
+                Field.SPACE_ID,
+                Trench.SPACE,
+                Field.STATUS,
+                Push.CURRENT,
+                Field.TITLE,
+                page.title(),
+                Field.PARENT_ID,
+                page.parent(),
+                Field.BODY,
+                body(storage));
+    }
+
+    /// A page of the team as a push sends it to write the version, under the parent where it names
+    /// one.
+    static Map<String, Object> toWrite(
+            Trench.Page page, String parent, String storage, int version) {
+        Map<String, Object> written =
+                object(
+                        Field.ID,
+                        page.id(),
+                        Field.STATUS,
+                        Push.CURRENT,
+                        Field.TITLE,
+                        page.title(),
+                        Field.BODY,
+                        body(storage),
+                        Field.VERSION,
+                        version(version, Trench.MESSAGE));
+        if (!parent.isEmpty()) {
+            written.put(Field.PARENT_ID, parent);
+        }
+        return written;
+    }
+
+    /// The storage format a push sent as the body of a page.
+    static String storageOf(StandInSite.Sent sent) {
+        return sent.body().path(Field.BODY).path(Field.VALUE).asString();
+    }
+
+    /// The version a push sent a page as.
+    static int versionOf(StandInSite.Sent sent) {
+        return sent.body().path(Field.VERSION).path(Field.NUMBER).asInt();
+    }
+
+    /// The status of a page as a push sends it: its name, in its colour.
+    static Map<String, Object> inColour(String status, String colour) {
+        Map<String, Object> state = object(Field.NAME, status);
+        state.put(Field.COLOUR, colour);
+        return state;
+    }
+
+    /// A property as a push sends it where the page has none of the key.
+    static Map<String, Object> toKeep(String key, String value) {
+        return object(Field.KEY, key, Field.VALUE, value);
+    }
+
+    /// A property as a push sends it to write the version.
+    static Map<String, Object> toKeep(String key, String value, int version) {
+        Map<String, Object> kept = toKeep(key, value);
+        kept.put(Field.VERSION, numbered(version));
+        return kept;
     }
 
     /// The macro of draw.io that shows the drawing of the name, as far as a pull reads it.
     static String drawing(String name) {
-        return extension(parameter("diagram-name", "", name));
+        return extension(parameter(Push.Drawio.NAME, "", name));
     }
 
     /// The macro of a drawing a push drew from a file of the checksum: its id opens with the
     /// checksum.
     static String drawnFrom(String name, String checksum) {
         return extension(
-                parameter("diagram-name", "", name)
+                parameter(Push.Drawio.NAME, "", name)
                         + parameter(
-                                "local-id", "", Push.drawnFrom(checksum) + "%012d".formatted(1)));
+                                Push.Drawio.LOCAL_ID,
+                                "",
+                                Push.drawnFrom(checksum) + Push.Drawio.COUNTED.formatted(1)));
     }
 
     private static String extension(String parameters) {
@@ -232,31 +357,31 @@ final class ConfluenceFixtures {
     }
 
     static String table(String... rows) {
-        return Plan.TABLE + "\n" + String.join("", rows) + Plan.TABLE_END + "\n";
+        return StorageFixtures.table(rows);
     }
 
     /// The row that heads a table: a header a cell.
     static String headerRow(String... cells) {
-        return "<tr>%s</tr>\n"
-                .formatted(
-                        Stream.of(cells)
-                                .map(cell -> "<%1$s>%2$s</%1$s>".formatted(TH, cell))
-                                .collect(Collectors.joining()));
+        return StorageFixtures.rowOf(
+                Stream.of(cells)
+                        .map(cell -> Storage.ELEMENT.formatted(TH, cell))
+                        .toArray(String[]::new));
     }
 
     /// A row of two cells, the first one a `TH` or a `TD`.
     static String row(String first, String name, String value) {
-        return "<tr><%1$s>%2$s</%1$s><td>%3$s</td></tr>\n".formatted(first, name, value);
+        return StorageFixtures.onItsLine(
+                "<tr><%1$s>%2$s</%1$s><td>%3$s</td></tr>".formatted(first, name, value));
     }
 
     /// The row a push writes the day into.
     static String updated(String first, String day) {
-        return Plan.UPDATED_ROW.formatted(first, day) + "\n";
+        return StorageFixtures.onItsLine(Plan.UPDATED_ROW.formatted(first, day));
     }
 
     /// The line a push writes the day into.
     static String updated(String day) {
-        return Plan.UPDATED_LINE.formatted(day) + "\n";
+        return StorageFixtures.onItsLine(Plan.UPDATED_LINE.formatted(day));
     }
 
     static String layout(String... sections) {
@@ -283,7 +408,7 @@ final class ConfluenceFixtures {
         String version = Trench.THE_PUSHED_VERSION;
         String message = Trench.MESSAGE;
         String state = Trench.DRAFT;
-        String type = "page";
+        String type = InConfluence.A_PAGE;
         String storage = "";
 
         private There(String id, String parent, String title, String hash) {
@@ -309,15 +434,38 @@ final class ConfluenceFixtures {
         return page;
     }
 
+    /// Confluence has the page of the team under its parent, as no push wrote it.
+    There has(Trench.Page page) {
+        return has(page.id(), page.parent(), page.title(), null);
+    }
+
+    /// A page as Confluence answers with it: its title, and the storage format as its body.
+    private static Map<String, Object> withItsBody(String title, String storage) {
+        return object(
+                Field.TITLE, title, Field.BODY, object(Push.STORAGE, object(Field.VALUE, storage)));
+    }
+
     /// Confluence has the version of the page, with the storage format as its body.
     void atVersion(String id, String number, String storage) {
         site.answers(
-                Pull.VERSION_OF.formatted(id, number),
-                object(
-                        "title",
-                        there.get(id).title,
-                        "body",
-                        object(Push.STORAGE, object("value", storage))));
+                Pull.VERSION_OF.formatted(id, number), withItsBody(there.get(id).title, storage));
+    }
+
+    /// Whether a call is to the page: its path holds the id as a part.
+    static boolean isTo(String page, String call) {
+        return call.contains(FileFixtures.path("", page));
+    }
+
+    /// The address of the part of a list after its first.
+    static String theNextPart(String first) {
+        return first + "&cursor=next";
+    }
+
+    /// A part of a list that goes on: what was found, and the address of the part after it.
+    static Map<String, Object> goingOn(String next, Object... found) {
+        Map<String, Object> part = results(found);
+        part.put(Field.LINKS, object(Field.NEXT, next));
+        return part;
     }
 
     /// The id Confluence has for a property of a page: the key and the page.
@@ -327,12 +475,19 @@ final class ConfluenceFixtures {
 
     /// A page as a list of children names it.
     static Map<String, Object> child(String id, String title, String type) {
-        return object("id", id, "title", title, "type", type);
+        return object(Field.ID, id, Field.TITLE, title, Field.TYPE, type);
+    }
+
+    /// A page of the team as a list of children names it.
+    static Map<String, Object> child(Trench.Page page) {
+        return child(page.id(), page.title(), InConfluence.A_PAGE);
     }
 
     /// A property as Confluence holds it, at a version.
     static Map<String, Object> property(String id, String key, String value, int version) {
-        return object("id", id, "key", key, "value", value, "version", numbered(version));
+        Map<String, Object> property = toKeep(key, value, version);
+        property.put(Field.ID, id);
+        return property;
     }
 
     /// The stand-in answers for the pages as they are now.
@@ -340,30 +495,26 @@ final class ConfluenceFixtures {
         Map<String, List<Object>> children = new LinkedHashMap<>();
         for (There page : there.values()) {
             Map<String, Object> version = version(Integer.parseInt(page.version), page.message);
-            version.put("createdAt", WRITTEN_AT);
+            version.put(Field.CREATED_AT, WRITTEN_AT);
             site.answers(
                     Plan.PAGE.formatted(page.id),
                     object(
-                            "id",
+                            Field.ID,
                             page.id,
-                            "title",
+                            Field.TITLE,
                             page.title,
-                            "spaceId",
+                            Field.SPACE_ID,
                             Trench.SPACE,
-                            "version",
+                            Field.VERSION,
                             version));
-            site.answers(
-                    Pull.PAGE.formatted(page.id),
-                    object(
-                            "title",
-                            page.title,
-                            "body",
-                            object(Push.STORAGE, object("value", page.storage))));
+            site.answers(Pull.PAGE.formatted(page.id), withItsBody(page.title, page.storage));
             held(page.id, Plan.HASH, page.hash);
             held(page.id, Plan.WRITTEN, page.written);
             Push.WIDTH_KEYS.forEach(
                     key -> held(page.id, key, page.hash == null ? null : wide(Push.FULL)));
-            site.answers(Plan.STATE.formatted(page.id), object("contentState", named(page.state)));
+            site.answers(
+                    Plan.STATE.formatted(page.id),
+                    object(Field.CONTENT_STATE, object(Field.NAME, page.state)));
             if (!page.parent.isEmpty()) {
                 children.computeIfAbsent(page.parent, parent -> new ArrayList<>())
                         .add(child(page.id, page.title, page.type));

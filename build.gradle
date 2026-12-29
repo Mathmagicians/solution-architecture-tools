@@ -150,8 +150,9 @@ tasks.register('runnableJar', Jar) {
 
 // The download: the tool with a Java of its own, cut by jlink to the modules the tool runs on, so a machine needs
 // no Java. jlink cuts for the machine it runs on, so the download is built once per operating system.
-// java.logging is what SnakeYAML logs with, java.net.http what calls Atlassian.
-def runtimeModules = 'java.base,java.logging,java.net.http'
+// java.logging is what SnakeYAML logs with, java.net.http what calls Atlassian, and jdk.compiler what archie lint
+// reads the Java sources with.
+def runtimeModules = 'java.base,java.logging,java.net.http,jdk.compiler'
 def toolchainHome = javaToolchains.launcherFor(java.toolchain).map { it.metadata.installationPath.asFile }
 def runtimeFolder = layout.buildDirectory.dir('runtime')
 

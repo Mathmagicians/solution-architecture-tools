@@ -9,6 +9,15 @@
 # machine alone, and wins over this file: archie init <section> --off --local writes it for this repository,
 # and --global, into ~/.archie, for every repository.
 
+# The sources, for archie lint, which holds them to one home per fact. It needs the compiler of a JDK, which
+# the download for Linux brings, and reads the sources once the line below names their folder
+lint:
+  # The folder of the Java sources, from this file. A text a class types that stands in two places is a
+  # finding, with both places. A text two facts spell alike has a line in the file two-facts.txt of that
+  # folder, the text as it is typed and what the facts are, as
+  #   "status"   the subcommand, and a name of the JSON of Jira
+  sources: src
+
 # The architecture decision records, for archie adr. It needs nothing outside the tool, and is always on
 adr:
   # The folder of the architecture decision records, from this file: archie adr add writes a record there.
@@ -50,8 +59,6 @@ confluence:
   root-page:
   # The folder of the pages, from this file: a .md file is a page, a folder a page with children
   pages:
-  # The file of the people a page mentions, a line per person: @First.Last, a tab, the account id of Atlassian
-  people:
   # The status a page gets when its file names none
   default-status: Draft
   # For a page with a fence jira, and no other: the id Confluence has for the Jira of your site, the parameter

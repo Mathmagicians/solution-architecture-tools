@@ -20,9 +20,6 @@ import static dk.mathmagicians.archie.SlidevFixtures.PORT;
 import static dk.mathmagicians.archie.SlidevFixtures.ROOT;
 import static dk.mathmagicians.archie.SlidevFixtures.RUNS;
 import static dk.mathmagicians.archie.SlidevFixtures.STALE;
-import static dk.mathmagicians.archie.SlidevFixtures.THE_DECK;
-import static dk.mathmagicians.archie.SlidevFixtures.THE_JOURNEY;
-import static dk.mathmagicians.archie.SlidevFixtures.THE_OTHER_DECK;
 import static dk.mathmagicians.archie.SlidevFixtures.THE_RECORD;
 import static dk.mathmagicians.archie.SlidevFixtures.THE_REPOSITORY;
 import static dk.mathmagicians.archie.SlidevFixtures.THE_USER_GUIDE;
@@ -82,8 +79,8 @@ class SlidevTest {
         settings().with(Slidev.DOCKERFILE, DOCKERFILE).in(folder);
         Files.createDirectories(folder.resolve(DECKS));
         Files.writeString(folder.resolve(DOCKERFILE), FROM_SCRATCH);
-        Files.writeString(folder.resolve(deck(DECK)), THE_DECK);
-        Files.writeString(folder.resolve(deck(GUIDE)), THE_OTHER_DECK);
+        Files.writeString(folder.resolve(deck(DECK.name())), DECK.text());
+        Files.writeString(folder.resolve(deck(GUIDE.name())), GUIDE.text());
         Files.writeString(folder.resolve(Burrow.RECORD), THE_RECORD);
     }
 
@@ -117,25 +114,25 @@ class SlidevTest {
 
     @Test
     void buildWritesTheDeckWithItsNuggetsInPlaceAndLeavesTheSourceAsItIs() throws IOException {
-        run(BASE, Slidev.BUILD, DECK);
+        run(BASE, Slidev.BUILD, DECK.name());
 
         assertEquals(WITH_ITS_NUGGET, Files.readString(folder.resolve(WRITTEN)));
-        assertEquals(THE_DECK, Files.readString(folder.resolve(deck(DECK))));
+        assertEquals(DECK.text(), Files.readString(folder.resolve(deck(DECK.name()))));
     }
 
     @Test
     void buildBuildsTheImageOfTheDockerfileThenTheDeckAsASiteUnderTheBaseAndItsName() {
-        run(BASE, Slidev.BUILD, DECK);
+        run(BASE, Slidev.BUILD, DECK.name());
 
-        assertEquals(List.of(IMAGE_BUILT, siteBuilt(BASE, DECK)), commands);
-        assertEquals(lines(site(DECK)), printed());
+        assertEquals(List.of(IMAGE_BUILT, siteBuilt(BASE, DECK.name())), commands);
+        assertEquals(lines(site(DECK.name())), printed());
     }
 
     @Test
     void theImageTakesItsBaseFromTheMirrorThePersonNamesForTheRegistryOfMicrosoft() {
         named.put(Slidev.MIRROR, A_MIRROR);
 
-        run(BASE, Slidev.BUILD, DECK);
+        run(BASE, Slidev.BUILD, DECK.name());
 
         assertEquals(imageBuiltFrom(A_MIRROR), commands.get(0));
     }
@@ -144,59 +141,59 @@ class SlidevTest {
     void buildWithoutADeckBuildsEveryDeckAndWithoutABaseUnderTheRootOfAHost() {
         run(null, Slidev.BUILD);
 
-        assertEquals(lines(site(GUIDE), site(DECK)), printed());
-        assertTrue(commands.get(1).endsWith(servedUnder(ROOT, GUIDE)), commands.get(1));
+        assertEquals(lines(site(GUIDE.name()), site(DECK.name())), printed());
+        assertTrue(commands.get(1).endsWith(servedUnder(ROOT, GUIDE.name())), commands.get(1));
     }
 
     @Test
     void aBaseIsServedWithASlashAtBothEnds() {
-        run(TOOL, Slidev.BUILD, DECK);
+        run(TOOL, Slidev.BUILD, DECK.name());
 
-        assertTrue(commands.get(1).endsWith(servedUnder(BASE, DECK)), commands.get(1));
+        assertTrue(commands.get(1).endsWith(servedUnder(BASE, DECK.name())), commands.get(1));
     }
 
     @Test
     void upStartsTheDeckOnItsPortAndPrintsItsAddress() {
-        run(null, Archie.UP, DECK);
+        run(null, Archie.UP, DECK.name());
 
-        assertEquals(List.of(IMAGE_BUILT, DECKS_UP, played(DECK, PORT)), commands);
-        assertEquals(lines(address(DECK, PORT)), printed());
+        assertEquals(List.of(IMAGE_BUILT, DECKS_UP, played(DECK.name(), PORT)), commands);
+        assertEquals(lines(address(DECK.name(), PORT)), printed());
     }
 
     @Test
     void theSettingNamesTheOnePortEveryDeckPlaysOn() throws IOException {
         thePortIs(A_PORT);
 
-        run(null, Archie.UP, DECK);
+        run(null, Archie.UP, DECK.name());
 
-        assertEquals(played(DECK, ANOTHER_PORT), commands.get(commands.size() - 1));
-        assertEquals(lines(address(DECK, ANOTHER_PORT)), printed());
+        assertEquals(played(DECK.name(), ANOTHER_PORT), commands.get(commands.size() - 1));
+        assertEquals(lines(address(DECK.name(), ANOTHER_PORT)), printed());
 
         out.reset();
-        up = containers(GUIDE);
+        up = containers(GUIDE.name());
         run(null, Archie.CHECK);
-        assertEquals(lines(address(GUIDE, ANOTHER_PORT)), printed());
+        assertEquals(lines(address(GUIDE.name(), ANOTHER_PORT)), printed());
     }
 
     @Test
     void upStopsTheDeckThatPlaysBeforeItStartsAnother() {
-        up = containers(GUIDE);
+        up = containers(GUIDE.name());
 
-        run(null, Archie.UP, DECK);
+        run(null, Archie.UP, DECK.name());
 
-        int stopped = commands.indexOf(stops(GUIDE));
+        int stopped = commands.indexOf(stops(GUIDE.name()));
         assertTrue(stopped >= 0, commands.toString());
-        assertEquals(played(DECK, PORT), commands.get(stopped + 1), commands.toString());
+        assertEquals(played(DECK.name(), PORT), commands.get(stopped + 1), commands.toString());
     }
 
     @Test
     void upWithoutADeckPlaysTheDeckThatWasChangedLast() throws IOException {
-        Files.setLastModifiedTime(folder.resolve(deck(DECK)), FileTime.fromMillis(1_000));
-        Files.setLastModifiedTime(folder.resolve(deck(GUIDE)), FileTime.fromMillis(2_000));
+        Files.setLastModifiedTime(folder.resolve(deck(DECK.name())), FileTime.fromMillis(1_000));
+        Files.setLastModifiedTime(folder.resolve(deck(GUIDE.name())), FileTime.fromMillis(2_000));
 
         run(null, Archie.UP);
 
-        assertEquals(lines(address(GUIDE, PORT)), printed());
+        assertEquals(lines(address(GUIDE.name(), PORT)), printed());
     }
 
     static List<String> noPorts() {
@@ -216,15 +213,15 @@ class SlidevTest {
 
     @Test
     void upOfADeckThatIsUpWritesItAgainAndStartsNoSecondOne() throws IOException {
-        up = containers(DECK);
+        up = containers(DECK.name());
         Files.createDirectories(folder.resolve(WRITTEN).getParent());
         Files.writeString(folder.resolve(WRITTEN), STALE);
 
-        run(null, Archie.UP, DECK);
+        run(null, Archie.UP, DECK.name());
 
         assertFalse(commands.stream().anyMatch(command -> command.startsWith(RUNS)));
         assertEquals(WITH_ITS_NUGGET, Files.readString(folder.resolve(WRITTEN)));
-        assertEquals(lines(address(DECK, PORT)), printed());
+        assertEquals(lines(address(DECK.name(), PORT)), printed());
     }
 
     @Test
@@ -233,25 +230,27 @@ class SlidevTest {
         assertEquals(lines(Slidev.NONE_UP), printed());
 
         out.reset();
-        up = containers(GUIDE, DECK);
+        up = containers(GUIDE.name(), DECK.name());
         run(null, Archie.CHECK);
-        assertEquals(lines(address(GUIDE, PORT), address(DECK, PORT)), printed());
+        assertEquals(lines(address(GUIDE.name(), PORT), address(DECK.name(), PORT)), printed());
     }
 
     @Test
     void listPrintsTheDecksByNameALineEachWithItsTitleAndAsksDockerNothing() throws IOException {
-        Files.writeString(folder.resolve(deck(GUIDE)), TITLED_IN_ITS_FIRST_LINES);
+        Files.writeString(folder.resolve(deck(GUIDE.name())), TITLED_IN_ITS_FIRST_LINES);
 
         run(null, Slidev.LIST);
 
-        assertEquals(lines(listed(GUIDE, THE_USER_GUIDE), listed(DECK, THE_JOURNEY)), printed());
+        assertEquals(
+                lines(listed(GUIDE.name(), THE_USER_GUIDE), listed(DECK.name(), DECK.title())),
+                printed());
         assertEquals(List.of(), commands);
     }
 
     @Test
     void listInAFolderWithoutDecksSaysSoAndIsNotRed() throws IOException {
-        Files.delete(folder.resolve(deck(DECK)));
-        Files.delete(folder.resolve(deck(GUIDE)));
+        Files.delete(folder.resolve(deck(DECK.name())));
+        Files.delete(folder.resolve(deck(GUIDE.name())));
 
         run(null, Slidev.LIST);
 
@@ -260,8 +259,8 @@ class SlidevTest {
 
     @Test
     void upWithoutADeckInAFolderWithoutDecksSaysSoAndIsNotRed() throws IOException {
-        Files.delete(folder.resolve(deck(DECK)));
-        Files.delete(folder.resolve(deck(GUIDE)));
+        Files.delete(folder.resolve(deck(DECK.name())));
+        Files.delete(folder.resolve(deck(GUIDE.name())));
 
         run(null, Archie.UP);
 
@@ -271,21 +270,22 @@ class SlidevTest {
 
     @Test
     void downStopsTheDecksThatAreUp() {
-        up = containers(DECK);
+        up = containers(DECK.name());
 
         run(null, Archie.DOWN);
 
-        assertEquals(stops(DECK), commands.get(commands.size() - 1));
-        assertEquals(lines(DECK), printed());
+        assertEquals(stops(DECK.name()), commands.get(commands.size() - 1));
+        assertEquals(lines(DECK.name()), printed());
     }
 
     @Test
     void exportWritesADeckAsAPdfAndAsAPowerPointWithEditableText() {
-        run(null, Slidev.EXPORT, DECK);
+        run(null, Slidev.EXPORT, DECK.name());
 
         assertEquals(
-                List.of(IMAGE_BUILT, exportedAsPdf(DECK), exportedAsPowerPoint(DECK)), commands);
-        assertEquals(lines(pdf(DECK), powerPoint(DECK)), printed());
+                List.of(IMAGE_BUILT, exportedAsPdf(DECK.name()), exportedAsPowerPoint(DECK.name())),
+                commands);
+        assertEquals(lines(pdf(DECK.name()), powerPoint(DECK.name())), printed());
     }
 
     @Test
@@ -293,7 +293,8 @@ class SlidevTest {
         Refused refused = assertThrows(Refused.class, () -> run(null, Archie.UP, NOWHERE));
 
         assertEquals(
-                Slidev.NO_DECK.formatted(NOWHERE, DECKS, Refused.itHas(List.of(GUIDE, DECK))),
+                Slidev.NO_DECK.formatted(
+                        NOWHERE, DECKS, Refused.itHas(List.of(GUIDE.name(), DECK.name()))),
                 refused.getMessage());
     }
 

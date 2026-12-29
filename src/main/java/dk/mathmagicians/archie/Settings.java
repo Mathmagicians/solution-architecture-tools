@@ -32,10 +32,16 @@ public final class Settings {
     /// the folder of an entry that says more than its folder
     public static final String FOLDER = "folder";
 
+    /// between a section and a setting of it, in the name of a setting
     static final String OF = ".";
+
     static final String OFF = "%1$s is off: " + Archie.NAME + " init %1$s turns it on";
     static final String OFF_HERE = "%s is off on this machine: %s";
-    static final String LINE = "%s=%s in %s";
+    static final String LINE = Account.LINE + " in %s";
+
+    /// what is said of a setting that names a file that is not there: the file of the settings, the
+    /// setting, and what is said of the file
+    static final String NAMES_NO_FILE = "%s: %s: %s";
 
     private final Path folder;
     private final Map<?, ?> values;

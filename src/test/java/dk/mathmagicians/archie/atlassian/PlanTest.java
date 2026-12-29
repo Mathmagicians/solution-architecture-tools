@@ -1,63 +1,80 @@
 package dk.mathmagicians.archie.atlassian;
 
 import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
-import static dk.mathmagicians.archie.Gnomes.GUILD;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.A_WHITEBOARD;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.TD;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.TH;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.THAT_DAY;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.WRITTEN_ON;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.asWideAsThePage;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.attachment;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.checksum;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.child;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.created;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.createdAs;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.goingOn;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.heading;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.idOf;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.inColour;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.isTo;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.layout;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.line;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.listed;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.storageOf;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.table;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.theNextPart;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.toKeep;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.updated;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.versionOf;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.withAnId;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.betweenTheMarks;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.comes;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.drawio;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.goes;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.label;
-import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.printed;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.row;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
-import static dk.mathmagicians.archie.atlassian.JsonFixtures.numbered;
-import static dk.mathmagicians.archie.atlassian.JsonFixtures.object;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.results;
 import static dk.mathmagicians.archie.atlassian.StandInSite.POST;
 import static dk.mathmagicians.archie.atlassian.StandInSite.PUT;
 import static dk.mathmagicians.archie.atlassian.StandInSite.call;
 import static dk.mathmagicians.archie.atlassian.StandInSite.sent;
+import static dk.mathmagicians.archie.atlassian.Trench.ALL_HOLD;
 import static dk.mathmagicians.archie.atlassian.Trench.A_HAT;
-import static dk.mathmagicians.archie.atlassian.Trench.A_LADDER;
 import static dk.mathmagicians.archie.atlassian.Trench.A_LATER_VERSION;
+import static dk.mathmagicians.archie.atlassian.Trench.A_TYPO;
+import static dk.mathmagicians.archie.atlassian.Trench.DECIDED;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
 import static dk.mathmagicians.archie.atlassian.Trench.DRAFT;
 import static dk.mathmagicians.archie.atlassian.Trench.ELSEWHERE;
 import static dk.mathmagicians.archie.atlassian.Trench.FIVE_RUNGS;
+import static dk.mathmagicians.archie.atlassian.Trench.FOUR_HOLD;
 import static dk.mathmagicians.archie.atlassian.Trench.FOUR_RUNGS;
 import static dk.mathmagicians.archie.atlassian.Trench.HAT;
+import static dk.mathmagicians.archie.atlassian.Trench.IN_REVIEW;
 import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.NO_SUCH_PAGE;
 import static dk.mathmagicians.archie.atlassian.Trench.OF_ANOTHER;
-import static dk.mathmagicians.archie.atlassian.Trench.OF_THE_GUILD;
+import static dk.mathmagicians.archie.atlassian.Trench.ONE_IS_LOOSE;
 import static dk.mathmagicians.archie.atlassian.Trench.PAGES;
+import static dk.mathmagicians.archie.atlassian.Trench.PARKED;
 import static dk.mathmagicians.archie.atlassian.Trench.PNG;
 import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
+import static dk.mathmagicians.archie.atlassian.Trench.RULES;
+import static dk.mathmagicians.archie.atlassian.Trench.RUNG;
 import static dk.mathmagicians.archie.atlassian.Trench.SIX_RUNGS;
-import static dk.mathmagicians.archie.atlassian.Trench.THE_ELSEWHERE;
+import static dk.mathmagicians.archie.atlassian.Trench.STATUS_ROW;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_FIRST_VERSION;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_GUILD;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_HASH_OF_ANOTHER_TEXT;
-import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
-import static dk.mathmagicians.archie.atlassian.Trench.THE_TRENCH;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_PUSHED_VERSION;
+import static dk.mathmagicians.archie.atlassian.Trench.TRACKER;
 import static dk.mathmagicians.archie.atlassian.Trench.TRENCH;
 import static dk.mathmagicians.archie.atlassian.Trench.theLadder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -68,12 +85,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dk.mathmagicians.archie.Printed;
 import dk.mathmagicians.archie.Refused;
 import dk.mathmagicians.archie.atlassian.ConfluenceFixtures.There;
+import dk.mathmagicians.archie.atlassian.InConfluence.Field;
 import dk.mathmagicians.archie.atlassian.Plan.Sign;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -108,7 +127,8 @@ class PlanTest {
 
     /// What a plan says of the ladder that was edited in Confluence, at the version.
     private static String seen(String version) {
-        return Plan.SEEN.formatted(THE_LADDER, version, Plan.DAY.format(WRITTEN_ON), LADDER);
+        return Plan.SEEN.formatted(
+                LADDER.title(), version, Plan.DAY.format(WRITTEN_ON), LADDER.id());
     }
 
     private static String today() {
@@ -129,8 +149,8 @@ class PlanTest {
     void thePagesOfTheTrench() throws IOException {
         pages = Files.createDirectory(folder.resolve(PAGES));
         people = Files.writeString(folder.resolve(People.FILE), Trench.people());
-        trench = page(TRENCH, file(title(THE_TRENCH)));
-        ladder = page(md(A_LADDER, A_LADDER), file(fiveRungs()));
+        trench = page(TRENCH.file(), file(title(TRENCH.title())));
+        ladder = page(LADDER.inItsFolder(), file(fiveRungs()));
     }
 
     private Path page(String name, String content) throws IOException {
@@ -156,17 +176,21 @@ class PlanTest {
         return new Pull(confluence, people, Trench.SITE, Trench.SIZES);
     }
 
-    /// Confluence has the page under the parent, as a push of the file left it.
-    private There pushed(String id, String parent, Path file) {
-        return there.has(id, parent, Pages.title(file), status().hash(file, Plan.images(file)));
+    /// Confluence has the page under its parent, as a push of the file left it.
+    private There pushed(Trench.Page page, Path file) {
+        return there.has(
+                page.id(),
+                page.parent(),
+                Pages.title(file),
+                status().hash(file, Plan.images(file)));
     }
 
     /// The trench and the ladder under it, as a push of their files left them, and a page no file
     /// names beside the ladder.
     private There theTrenchAsPushed() {
-        pushed(ROOT, "", trench);
-        there.has(ELSEWHERE, ROOT, THE_ELSEWHERE, null);
-        return pushed(LADDER, ROOT, ladder);
+        pushed(TRENCH, trench);
+        there.has(ELSEWHERE);
+        return pushed(LADDER, ladder);
     }
 
     private void inConfluence() {
@@ -182,9 +206,9 @@ class PlanTest {
 
         assertEquals(
                 printed(
-                        listed(Sign.SAME, 0, ROOT, THE_TRENCH),
-                        listed(Sign.NOT_OURS, 1, ELSEWHERE, THE_ELSEWHERE),
-                        listed(Sign.SAME, 1, LADDER, THE_LADDER)),
+                        listed(Sign.SAME, 0, TRENCH),
+                        listed(Sign.NOT_OURS, 1, ELSEWHERE),
+                        listed(Sign.SAME, 1, LADDER)),
                 out.text());
         assertEquals(List.of(), confluence.sent);
     }
@@ -192,24 +216,19 @@ class PlanTest {
     @Test
     void theTreeOfOneFileIsItsPageAndWhatConfluenceHasBelowIt() {
         theTrenchAsPushed();
-        String rung = "400";
-        String aRung = THE_LADDER + " | A Rung";
-        there.has(rung, LADDER, aRung, null);
+        there.has(RUNG);
         inConfluence();
 
         status().tree(ladder);
 
         assertEquals(
-                printed(
-                        listed(Sign.SAME, 0, LADDER, THE_LADDER),
-                        listed(Sign.NOT_OURS, 1, rung, aRung)),
-                out.text());
+                printed(listed(Sign.SAME, 0, LADDER), listed(Sign.NOT_OURS, 1, RUNG)), out.text());
         assertEquals(List.of(), confluence.sent);
     }
 
     @Test
     void theTreeOfAFileWhosePageConfluenceDoesNotHaveIsRefused() {
-        pushed(ROOT, "", trench);
+        pushed(TRENCH, trench);
         inConfluence();
 
         Refused refused = assertThrows(Refused.class, () -> status().tree(ladder));
@@ -218,10 +237,10 @@ class PlanTest {
     }
 
     static Stream<Arguments> aPageAndWhereItsDayGoes() {
-        String day = "2026-12-14";
+        String day = THAT_DAY;
         String text = paragraph(FIVE_RUNGS);
-        String status = ConfluenceFixtures.row(TD, "Status", DRAFT);
-        String headed = ConfluenceFixtures.row(TH, "Status", DRAFT);
+        String status = ConfluenceFixtures.row(TD, STATUS_ROW, DRAFT);
+        String headed = ConfluenceFixtures.row(TH, STATUS_ROW, DRAFT);
         return Stream.of(
                 Arguments.of(
                         "a page that opens with text says the day in its first line",
@@ -246,13 +265,13 @@ class PlanTest {
                 Arguments.of(
                         "a mirrored file says the day it was generated",
                         day,
-                        paragraph("GENERATED " + Plan.GENERATED),
-                        updated(day) + paragraph("GENERATED " + day)),
+                        paragraph(FIVE_RUNGS + Plan.GENERATED),
+                        updated(day) + paragraph(FIVE_RUNGS + day)),
                 Arguments.of(
                         "a page in a layout says the day in the first line of its first cell",
                         day,
-                        layout(asWideAsThePage(heading("The ladder"))),
-                        layout(asWideAsThePage(updated(day) + heading("The ladder")))),
+                        layout(asWideAsThePage(heading(LADDER.name()))),
+                        layout(asWideAsThePage(updated(day) + heading(LADDER.name())))),
                 Arguments.of(
                         "the table the first cell of a layout opens with gets the day",
                         day,
@@ -269,18 +288,25 @@ class PlanTest {
 
     static Stream<Arguments> aFileAndTheStatusOfItsPage() {
         return Stream.of(
-                Arguments.of("the row Status says it", row("Status", "In review"), "In review"),
+                Arguments.of("the row Status says it", row(STATUS_ROW, IN_REVIEW), IN_REVIEW),
                 Arguments.of(
                         "in the words Confluence shows it by, whatever its case",
-                        row("status", "in REVIEW"),
-                        "In review"),
-                Arguments.of("a bold word is the word", row("Status", "**Decided**"), "Decided"),
+                        row(
+                                STATUS_ROW.toLowerCase(Locale.ROOT),
+                                IN_REVIEW.toUpperCase(Locale.ROOT)),
+                        IN_REVIEW),
+                Arguments.of(
+                        "a bold word is the word",
+                        row(STATUS_ROW, FileFixtures.bold(DECIDED)),
+                        DECIDED),
                 Arguments.of(
                         "a status label is the word in it",
-                        row("Status", label("DECIDED", "#D3F1A7")),
-                        "Decided"),
-                Arguments.of("another word is taken as written", row("Status", "Parked"), "Parked"),
-                Arguments.of("an empty cell is the default", row("Status", ""), DRAFT),
+                        row(
+                                STATUS_ROW,
+                                label(DECIDED.toUpperCase(Locale.ROOT), Push.COLOURS.get(DECIDED))),
+                        DECIDED),
+                Arguments.of("another word is taken as written", row(STATUS_ROW, PARKED), PARKED),
+                Arguments.of("an empty cell is the default", row(STATUS_ROW, ""), DRAFT),
                 Arguments.of("a file without the row has the default", FIVE_RUNGS, DRAFT));
     }
 
@@ -302,28 +328,28 @@ class PlanTest {
                 Arguments.of(
                         "another hash, the file changed since its push: updated",
                         where(page -> page.hash = THE_HASH_OF_ANOTHER_TEXT),
-                        printed(line(Sign.UPDATE, THE_LADDER))),
+                        printed(line(Sign.UPDATE, LADDER.title()))),
                 Arguments.of(
                         "under another parent: moved",
-                        where(page -> page.parent = ELSEWHERE),
-                        printed(line(Sign.MOVE, THE_LADDER))),
+                        where(page -> page.parent = ELSEWHERE.id()),
+                        printed(line(Sign.MOVE, LADDER.title()))),
                 Arguments.of(
                         "in another status: it gets the status of the file",
-                        where(page -> page.state = "Decided"),
-                        printed(line(Sign.STATUS, THE_LADDER, DRAFT))),
+                        where(page -> page.state = DECIDED),
+                        printed(line(Sign.STATUS, LADDER.title(), DRAFT))),
                 Arguments.of(
                         "another version than the push wrote: edited in Confluence",
-                        where(page -> page.version = "4"),
-                        printed(line(Sign.EDITED, seen("4")))),
+                        where(page -> page.version = A_LATER_VERSION),
+                        printed(line(Sign.EDITED, seen(A_LATER_VERSION)))),
                 Arguments.of(
                         "edited in Confluence and changed in its file: edited, and no other line",
                         where(
                                 page -> {
-                                    page.version = "4";
+                                    page.version = A_LATER_VERSION;
                                     page.hash = THE_HASH_OF_ANOTHER_TEXT;
-                                    page.state = "Decided";
+                                    page.state = DECIDED;
                                 }),
-                        printed(line(Sign.EDITED, seen("4")))),
+                        printed(line(Sign.EDITED, seen(A_LATER_VERSION)))),
                 Arguments.of(
                         "a push that kept no version, and left its message: not edited",
                         where(page -> page.written = null),
@@ -334,7 +360,7 @@ class PlanTest {
                                 page -> {
                                     page.written = null;
                                     page.message = "";
-                                    page.version = "1";
+                                    page.version = THE_FIRST_VERSION;
                                 }),
                         printed(Plan.NOTHING)),
                 Arguments.of(
@@ -342,22 +368,22 @@ class PlanTest {
                         where(
                                 page -> {
                                     page.written = null;
-                                    page.message = "a typo";
+                                    page.message = A_TYPO;
                                 }),
-                        printed(line(Sign.EDITED, seen("3")))),
+                        printed(line(Sign.EDITED, seen(THE_PUSHED_VERSION)))),
                 Arguments.of(
                         "a page no push wrote: edited in Confluence",
                         where(
                                 page -> {
                                     page.written = null;
                                     page.hash = null;
-                                    page.version = "1";
+                                    page.version = THE_FIRST_VERSION;
                                 }),
-                        printed(line(Sign.EDITED, seen("1")))),
+                        printed(line(Sign.EDITED, seen(THE_FIRST_VERSION)))),
                 Arguments.of(
                         "what is no page, a folder or a whiteboard of that title: created",
-                        where(page -> page.type = "whiteboard"),
-                        created(THE_LADDER)));
+                        where(page -> page.type = A_WHITEBOARD),
+                        created(LADDER.title())));
     }
 
     @ParameterizedTest(name = BY_ITS_RULE)
@@ -376,57 +402,57 @@ class PlanTest {
 
     @Test
     void aPageEditedInConfluenceIsOneAPushStopsOn() {
-        theTrenchAsPushed().version = "4";
+        theTrenchAsPushed().version = A_LATER_VERSION;
         inConfluence();
         Plan plan = status();
 
         plan.print(null);
 
-        assertEquals(List.of(seen("4")), plan.edited());
+        assertEquals(List.of(seen(A_LATER_VERSION)), plan.edited());
     }
 
     @Test
     void aFileConfluenceHasNoPageForIsCreatedWithTheImagesItNames() throws IOException {
-        pushed(ROOT, "", trench);
+        pushed(TRENCH, trench);
         inConfluence();
-        page(A_LADDER + "/" + HAT, PNG);
+        page(LADDER.beside(HAT), PNG);
         Files.writeString(ladder, file(fiveRungs(), "", image(A_HAT, HAT)));
 
         status().print(null);
 
         assertEquals(
                 printed(
-                        line(Sign.CREATE, THE_LADDER),
-                        line(Sign.ATTACH, THE_LADDER, HAT),
-                        line(Sign.STATUS, THE_LADDER, DRAFT)),
+                        line(Sign.CREATE, LADDER.title()),
+                        line(Sign.ATTACH, LADDER.title(), HAT),
+                        line(Sign.STATUS, LADDER.title(), DRAFT)),
                 out.text());
         assertEquals(List.of(), confluence.attached);
     }
 
     @Test
     void aPageWhoseImageChangedIsUpdatedAndItsImageAttached() throws IOException {
-        Path hat = page(A_LADDER + "/" + HAT, PNG);
+        Path hat = page(LADDER.beside(HAT), PNG);
         Files.writeString(ladder, file(fiveRungs(), "", image(A_HAT, HAT)));
         theTrenchAsPushed();
         inConfluence();
-        Files.writeString(hat, "another png");
+        Files.writeString(hat, Trench.ANOTHER_PNG);
 
         status().print(null);
 
         assertEquals(
-                printed(line(Sign.UPDATE, THE_LADDER), line(Sign.ATTACH, THE_LADDER, HAT)),
+                printed(line(Sign.UPDATE, LADDER.title()), line(Sign.ATTACH, LADDER.title(), HAT)),
                 out.text());
     }
 
     @Test
     void aPageIsFoundByTheIdItsHeaderNamesWhenItsTitleIsAnother() throws IOException {
-        Files.writeString(ladder, file(header(Pages.ID, LADDER), fiveRungs()));
-        theTrenchAsPushed().title = "Trench | The Stairs";
+        Files.writeString(ladder, file(header(Pages.ID, LADDER.id()), fiveRungs()));
+        theTrenchAsPushed().title = Trench.STAIRS.title();
         inConfluence();
 
         status().print(null);
 
-        assertEquals(printed(line(Sign.UPDATE, THE_LADDER)), out.text());
+        assertEquals(printed(line(Sign.UPDATE, LADDER.title())), out.text());
     }
 
     @Test
@@ -434,9 +460,9 @@ class PlanTest {
         theTrenchAsPushed();
         inConfluence();
         String first = Plan.CHILDREN.formatted(ROOT);
-        String next = first + "&cursor=next";
-        confluence.answers(first, object("results", List.of(), "_links", object("next", next)));
-        confluence.answers(next, results(child(LADDER, THE_LADDER, "page")));
+        String next = theNextPart(first);
+        confluence.answers(first, goingOn(next));
+        confluence.answers(next, results(child(LADDER)));
 
         status().print(null);
 
@@ -445,54 +471,50 @@ class PlanTest {
 
     @Test
     void thePageOfOneFileIsPlannedAlone() {
-        pushed(ROOT, "", trench).hash = THE_HASH_OF_ANOTHER_TEXT;
-        pushed(LADDER, ROOT, ladder).state = "Decided";
+        pushed(TRENCH, trench).hash = THE_HASH_OF_ANOTHER_TEXT;
+        pushed(LADDER, ladder).state = DECIDED;
         inConfluence();
 
         status().print(ladder);
 
-        assertEquals(printed(line(Sign.STATUS, THE_LADDER, DRAFT)), out.text());
+        assertEquals(printed(line(Sign.STATUS, LADDER.title(), DRAFT)), out.text());
     }
 
     static Stream<Arguments> aTreeThatIsRefused() {
-        String rung = "Trench | The Rung";
+        String ladder = LADDER.inItsFolder();
+        String guild = THE_GUILD.inItsFolder();
+        String rung = LADDER.over(RUNG);
         return Stream.of(
                 Arguments.of(
                         "a header that names a page Confluence has not under the root",
-                        Map.of("ladder/ladder.md", file(header(Pages.ID, "999"), fiveRungs())),
+                        Map.of(ladder, file(header(Pages.ID, NO_SUCH_PAGE), fiveRungs())),
                         null,
                         refusal(
                                 pages ->
                                         Plan.NO_SUCH_PAGE.formatted(
-                                                pages.resolve("ladder/ladder.md"), "999"))),
+                                                pages.resolve(ladder), NO_SUCH_PAGE))),
                 Arguments.of(
                         "a page that is another's, without its id",
                         Map.of(
-                                "guild/guild.md",
-                                file(header(Pages.SYNC, Pages.CHILDREN), title("Guild"))),
+                                guild,
+                                file(header(Pages.SYNC, Pages.CHILDREN), title(THE_GUILD.title()))),
                         null,
-                        refusal(
-                                pages ->
-                                        Plan.HANGS_ON_NO_PAGE.formatted(
-                                                pages.resolve("guild/guild.md")))),
+                        refusal(pages -> Plan.HANGS_ON_NO_PAGE.formatted(pages.resolve(guild)))),
                 Arguments.of(
                         "one file that is no page of the folder",
                         Map.of(),
-                        "ladder/rung.md",
-                        refusal(
-                                pages ->
-                                        Plan.NO_PAGE_OF.formatted(
-                                                pages.resolve("ladder/rung.md"), pages))),
+                        rung,
+                        refusal(pages -> Plan.NO_PAGE_OF.formatted(pages.resolve(rung), pages))),
                 Arguments.of(
                         "one file whose parent is not in Confluence",
-                        Map.of("ladder/rung.md", file(title(rung))),
-                        "ladder/rung.md",
+                        Map.of(rung, file(title(RUNG.title()))),
+                        rung,
                         refusal(
                                 pages ->
                                         Plan.PARENT_FIRST.formatted(
-                                                rung,
-                                                THE_LADDER,
-                                                pages.resolve("ladder/ladder.md")))));
+                                                RUNG.title(),
+                                                LADDER.title(),
+                                                pages.resolve(ladder)))));
     }
 
     @ParameterizedTest(name = BY_ITS_RULE)
@@ -503,7 +525,7 @@ class PlanTest {
         for (Map.Entry<String, String> file : files.entrySet()) {
             page(file.getKey(), file.getValue());
         }
-        pushed(ROOT, "", trench);
+        pushed(TRENCH, trench);
         inConfluence();
         Path one = only == null ? null : pages.resolve(only);
 
@@ -527,21 +549,21 @@ class PlanTest {
     @Test
     void aPushCreatesThePageUnderItsParentNamesItInTheFileAndRemembersWhatItWrote()
             throws IOException {
-        String id = "201";
-        pushed(ROOT, "", trench);
+        String id = LADDER.id();
+        pushed(TRENCH, trench);
         inConfluence();
-        confluence.answersTo(POST, Plan.PAGES, object("id", id));
+        confluence.answersTo(POST, Plan.PAGES, createdAs(id));
         String before = today();
 
         plan(push(), false).print(null);
 
-        assertEquals(created(THE_LADDER), out.text());
+        assertEquals(created(LADDER.title()), out.text());
         StandInSite.Sent created = confluence.sent.get(0);
-        assertEquals(Trench.SPACE, created.body().path("spaceId").asString());
-        assertEquals(ROOT, created.body().path("parentId").asString());
-        assertEquals(THE_LADDER, created.body().path("title").asString());
+        assertEquals(Trench.SPACE, created.body().path(Field.SPACE_ID).asString());
+        assertEquals(ROOT, created.body().path(Field.PARENT_ID).asString());
+        assertEquals(LADDER.title(), created.body().path(Field.TITLE).asString());
         // the day of the run, and the next one where the run passes midnight
-        String written = created.body().path("body").path("value").asString();
+        String written = storageOf(created);
         assertTrue(
                 Stream.of(before, today())
                         .anyMatch(day -> written.equals(updated(day) + paragraph(FIVE_RUNGS))),
@@ -565,23 +587,23 @@ class PlanTest {
                         "a page whose file changed is written as the version after its own",
                         where(page -> page.hash = THE_HASH_OF_ANOTHER_TEXT),
                         false,
-                        4,
+                        Trench.after(THE_PUSHED_VERSION),
                         List.of(Plan.HASH)),
                 Arguments.of(
                         "forced, a page that was edited in Confluence is written over",
                         where(
                                 page -> {
                                     page.hash = THE_HASH_OF_ANOTHER_TEXT;
-                                    page.version = "7";
+                                    page.version = A_LATER_VERSION;
                                 }),
                         true,
-                        8,
+                        Trench.after(A_LATER_VERSION),
                         List.of(Plan.HASH, Plan.WRITTEN)),
                 Arguments.of(
                         "forced, it is written over where its file is as the last push left it",
-                        where(page -> page.version = "7"),
+                        where(page -> page.version = A_LATER_VERSION),
                         true,
-                        8,
+                        Trench.after(A_LATER_VERSION),
                         List.of(Plan.WRITTEN)));
     }
 
@@ -594,17 +616,18 @@ class PlanTest {
 
         plan(push(), force).print(null);
 
-        assertEquals(printed(line(Sign.UPDATE, THE_LADDER)), out.text());
-        assertEquals(version, confluence.sent.get(0).body().path("version").path("number").asInt());
+        assertEquals(printed(line(Sign.UPDATE, LADDER.title())), out.text());
+        assertEquals(version, versionOf(confluence.sent.get(0)));
         // a property is written where the push changed it: the hash, and the version it found
         assertEquals(
                 Stream.concat(
-                                Stream.of(Plan.PAGE.formatted(LADDER)),
+                                Stream.of(Plan.PAGE.formatted(LADDER.id())),
                                 kept.stream()
                                         .map(
                                                 key ->
                                                         Push.PROPERTY.formatted(
-                                                                LADDER, idOf(key, LADDER))))
+                                                                LADDER.id(),
+                                                                idOf(key, LADDER.id()))))
                         .map(path -> call(PUT, path))
                         .toList(),
                 confluence.sentTo());
@@ -614,14 +637,14 @@ class PlanTest {
     /// stand-in, with the elements.
     private There theLadderHolds(String... elements) {
         There page = theTrenchAsPushed();
-        page.hash = "of an older file";
-        page.storage = updated(Plan.DAY.format(WRITTEN_ON)) + String.join("", elements);
+        page.hash = Trench.THE_HASH_OF_AN_OLDER_FILE;
+        page.storage = updated(THAT_DAY) + String.join("", elements);
         return page;
     }
 
     /// Where Confluence keeps the hash of the ladder.
     private static String theHashOfTheLadder() {
-        return Push.PROPERTY.formatted(LADDER, idOf(Plan.HASH, LADDER));
+        return Push.PROPERTY.formatted(LADDER.id(), idOf(Plan.HASH, LADDER.id()));
     }
 
     @Test
@@ -647,36 +670,36 @@ class PlanTest {
 
     @Test
     void aPushWritesTheLineThatChangedAndLeavesTheRestAsConfluenceHoldsIt() throws IOException {
-        String fourHold = withAnId(paragraph("Four hold."));
+        String fourHold = withAnId(paragraph(FOUR_HOLD));
         theLadderHolds(
-                withAnId(paragraph(FIVE_RUNGS)), fourHold, withAnId(paragraph("One is loose.")));
+                withAnId(paragraph(FIVE_RUNGS)), fourHold, withAnId(paragraph(ONE_IS_LOOSE)));
         inConfluence();
-        Files.writeString(ladder, file(fiveRungs(), "", "Four hold.", "", "All hold."));
+        Files.writeString(ladder, file(fiveRungs(), "", FOUR_HOLD, "", ALL_HOLD));
 
         plan(push(), false).print(null);
 
-        assertEquals(printed(line(Sign.UPDATE, THE_LADDER)), out.text());
-        String written = confluence.sent.get(0).body().path("body").path("value").asString();
-        assertTrue(written.contains(fourHold + paragraph("All hold.")), written);
-        assertFalse(written.contains("One is loose."), written);
+        assertEquals(printed(line(Sign.UPDATE, LADDER.title())), out.text());
+        String written = storageOf(confluence.sent.get(0));
+        assertTrue(written.contains(fourHold + paragraph(ALL_HOLD)), written);
+        assertFalse(written.contains(ONE_IS_LOOSE), written);
     }
 
     @Test
     void forcedAPushWritesOverWhatAColleagueWroteAndLeavesTheRestAsConfluenceHoldsIt()
             throws IOException {
-        String fourHold = withAnId(paragraph("Four hold."));
-        String theirs = "A colleague was here.";
+        String fourHold = withAnId(paragraph(FOUR_HOLD));
+        String theirs = Trench.A_COLLEAGUE_WAS_HERE;
         There page =
                 theLadderHolds(
                         withAnId(paragraph(FIVE_RUNGS)), fourHold, withAnId(paragraph(theirs)));
-        page.version = "7";
+        page.version = A_LATER_VERSION;
         inConfluence();
-        Files.writeString(ladder, file(fiveRungs(), "", "Four hold."));
+        Files.writeString(ladder, file(fiveRungs(), "", FOUR_HOLD));
 
         plan(push(), true).print(null);
 
-        assertEquals(printed(line(Sign.UPDATE, THE_LADDER)), out.text());
-        String written = confluence.sent.get(0).body().path("body").path("value").asString();
+        assertEquals(printed(line(Sign.UPDATE, LADDER.title())), out.text());
+        String written = storageOf(confluence.sent.get(0));
         assertTrue(written.endsWith(fourHold), written);
         assertFalse(written.contains(theirs), written);
     }
@@ -684,13 +707,14 @@ class PlanTest {
     /// The ladder shows the hat. Confluence holds the page with the text, and the hat as an
     /// attachment that was sent from a file of the checksum.
     private void theLadderShowsTheHat(String held, String checksum) throws IOException {
-        page(A_LADDER + "/" + HAT, PNG);
+        page(LADDER.beside(HAT), PNG);
         Files.writeString(ladder, file(fiveRungs(), "", image(A_HAT, HAT)));
         theLadderHolds(
                 withAnId(paragraph(held)),
                 withAnId(paragraph(ConfluenceFixtures.image(A_HAT, HAT))));
         inConfluence();
-        confluence.answers(Push.ATTACHMENTS.formatted(LADDER), results(attachment(HAT, checksum)));
+        confluence.answers(
+                Push.ATTACHMENTS.formatted(LADDER.id()), results(attachment(HAT, checksum)));
     }
 
     @Test
@@ -700,19 +724,19 @@ class PlanTest {
 
         plan(push(), false).print(null);
 
-        assertEquals(printed(line(Sign.UPDATE, THE_LADDER)), out.text());
+        assertEquals(printed(line(Sign.UPDATE, LADDER.title())), out.text());
         assertEquals(List.of(), confluence.attached);
     }
 
     @Test
     void anImageWhoseFileChangedIsAttachedAndThePageThatSaysTheSameGetsNoVersion()
             throws IOException {
-        theLadderShowsTheHat(FIVE_RUNGS, checksum("an older png"));
+        theLadderShowsTheHat(FIVE_RUNGS, checksum(Trench.AN_OLDER_PNG));
 
         plan(push(), false).print(null);
 
         assertEquals(
-                printed(line(Sign.UPDATE, THE_LADDER), line(Sign.ATTACH, THE_LADDER, HAT)),
+                printed(line(Sign.UPDATE, LADDER.title()), line(Sign.ATTACH, LADDER.title(), HAT)),
                 out.text());
         assertEquals(
                 List.of(HAT),
@@ -723,7 +747,7 @@ class PlanTest {
     @Test
     void aDrawingThatIsNeitherOnThePageNorBesideItStopsThePlanBeforeAPageIsWritten()
             throws IOException {
-        String drawing = "The ladder-17.drawio";
+        String drawing = Trench.THEIR_DRAWING;
         Files.writeString(ladder, file(fiveRungs(), "", drawio(drawing)));
         theLadderHolds(withAnId(paragraph(FIVE_RUNGS)));
         inConfluence();
@@ -736,7 +760,7 @@ class PlanTest {
 
     @Test
     void aPushGivesAPageTheStatusOfItsFile() {
-        theTrenchAsPushed().state = "Decided";
+        theTrenchAsPushed().state = DECIDED;
         inConfluence();
 
         plan(push(), false).print(null);
@@ -745,8 +769,8 @@ class PlanTest {
                 List.of(
                         sent(
                                 PUT,
-                                Push.STATE.formatted(LADDER),
-                                object("name", DRAFT, "color", Push.COLOURS.get(DRAFT)))),
+                                Push.STATE.formatted(LADDER.id()),
+                                inColour(DRAFT, Push.COLOURS.get(DRAFT)))),
                 confluence.sent);
     }
 
@@ -755,46 +779,42 @@ class PlanTest {
     private Path theGuildHangsOnAPageOfAnother() throws IOException {
         Path guild =
                 page(
-                        md(GUILD, GUILD),
+                        THE_GUILD.inItsFolder(),
                         file(
-                                header(Pages.ID, THE_GUILD, Pages.SYNC, Pages.CHILDREN),
-                                title(OF_THE_GUILD)));
+                                header(Pages.ID, THE_GUILD.id(), Pages.SYNC, Pages.CHILDREN),
+                                title(THE_GUILD.title())));
         theTrenchAsPushed();
-        there.has(THE_GUILD, "", OF_ANOTHER, null);
+        there.has(OF_ANOTHER);
         return guild;
     }
 
     @Test
     void aPageThatIsAnothersStaysAsItIsAndItsChildrenHangOnIt() throws IOException {
-        String rules = OF_THE_GUILD + " | The Rules";
         theGuildHangsOnAPageOfAnother();
-        page(md(GUILD, "rules"), file(title(rules)));
+        page(THE_GUILD.over(RULES), file(title(RULES.title())));
         inConfluence();
-        confluence.answersTo(POST, Plan.PAGES, object("id", "501"));
+        confluence.answersTo(POST, Plan.PAGES, createdAs(RULES.id()));
 
         plan(push(), false).print(null);
 
-        assertEquals(created(rules), out.text());
-        assertEquals(THE_GUILD, confluence.sent.get(0).body().path("parentId").asString());
+        assertEquals(created(RULES.title()), out.text());
+        assertEquals(
+                THE_GUILD.id(), confluence.sent.get(0).body().path(Field.PARENT_ID).asString());
         assertTrue(
-                confluence.sentTo().stream().noneMatch(sent -> sent.contains("/" + THE_GUILD)),
+                confluence.sentTo().stream().noneMatch(sent -> isTo(THE_GUILD.id(), sent)),
                 confluence.sentTo().toString());
     }
 
     @Test
     void theTreeUnderAPageOfAnotherIsListedAndNothingIsSent() throws IOException {
-        String tracker = "502";
-        String aTracker = OF_ANOTHER + " | A Tracker";
         Path guild = theGuildHangsOnAPageOfAnother();
-        there.has(tracker, THE_GUILD, aTracker, null);
+        there.has(TRACKER);
         inConfluence();
 
         status().tree(guild);
 
         assertEquals(
-                printed(
-                        listed(Sign.SAME, 0, THE_GUILD, OF_ANOTHER),
-                        listed(Sign.NOT_OURS, 1, tracker, aTracker)),
+                printed(listed(Sign.SAME, 0, OF_ANOTHER), listed(Sign.NOT_OURS, 1, TRACKER)),
                 out.text());
         assertEquals(List.of(), confluence.sent);
     }
@@ -805,7 +825,7 @@ class PlanTest {
         There page = theTrenchAsPushed();
         page.version = A_LATER_VERSION;
         page.storage = edited;
-        there.atVersion(LADDER, page.written, pushed);
+        there.atVersion(LADDER.id(), page.written, pushed);
         inConfluence();
     }
 
@@ -817,19 +837,13 @@ class PlanTest {
 
         assertEquals(printed(line(Sign.PULLED, seen(A_LATER_VERSION))), out.text());
         assertEquals(file(theLadder(SIX_RUNGS)), Files.readString(ladder));
-        String written = idOf(Plan.WRITTEN, LADDER);
+        String written = idOf(Plan.WRITTEN, LADDER.id());
         assertEquals(
                 List.of(
                         sent(
                                 PUT,
-                                Push.PROPERTY.formatted(LADDER, written),
-                                object(
-                                        "key",
-                                        Plan.WRITTEN,
-                                        "value",
-                                        A_LATER_VERSION,
-                                        "version",
-                                        numbered(2)))),
+                                Push.PROPERTY.formatted(LADDER.id(), written),
+                                toKeep(Plan.WRITTEN, A_LATER_VERSION, 2))),
                 confluence.sent);
     }
 
@@ -867,7 +881,7 @@ class PlanTest {
                         where(page -> page.hash = THE_HASH_OF_ANOTHER_TEXT)),
                 Arguments.of(
                         "a file Confluence has no page for",
-                        where(page -> page.type = "whiteboard")));
+                        where(page -> page.type = A_WHITEBOARD)));
     }
 
     @ParameterizedTest(name = BY_ITS_RULE)
@@ -893,8 +907,8 @@ class PlanTest {
 
         status().diff(pull(), null);
 
-        assertTrue(out.text().contains("-" + SIX_RUNGS), out.text());
-        assertTrue(out.text().contains("+" + FIVE_RUNGS), out.text());
+        assertTrue(out.text().contains(goes(SIX_RUNGS)), out.text());
+        assertTrue(out.text().contains(comes(FIVE_RUNGS)), out.text());
         assertEquals(List.of(), confluence.sent);
     }
 }
