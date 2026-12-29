@@ -12,7 +12,7 @@ It follows [release 0.2.0](../archived/release-0.2.0/release-0.2.0.md). A row he
 
 | Feature | Issue | State | Examples agreed | Spec signed | Spec green | Map |
 |---|---|---|---|---|---|---|
-| The decision records are mirrored from a pipeline, with the status of the change | | Discovery | | | | [map](discovery.md#the-decision-records-are-mirrored-from-a-pipeline-with-the-status-of-the-change) |
+| The decision records are mirrored with the status of the change | | Discovery | | | | [map](discovery.md#the-decision-records-are-mirrored-with-the-status-of-the-change) |
 | archie confluence, a push knows of a draft | | Discovery | | | | [map](discovery.md#archie-confluence-a-push-knows-of-a-draft) |
 | archie confluence, a pull keeps what the file holds | | Discovery | | | | [map](discovery.md#archie-confluence-a-pull-keeps-what-the-file-holds) |
 | archie confluence, a quote over an empty line is one info panel, and a pull reads it back as that quote | | Spec green | | | 2026-12-22, `StorageTest`, `FromStorageTest`, `RoundTripTest` | |

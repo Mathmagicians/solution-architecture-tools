@@ -4,11 +4,11 @@ The maps of the features in [the catalog](release-0.3.0.md): the rules that are 
 What is built is a row of [the archive of 0.2.0](../archived/release-0.2.0/release-0.2.0.md) and a line of the
 README. A path under `docs/atlassian` is a file of `data-contracts-poc`.
 
-## The decision records are mirrored from a pipeline, with the status of the change
+## The decision records are mirrored with the status of the change
 
-**Goal:** a GitOps repository runs the tool in its pipeline: on a pull request the decision records of the
-change are mirrored to Confluence as In review, and a push to `main` shows them as Decided. themathmagician,
-2026-12-12.
+**Goal:** the decision records of a change are mirrored to Confluence with its status: pushed from the branch of
+a pull request they show In review, and pushed from `main` Decided. themathmagician, 2026-12-12. A person
+pushes, and "later a pipeline can get the responsibility", 2026-12-29.
 
 **Story:** Archie Diagnome wants to change a decision record in a pull request, and sees her colleagues read it in
 Confluence as in review before it is merged and as decided after, so that the page never says more than the
@@ -18,8 +18,11 @@ repository has agreed.
 
 - a push from a developer's machine, no status named: the page shows what its file says, Draft where it says
   nothing
-- the pipeline of a pull request: the decision records of the pull request show In review
-- the pipeline of a push to `main`: the decision records show Decided
+- `archie confluence push --pages <name>` on the branch of a pull request, `<name>` the set of the decision
+  records: the records the pull request changed show In review, on the page that is live
+- the same push on `main`, after the merge: the decision records show Decided
+- two pull requests that change one record: the page shows what the last push wrote
+- a pull request closed without a merge: the same push on `main` shows the record as `main` has it
 
 ### Rule: The author commits the status, and an approval is a commit by the one who approves
 
@@ -28,11 +31,11 @@ repository has agreed.
 - with a team: `main` requires one approving review, and a `CODEOWNERS` file names who approves `docs/adr`.
   Parked, 2026-12-12: one person works on the repository
 
-### Rule: The tool runs in a pipeline without a file of tokens
+### Rule: A push needs no file of tokens
 
-- a job with the account and its tokens as variables of the environment, `archie confluence push`: the pages
-  are mirrored, and the job's log holds no token
-- a page a colleague edited in Confluence: the job ends red and names the page
+- the account and its tokens as variables of the environment, and no `.archie`, `archie confluence push`: the
+  pages are mirrored, and what the command prints holds no token
+- a page a colleague edited in Confluence: the push ends red and names the page
 
 **Questions**
 
