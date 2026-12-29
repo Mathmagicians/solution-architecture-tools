@@ -142,6 +142,13 @@ glossary table.
   2026-12-22.
 - Today a page has no anchor: `[[Page]]` links to a page, `Storage.pageLink`, and a pull reads no anchor.
 - No command prints the storage a page holds, so the markup of a page is read in the editor of the site.
+- A site holds an anchor inside its heading, after the heading's words, with a parameter that has no name:
+  `<h3>The rung<ac:structured-macro ac:name="anchor" ac:schema-version="1" ac:local-id="…" ac:macro-id="…"><ac:parameter ac:name="">the-rung</ac:parameter></ac:structured-macro></h3>`.
+  themathmagician set it in the editor of a page and read its storage, 2026-12-28.
+- A link to that anchor from another page holds its words in `ac:link-body`, not in the
+  `ac:plain-text-link-body` of the documentation:
+  `<ac:link ac:anchor="the-rung"><ri:page ri:content-title="The Way Out" ri:version-at-save="17" /><ac:link-body>the rung</ac:link-body></ac:link>`.
+  Read the same way, 2026-12-28. The ids `ac:local-id`, `ac:macro-id` and `ri:version-at-save` are the editor's.
 
 **Story:** Archie wants to point from a page to the row of a term in the glossary, so that a reader lands on the
 term and not on the top of the glossary.
@@ -161,8 +168,7 @@ term and not on the top of the glossary.
 1. How a file writes an anchor and a link to it: `<a id="the-rung"></a>` and `[the rung](the-way-out.md#the-rung)`,
    which GitHub follows too, as drawn; or `{anchor:the-rung}` and `[[The Way Out#the-rung]]`, in the shape of
    `{status:...}`, which GitHub shows as words?
-2. The storage of the anchor macro and of a link to it, as a site holds them: read from one page of the test site
-   with an anchor and a link set in its editor. The red tests wait on it.
+2. The storage of the anchor macro and of a link to it, as a site holds them: answered 2026-12-28, the facts above.
 
 ## archie confluence, a diff after a push is empty
 
