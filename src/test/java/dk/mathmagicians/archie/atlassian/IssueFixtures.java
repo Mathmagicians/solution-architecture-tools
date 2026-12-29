@@ -13,6 +13,17 @@ import java.util.Map;
 /// them, and what Jira answers about a project: an issue type, a transition, a task of a move.
 final class IssueFixtures {
 
+    /// The files of the issues beside the trench: one at the top, and a folder with its issue and a
+    /// child.
+    static final String WATER = FileFixtures.md("water");
+
+    static final String FOLDER = Trench.A_LADDER;
+    static final String LADDER = FileFixtures.md(FOLDER, FOLDER);
+    static final String RUNG = FileFixtures.md(FOLDER, "rung");
+
+    /// a JQL the issues are listed by
+    static final String A_JQL = "labels = deep";
+
     private final Map<String, Object> fields = new LinkedHashMap<>();
 
     private IssueFixtures() {}

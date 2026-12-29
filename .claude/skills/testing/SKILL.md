@@ -49,12 +49,25 @@ words. A test without a reason is deleted:
   reason another one does is deleted.
 - What tests share has one home: a fixture, a helper, a constant of the code. The state a class of tests starts
   from is written once, and a case says only what differs from it.
+- What a test needs, it takes in this order: a builder or a value of the source code, where the code has one;
+  else a builder or a factory of the tests, a fixture, written where it is missing. A text typed by hand in a
+  test is the last of the three, and it is a defect.
 - A test names nothing the code names. A path, a key of a header, a message, a format, a colour is the constant
   of the code, opened to the package where it was private: `Issues.NO_TYPE.formatted(...)`, never its words
-  typed again. A test class holds no constant of its own.
-- Markup is built, never typed: a file by `FileFixtures` and `NuggetFixtures`, the JSON of a site by
-  `JsonFixtures`, the storage format by `ConfluenceFixtures`. The invented team the tests play on is `Trench`.
-  A string with a marker, a header, a tag, or an escaped quote in a test is a finding.
+  typed again.
+- A value a test invents, a title, a text, a name of a file, a person, comes from a fixture too, named once
+  there. A test class holds no constant of its own.
+- Markup is built, never typed: a file by `FileFixtures` and `NuggetFixtures`, the settings by
+  `SettingsFixtures`, a person's `.archie` by `AccountFixtures`, the JSON of a site by `JsonFixtures`, the
+  storage format by `ConfluenceFixtures` and `StorageFixtures`. A string with a marker, a header, a tag, or an
+  escaped quote in a test is a finding.
+- The invented team has one home a kind: its people and its two sets in `Gnomes`, its site, its pages, and its
+  issues in `Trench`, the record a deck takes a nugget of in `Burrow`. The name of a parameterized case is of
+  `Cases`.
+- A form a test proves is typed once, as the data of its case, and its comment says so: the comment each kind
+  of file marks a nugget with, the lines the two wrapper scripts share, the greeting of the logo.
+- What another program gets is typed once, in the fixture of its command: what Docker is asked for the decks in
+  `SlidevFixtures`, and for Kroki in `DiagramsFixtures`.
 - What the code spells inline, with no constant to refer to, is built in one fixture, and named as a finding.
 - A class that talks to a site is proven on `StandInSite`, the site a test stands in for: the test gives the
   answers, and asserts what was asked, sent, and attached. Nothing is called, and no token is read.

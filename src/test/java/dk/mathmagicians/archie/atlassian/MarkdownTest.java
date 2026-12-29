@@ -1,8 +1,11 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Burrow.DECISION;
+import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
 import static dk.mathmagicians.archie.NuggetFixtures.nugget;
 import static dk.mathmagicians.archie.NuggetFixtures.opens;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.betweenTheMarks;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.code;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.comment;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.fence;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
@@ -12,12 +15,15 @@ import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
 import static dk.mathmagicians.archie.atlassian.Trench.FIVE_RUNGS;
 import static dk.mathmagicians.archie.atlassian.Trench.FOUR_RUNGS;
+import static dk.mathmagicians.archie.atlassian.Trench.GAP;
 import static dk.mathmagicians.archie.atlassian.Trench.SIX_RUNGS;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.WE_DIG;
+import static dk.mathmagicians.archie.atlassian.Trench.theLadder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -27,32 +33,17 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class MarkdownTest {
 
-    /// the title of the page of the cases, and a block neither the push nor the page has
-    private static final String LADDER = title("The ladder");
-
-    private static final String GAP = "Mind the gap.";
-
-    /// The lines of the ladder: its title, and each block under it after an empty line.
-    private static List<String> theLadder(Object... blocks) {
-        List<Object> parts = new ArrayList<>(List.of(LADDER));
-        for (Object block : blocks) {
-            parts.add("");
-            parts.add(block);
-        }
-        return lines(parts);
-    }
-
     static Stream<Arguments> linesAndWhatAReaderIsShown() {
-        String text = "We dig upwards.";
+        String text = WE_DIG;
         String note = comment("a note");
         List<String> overTwoLines = comment("a note", "of two lines");
-        List<String> inAFence = fence("markdown", opens("the-decision"));
-        List<String> inCode = List.of("The marker is `%s`.".formatted(opens("the-decision")));
+        List<String> inAFence = fence("markdown", opens(DECISION));
+        List<String> inCode = List.of("The marker is %s.".formatted(code(opens(DECISION))));
         List<String> inTheHeader = lines(header(Pages.ID, note), title("Hat"));
         return Stream.of(
                 Arguments.of(
                         "a line that is a comment is left out",
-                        nugget("the-decision", text),
+                        nugget(DECISION, text),
                         List.of(text)),
                 Arguments.of(
                         "a comment within a line is left out, and the line stays",
@@ -71,7 +62,7 @@ class MarkdownTest {
                 Arguments.of("the header stays as it is", inTheHeader, inTheHeader));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("linesAndWhatAReaderIsShown")
     void aReaderIsShownTheLinesWithoutTheirComments(
             String rule, List<String> lines, List<String> shown) {
@@ -79,7 +70,7 @@ class MarkdownTest {
     }
 
     static Stream<Arguments> aFileAndItsPageAsItIsPulled() {
-        String ladder = LADDER;
+        String ladder = title(THE_LADDER);
         String name = "the-ladder";
         String five = FIVE_RUNGS;
         String six = SIX_RUNGS;
@@ -137,7 +128,7 @@ class MarkdownTest {
                         inAFence));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aFileAndItsPageAsItIsPulled")
     void aPulledPageKeepsTheCommentsOfItsFile(
             String rule, List<String> file, List<String> pulled, List<String> kept) {
@@ -179,7 +170,7 @@ class MarkdownTest {
                         theLadder(betweenTheMarks(FOUR_RUNGS, SIX_RUNGS), DEEP)));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aFileAndItsPageBothChangedSinceThePush")
     void aPulledPageIsMergedWithWhatItsFileChangedAsGitMerges(
             String rule, List<String> file, List<String> pulled, List<String> merged) {

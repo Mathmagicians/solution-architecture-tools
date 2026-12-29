@@ -1,7 +1,6 @@
 package dk.mathmagicians.archie;
 
 import dk.mathmagicians.archie.atlassian.FileFixtures;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -10,7 +9,51 @@ import java.util.stream.Stream;
 /// sentence lists them.
 final class CommandFixtures {
 
+    /// How the usage lists a command, and how the help of a command with subcommands opens its own.
+    private static final String IN_THE_USAGE = "  %s:  ";
+
+    private static final String USAGE_OF = "%s %s <subcommand> [flags] [--] ";
+
+    /// the version of a build: three numbers, and the mark of a build between two releases
+    static final String A_VERSION = "\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?";
+
+    /// what a faked program answers
+    static final String NOTHING = "";
+
+    /// Words no command and no flag of the tool is, and a word a line has too many or too few of.
+    static final String NO_COMMAND = "fly";
+
+    static final String NOR_THIS_COMMAND = "atlassian";
+    static final String NO_FLAG = "--fly";
+    static final String A_WORD = "now";
+
+    /// What a line names of a site: a version of a page, the file of a page, one whose name starts
+    /// with a dash, two files where one is taken, and a file that is not there.
+    static final String VERSION_12 = "12";
+
+    static final String A_PAGE = "ladder.md";
+    static final String WITH_A_DASH = "-" + A_PAGE;
+    static final String ONE = "one.md";
+    static final String TWO = "two.md";
+    static final String MISSING = "no-such.txt";
+
+    /// an issue as a file holds it: its file, its title, and its text
+    static final String AN_ISSUE_FILE = "issue.md";
+
+    static final String ITS_TITLE = "An issue";
+    static final String ITS_TEXT = "Its text.";
+
     private CommandFixtures() {}
+
+    /// How the usage lists the command.
+    static String inTheUsage(String command) {
+        return IN_THE_USAGE.formatted(command);
+    }
+
+    /// How the help of a command with subcommands opens its usage.
+    static String usageOf(String command) {
+        return USAGE_OF.formatted(Archie.NAME, command);
+    }
 
     /// A line as it is typed: its words, a space between them.
     static String line(String... words) {
@@ -73,7 +116,7 @@ final class CommandFixtures {
 
     /// What `archie adr` says of the one folder of the tool's own records, which has no name.
     static String notNamed() {
-        String shelf = Settings.ofOrDefaults(Path.of("")).value(Adr.RECORDS);
+        String shelf = SettingsFixtures.OF_THE_TOOL.value(Adr.RECORDS);
         return Adr.NOT_NAMED.formatted(shelf, Adr.RECORDS, Init.SETTINGS);
     }
 

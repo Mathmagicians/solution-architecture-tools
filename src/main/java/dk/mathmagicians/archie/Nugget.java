@@ -96,7 +96,7 @@ public final class Nugget {
     static final String USAGE = "archie nugget <file>[#<nugget>]";
 
     /// between a file and the name of its nugget, in an address
-    private static final char OF = '#';
+    static final char OF = '#';
 
     private static final String NAME = "([^\\s" + OF + "]+)";
 

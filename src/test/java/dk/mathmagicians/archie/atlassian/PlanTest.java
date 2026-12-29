@@ -1,5 +1,7 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
+import static dk.mathmagicians.archie.Gnomes.GUILD;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.TD;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.TH;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.WRITTEN_ON;
@@ -23,7 +25,7 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.label;
-import static dk.mathmagicians.archie.atlassian.FileFixtures.lines;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.printed;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.row;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
@@ -34,15 +36,30 @@ import static dk.mathmagicians.archie.atlassian.StandInSite.POST;
 import static dk.mathmagicians.archie.atlassian.StandInSite.PUT;
 import static dk.mathmagicians.archie.atlassian.StandInSite.call;
 import static dk.mathmagicians.archie.atlassian.StandInSite.sent;
+import static dk.mathmagicians.archie.atlassian.Trench.A_HAT;
+import static dk.mathmagicians.archie.atlassian.Trench.A_LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.A_LATER_VERSION;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
 import static dk.mathmagicians.archie.atlassian.Trench.DRAFT;
+import static dk.mathmagicians.archie.atlassian.Trench.ELSEWHERE;
 import static dk.mathmagicians.archie.atlassian.Trench.FIVE_RUNGS;
 import static dk.mathmagicians.archie.atlassian.Trench.FOUR_RUNGS;
+import static dk.mathmagicians.archie.atlassian.Trench.HAT;
 import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.OF_ANOTHER;
+import static dk.mathmagicians.archie.atlassian.Trench.OF_THE_GUILD;
+import static dk.mathmagicians.archie.atlassian.Trench.PAGES;
+import static dk.mathmagicians.archie.atlassian.Trench.PNG;
 import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
 import static dk.mathmagicians.archie.atlassian.Trench.SIX_RUNGS;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_ELSEWHERE;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_GUILD;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_HASH_OF_ANOTHER_TEXT;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_TRENCH;
+import static dk.mathmagicians.archie.atlassian.Trench.TRENCH;
+import static dk.mathmagicians.archie.atlassian.Trench.theLadder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -56,7 +73,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -81,24 +97,10 @@ class PlanTest {
         return ofThePages;
     }
 
-    /// The lines of the file of the ladder: its title, and each block of its text after an empty
-    /// line.
-    private static List<String> theLadder(Object... blocks) {
-        List<Object> parts = new ArrayList<>(List.of(title(THE_LADDER)));
-        for (Object block : blocks) {
-            parts.add("");
-            parts.add(block);
-        }
-        return lines(parts);
-    }
-
     /// The blocks as Confluence holds them, a paragraph each.
     private static String paragraphs(String... blocks) {
         return Stream.of(blocks).map(ConfluenceFixtures::paragraph).collect(Collectors.joining());
     }
-
-    /// the version of the ladder a colleague wrote in Confluence, after the one a push wrote
-    private static final String A_LATER_VERSION = "4";
 
     private static List<String> fiveRungs() {
         return theLadder(FIVE_RUNGS);
@@ -113,12 +115,6 @@ class PlanTest {
         return Plan.DAY.format(LocalDate.now());
     }
 
-    /// the trench by its title, and the page beside the ladder that no file names
-    private static final String THE_TRENCH = "Trench";
-
-    private static final String ELSEWHERE = "300";
-    private static final String THE_ELSEWHERE = THE_TRENCH + " | Elsewhere";
-
     @TempDir Path folder;
 
     private final Printed out = new Printed();
@@ -131,10 +127,10 @@ class PlanTest {
 
     @BeforeEach
     void thePagesOfTheTrench() throws IOException {
-        pages = Files.createDirectory(folder.resolve("pages"));
+        pages = Files.createDirectory(folder.resolve(PAGES));
         people = Files.writeString(folder.resolve(People.FILE), Trench.people());
-        trench = page("trench.md", file(title(THE_TRENCH)));
-        ladder = page("ladder/ladder.md", file(fiveRungs()));
+        trench = page(TRENCH, file(title(THE_TRENCH)));
+        ladder = page(md(A_LADDER, A_LADDER), file(fiveRungs()));
     }
 
     private Path page(String name, String content) throws IOException {
@@ -264,7 +260,7 @@ class PlanTest {
                         layout(asWideAsThePage(table(status, updated(TD, day))))));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aPageAndWhereItsDayGoes")
     void theDayAPageIsWrittenGoesIntoItsStorageFormat(
             String rule, String day, String storage, String dated) {
@@ -288,7 +284,7 @@ class PlanTest {
                 Arguments.of("a file without the row has the default", FIVE_RUNGS, DRAFT));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aFileAndTheStatusOfItsPage")
     void theStatusOfAPageIsWhatTheRowStatusOfItsFileSays(String rule, String line, String status)
             throws IOException {
@@ -305,7 +301,7 @@ class PlanTest {
                         printed(Plan.NOTHING)),
                 Arguments.of(
                         "another hash, the file changed since its push: updated",
-                        where(page -> page.hash = "another"),
+                        where(page -> page.hash = THE_HASH_OF_ANOTHER_TEXT),
                         printed(line(Sign.UPDATE, THE_LADDER))),
                 Arguments.of(
                         "under another parent: moved",
@@ -324,7 +320,7 @@ class PlanTest {
                         where(
                                 page -> {
                                     page.version = "4";
-                                    page.hash = "another";
+                                    page.hash = THE_HASH_OF_ANOTHER_TEXT;
                                     page.state = "Decided";
                                 }),
                         printed(line(Sign.EDITED, seen("4")))),
@@ -364,7 +360,7 @@ class PlanTest {
                         created(THE_LADDER)));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aPageInConfluenceAndItsLine")
     void theStatusSaysWhatAPushChangesAndWritesNothing(
             String rule, Consumer<There> change, String printed) throws IOException {
@@ -393,15 +389,15 @@ class PlanTest {
     void aFileConfluenceHasNoPageForIsCreatedWithTheImagesItNames() throws IOException {
         pushed(ROOT, "", trench);
         inConfluence();
-        page("ladder/hat.png", "png");
-        Files.writeString(ladder, file(fiveRungs(), "", image("The hat", "hat.png")));
+        page(A_LADDER + "/" + HAT, PNG);
+        Files.writeString(ladder, file(fiveRungs(), "", image(A_HAT, HAT)));
 
         status().print(null);
 
         assertEquals(
                 printed(
                         line(Sign.CREATE, THE_LADDER),
-                        line(Sign.ATTACH, THE_LADDER, "hat.png"),
+                        line(Sign.ATTACH, THE_LADDER, HAT),
                         line(Sign.STATUS, THE_LADDER, DRAFT)),
                 out.text());
         assertEquals(List.of(), confluence.attached);
@@ -409,8 +405,8 @@ class PlanTest {
 
     @Test
     void aPageWhoseImageChangedIsUpdatedAndItsImageAttached() throws IOException {
-        Path hat = page("ladder/hat.png", "png");
-        Files.writeString(ladder, file(fiveRungs(), "", image("The hat", "hat.png")));
+        Path hat = page(A_LADDER + "/" + HAT, PNG);
+        Files.writeString(ladder, file(fiveRungs(), "", image(A_HAT, HAT)));
         theTrenchAsPushed();
         inConfluence();
         Files.writeString(hat, "another png");
@@ -418,7 +414,7 @@ class PlanTest {
         status().print(null);
 
         assertEquals(
-                printed(line(Sign.UPDATE, THE_LADDER), line(Sign.ATTACH, THE_LADDER, "hat.png")),
+                printed(line(Sign.UPDATE, THE_LADDER), line(Sign.ATTACH, THE_LADDER, HAT)),
                 out.text());
     }
 
@@ -449,7 +445,7 @@ class PlanTest {
 
     @Test
     void thePageOfOneFileIsPlannedAlone() {
-        pushed(ROOT, "", trench).hash = "another";
+        pushed(ROOT, "", trench).hash = THE_HASH_OF_ANOTHER_TEXT;
         pushed(LADDER, ROOT, ladder).state = "Decided";
         inConfluence();
 
@@ -499,7 +495,7 @@ class PlanTest {
                                                 pages.resolve("ladder/ladder.md")))));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aTreeThatIsRefused")
     void aPlanIsRefusedWithTheFileAndWhatItLacks(
             String rule, Map<String, String> files, String only, Function<Path, String> message)
@@ -567,7 +563,7 @@ class PlanTest {
         return Stream.of(
                 Arguments.of(
                         "a page whose file changed is written as the version after its own",
-                        where(page -> page.hash = "another"),
+                        where(page -> page.hash = THE_HASH_OF_ANOTHER_TEXT),
                         false,
                         4,
                         List.of(Plan.HASH)),
@@ -575,7 +571,7 @@ class PlanTest {
                         "forced, a page that was edited in Confluence is written over",
                         where(
                                 page -> {
-                                    page.hash = "another";
+                                    page.hash = THE_HASH_OF_ANOTHER_TEXT;
                                     page.version = "7";
                                 }),
                         true,
@@ -589,7 +585,7 @@ class PlanTest {
                         List.of(Plan.WRITTEN)));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aPageThatChangedAndTheVersionThatIsWritten")
     void aPushWritesAPageThatChangedAndRemembersWhatItWrote(
             String rule, Consumer<There> change, boolean force, int version, List<String> kept) {
@@ -688,20 +684,19 @@ class PlanTest {
     /// The ladder shows the hat. Confluence holds the page with the text, and the hat as an
     /// attachment that was sent from a file of the checksum.
     private void theLadderShowsTheHat(String held, String checksum) throws IOException {
-        page("ladder/hat.png", "png");
-        Files.writeString(ladder, file(fiveRungs(), "", image("The hat", "hat.png")));
+        page(A_LADDER + "/" + HAT, PNG);
+        Files.writeString(ladder, file(fiveRungs(), "", image(A_HAT, HAT)));
         theLadderHolds(
                 withAnId(paragraph(held)),
-                withAnId(paragraph(ConfluenceFixtures.image("The hat", "hat.png"))));
+                withAnId(paragraph(ConfluenceFixtures.image(A_HAT, HAT))));
         inConfluence();
-        confluence.answers(
-                Push.ATTACHMENTS.formatted(LADDER), results(attachment("hat.png", checksum)));
+        confluence.answers(Push.ATTACHMENTS.formatted(LADDER), results(attachment(HAT, checksum)));
     }
 
     @Test
     void anImageThePageHoldsAsItsFileIsIsNotAttachedAgainWhereALineOfThePageChanges()
             throws IOException {
-        theLadderShowsTheHat(FOUR_RUNGS, checksum("png"));
+        theLadderShowsTheHat(FOUR_RUNGS, checksum(PNG));
 
         plan(push(), false).print(null);
 
@@ -717,10 +712,10 @@ class PlanTest {
         plan(push(), false).print(null);
 
         assertEquals(
-                printed(line(Sign.UPDATE, THE_LADDER), line(Sign.ATTACH, THE_LADDER, "hat.png")),
+                printed(line(Sign.UPDATE, THE_LADDER), line(Sign.ATTACH, THE_LADDER, HAT)),
                 out.text());
         assertEquals(
-                List.of("hat.png"),
+                List.of(HAT),
                 confluence.attached.stream().map(StandInSite.Attached::name).toList());
         assertEquals(List.of(call(PUT, theHashOfTheLadder())), confluence.sentTo());
     }
@@ -755,37 +750,34 @@ class PlanTest {
                 confluence.sent);
     }
 
-    /// the page of another that the folder of the guild hangs on, and its title in Confluence
-    private static final String GUILD = "500";
-
-    private static final String OF_ANOTHER = "The guild of another";
-
     /// The trench as pushed, and the folder of the guild beside it: its page hangs on the page of
     /// another, which stays as it is.
     private Path theGuildHangsOnAPageOfAnother() throws IOException {
         Path guild =
                 page(
-                        "guild/guild.md",
-                        file(header(Pages.ID, GUILD, Pages.SYNC, Pages.CHILDREN), title("Guild")));
+                        md(GUILD, GUILD),
+                        file(
+                                header(Pages.ID, THE_GUILD, Pages.SYNC, Pages.CHILDREN),
+                                title(OF_THE_GUILD)));
         theTrenchAsPushed();
-        there.has(GUILD, "", OF_ANOTHER, null);
+        there.has(THE_GUILD, "", OF_ANOTHER, null);
         return guild;
     }
 
     @Test
     void aPageThatIsAnothersStaysAsItIsAndItsChildrenHangOnIt() throws IOException {
-        String rules = "Guild | The Rules";
+        String rules = OF_THE_GUILD + " | The Rules";
         theGuildHangsOnAPageOfAnother();
-        page("guild/rules.md", file(title(rules)));
+        page(md(GUILD, "rules"), file(title(rules)));
         inConfluence();
         confluence.answersTo(POST, Plan.PAGES, object("id", "501"));
 
         plan(push(), false).print(null);
 
         assertEquals(created(rules), out.text());
-        assertEquals(GUILD, confluence.sent.get(0).body().path("parentId").asString());
+        assertEquals(THE_GUILD, confluence.sent.get(0).body().path("parentId").asString());
         assertTrue(
-                confluence.sentTo().stream().noneMatch(sent -> sent.contains("/" + GUILD)),
+                confluence.sentTo().stream().noneMatch(sent -> sent.contains("/" + THE_GUILD)),
                 confluence.sentTo().toString());
     }
 
@@ -794,14 +786,14 @@ class PlanTest {
         String tracker = "502";
         String aTracker = OF_ANOTHER + " | A Tracker";
         Path guild = theGuildHangsOnAPageOfAnother();
-        there.has(tracker, GUILD, aTracker, null);
+        there.has(tracker, THE_GUILD, aTracker, null);
         inConfluence();
 
         status().tree(guild);
 
         assertEquals(
                 printed(
-                        listed(Sign.SAME, 0, GUILD, OF_ANOTHER),
+                        listed(Sign.SAME, 0, THE_GUILD, OF_ANOTHER),
                         listed(Sign.NOT_OURS, 1, tracker, aTracker)),
                 out.text());
         assertEquals(List.of(), confluence.sent);
@@ -872,13 +864,13 @@ class PlanTest {
         return Stream.of(
                 Arguments.of(
                         "a page whose file changed, and that no one edited in Confluence",
-                        where(page -> page.hash = "another")),
+                        where(page -> page.hash = THE_HASH_OF_ANOTHER_TEXT)),
                 Arguments.of(
                         "a file Confluence has no page for",
                         where(page -> page.type = "whiteboard")));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aPageNoPullBrings")
     void aPullLeavesAFileWhosePageWasNotEditedInConfluence(String rule, Consumer<There> change)
             throws IOException {

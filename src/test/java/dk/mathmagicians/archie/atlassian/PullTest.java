@@ -1,5 +1,11 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
+import static dk.mathmagicians.archie.Gnomes.GRETA;
+import static dk.mathmagicians.archie.Gnomes.GRETAS_ACCOUNT;
+import static dk.mathmagicians.archie.Gnomes.OLAV;
+import static dk.mathmagicians.archie.Gnomes.OLAVS_ACCOUNT;
+import static dk.mathmagicians.archie.Gnomes.OLAV_OHILL;
 import static dk.mathmagicians.archie.NuggetFixtures.nugget;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.drawing;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.mention;
@@ -9,16 +15,18 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.fence;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.people;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.object;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.results;
 import static dk.mathmagicians.archie.atlassian.StandInSite.POST;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETA;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETAS_ACCOUNT;
+import static dk.mathmagicians.archie.atlassian.Trench.A_HAT;
+import static dk.mathmagicians.archie.atlassian.Trench.A_LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.FIVE_RUNGS;
+import static dk.mathmagicians.archie.atlassian.Trench.HAT;
+import static dk.mathmagicians.archie.atlassian.Trench.IN_ITS_FOLDER;
 import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
-import static dk.mathmagicians.archie.atlassian.Trench.OLAV;
-import static dk.mathmagicians.archie.atlassian.Trench.OLAVS_ACCOUNT;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -36,9 +44,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class PullTest {
 
-    /// Olav as the letters of `Olav O'Hill` name him
-    private static final String OLAV_OHILL = "@Olav.OHill";
-
     @TempDir Path folder;
 
     private final StandInSite confluence = new StandInSite();
@@ -49,7 +54,7 @@ class PullTest {
     @BeforeEach
     void theFileOfThePeople() throws IOException {
         people = Files.writeString(folder.resolve(People.FILE), Trench.people());
-        ladder = folder.resolve("ladder.md");
+        ladder = folder.resolve(md(A_LADDER));
     }
 
     private Pull pull() {
@@ -74,18 +79,18 @@ class PullTest {
     }
 
     static Stream<Arguments> aPageOfConfluenceAndItsMarkdown() {
-        String hat = image("The hat", "images/hat.png");
+        String hat = image(A_HAT, IN_ITS_FOLDER);
         List<String> flow = fence("mermaid flow.drawio", "graph TD", "  A --> B");
         return Stream.of(
                 Arguments.of(
                         "the title of the page is the first line, and its text follows",
                         file(title("Trench | The Stairs"), "", "Four steps."),
-                        paragraph("Five rungs."),
-                        theLadder("Five rungs.")),
+                        paragraph(FIVE_RUNGS),
+                        theLadder(FIVE_RUNGS)),
                 Arguments.of(
                         "an image is named by the path the file names it by",
                         theLadder(hat),
-                        paragraph(ConfluenceFixtures.image("The hat", "hat.png")),
+                        paragraph(ConfluenceFixtures.image(A_HAT, HAT)),
                         theLadder(hat)),
                 Arguments.of(
                         "a person the file of the people names is named, and the site is not asked",
@@ -99,12 +104,12 @@ class PullTest {
                         theLadder(flow)),
                 Arguments.of(
                         "a drawing the file has no Mermaid of is the fence of draw.io, by its name",
-                        theLadder("Five rungs."),
+                        theLadder(FIVE_RUNGS),
                         drawing("The ladder-17.drawio"),
                         theLadder(drawio("The ladder-17.drawio"))));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aPageOfConfluenceAndItsMarkdown")
     void aPageOfConfluenceIsReadAsTheMarkdownOfItsFile(
             String rule, String file, String storage, String markdown) throws IOException {
@@ -159,7 +164,7 @@ class PullTest {
                         byAccount));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aPersonThePeopleDoNotNameAndWhatIsLearned")
     void aPersonAPageMentionsIsLearnedFromTheSite(
             String rule, String name, String known, String learned, String named)

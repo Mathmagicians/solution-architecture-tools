@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.TD;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.WRITTEN_ON;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.asHeld;
@@ -75,32 +76,24 @@ class KeptTest {
                         written(commentedOn, rest)),
                 Arguments.of(
                         "a comment stays on its words where the line around them changes",
-                        "<p local-id=\"a1\">We dig <ac:inline-comment-marker ac:ref=\"c-1\">up"
-                                + "</ac:inline-comment-marker>.</p>",
-                        "<p>We dig up, and then we rest.</p>\n",
-                        "<p>We dig <ac:inline-comment-marker ac:ref=\"c-1\">up"
-                                + "</ac:inline-comment-marker>, and then we rest.</p>\n"),
+                        asHeld(commentedOn),
+                        paragraph("We dig up, and then we rest."),
+                        paragraph("We dig " + commented("up") + ", and then we rest.")),
                 Arguments.of(
                         "a comment on words that stand twice stays on the ones it was put on",
-                        "<p local-id=\"a1\">Up we dig, <ac:inline-comment-marker ac:ref=\"c-1\">"
-                                + "up</ac:inline-comment-marker> we go.</p>",
-                        "<p>Up we dig, up and up we go.</p>\n",
-                        "<p>Up we dig, <ac:inline-comment-marker ac:ref=\"c-1\">up"
-                                + "</ac:inline-comment-marker> and up we go.</p>\n"),
+                        asHeld(withAnId(paragraph("Up we dig, " + commented("up") + " we go."))),
+                        paragraph("Up we dig, up and up we go."),
+                        paragraph("Up we dig, " + commented("up") + " and up we go.")),
                 Arguments.of(
                         "a comment under the day of the update stays where the day is written",
-                        "<p>Updated: 01-12-2026</p><h2 local-id=\"h1\">"
-                                + "<ac:inline-comment-marker ac:ref=\"c-1\">Why</ac:inline-comment-marker>"
-                                + "</h2><p local-id=\"a1\">Down.</p>",
-                        "<p>Updated: 16-12-2026</p>\n<h2>Why</h2>\n<p>Up.</p>\n",
-                        "<p>Updated: 16-12-2026</p>\n<h2><ac:inline-comment-marker ac:ref=\"c-1\">"
-                                + "Why</ac:inline-comment-marker></h2>\n<p>Up.</p>\n"),
+                        asHeld(before, withAnId(heading(commented("Why"))), withAnId(down)),
+                        after + why + up,
+                        after + heading(commented("Why")) + up),
                 Arguments.of(
                         "a comment goes with its words where the file no longer has them",
-                        "<p local-id=\"a1\">We dig <ac:inline-comment-marker ac:ref=\"c-1\">up"
-                                + "</ac:inline-comment-marker>.</p>",
-                        "<p>We dig down.</p>\n",
-                        "<p>We dig down.</p>\n"),
+                        asHeld(commentedOn),
+                        down,
+                        down),
                 Arguments.of(
                         "a drawing that is on the page only stays the macro Confluence holds",
                         asHeld(drawing(theirs), withAnId(down)),
@@ -128,7 +121,7 @@ class KeptTest {
                         written(after, up, rest)));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aPageWhatItsFileGivesAndWhatAPushWrites")
     void aPushKeepsWhatThePageHoldsWhereTheFileSaysTheSame(
             String rule, String live, String rendered, String written) {

@@ -93,7 +93,7 @@ public final class Confluence {
     public static final String HOST = "atlassian-host";
 
     public static final String ROOT_PAGE = "confluence.root-page";
-    private static final String ANSWERS = "Confluence answers at %s: the pages hang under %s";
+    static final String ANSWERS = "Confluence answers at %s: the pages hang under %s";
     public static final String DEFAULT_STATUS = "confluence.default-status";
 
     /// the account and its token, and the cloud id of the site, as `.archie` or the environment

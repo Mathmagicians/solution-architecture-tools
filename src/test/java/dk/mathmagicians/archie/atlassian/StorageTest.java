@@ -1,5 +1,8 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
+import static dk.mathmagicians.archie.Gnomes.ARCHIE;
+import static dk.mathmagicians.archie.Gnomes.ARCHIES_ACCOUNT;
 import static dk.mathmagicians.archie.NuggetFixtures.nugget;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.asWideAsThePage;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.checksum;
@@ -9,20 +12,36 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.layout;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.mention;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.sideBySide;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.bold;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.comment;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.drawio;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.emptyRow;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.fence;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.inBrackets;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.label;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.nested;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.people;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.quote;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.row;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.BURROW;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.CODE;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.DRAWING;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.FENCE;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.IN_COLUMNS;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.JIRA_SERVER;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.PAGE;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.SHAPE;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.THE_BURROW;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.TITLE;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.UNDER_THE_HEAD;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.cell;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.code;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.codeOf;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.imageAt;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.item;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.link;
@@ -39,12 +58,22 @@ import static dk.mathmagicians.archie.atlassian.StorageFixtures.sized;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.smartLink;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.table;
 import static dk.mathmagicians.archie.atlassian.Trench.ABOVE_GROUND;
+import static dk.mathmagicians.archie.atlassian.Trench.A_HAT;
+import static dk.mathmagicians.archie.atlassian.Trench.BASH;
 import static dk.mathmagicians.archie.atlassian.Trench.DIG_UP;
+import static dk.mathmagicians.archie.atlassian.Trench.HAT;
+import static dk.mathmagicians.archie.atlassian.Trench.LG;
+import static dk.mathmagicians.archie.atlassian.Trench.NO_HAT;
+import static dk.mathmagicians.archie.atlassian.Trench.PNG;
+import static dk.mathmagicians.archie.atlassian.Trench.SIZES;
+import static dk.mathmagicians.archie.atlassian.Trench.SM;
 import static dk.mathmagicians.archie.atlassian.Trench.WE_DIG;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dk.mathmagicians.archie.Burrow;
+import dk.mathmagicians.archie.Gnomes;
 import dk.mathmagicians.archie.Refused;
 import dk.mathmagicians.archie.atlassian.Storage.Name;
 import java.io.IOException;
@@ -53,7 +82,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,56 +93,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class StorageTest {
 
-    /// a case is named by its rule, the first of its arguments
-    private static final String BY_ITS_RULE = "{0}";
-
-    private static final String JIRA_SERVER = "jira-1";
-
-    /// the file of the page a test renders, and its title with the empty line under it
-    private static final String PAGE = md("page");
-
-    private static final String TITLE = file(title("Gnomes | Page"), "");
-
-    /// Archie, as the file of the people names him
-    private static final String ARCHIE = "@Archie.Diagnome";
-
-    private static final String ARCHIES_ACCOUNT = "42:abc-def";
-
-    /// the page a text names: by the last part of its title, and by the whole of it
-    private static final String BURROW = "The Burrow Platform";
-
-    private static final String THE_BURROW = "Gnomes | " + BURROW;
-
-    /// the image beside the pages, and one that is no file
-    private static final String A_HAT = "A hat";
-
-    private static final String HAT = "hat.png";
-    private static final String NO_HAT = "no-hat.png";
-    private static final String SM = "sm";
-    private static final String LG = "lg";
-
-    /// in the order of their names, the order a refusal lists them in
-    private static final Map<String, Integer> SIZES = new TreeMap<>(Map.of(SM, 48, LG, 640));
-
-    /// the drawing beside the pages, and what its file draws: one shape, 100 wide and 50 high
-    private static final String DRAWING = "burrow.drawio";
-
-    private static final String SHAPE =
-            "<mxGeometry x=\"10\" y=\"20\" width=\"100\" height=\"50\" as=\"geometry\"/>\n";
-
-    /// the row under the head of a table of two columns
-    private static final String UNDER_THE_HEAD = "|---|---|";
-
-    private static final String BASH = "bash";
-    private static final String MAKE_CHECK = "make check";
-
     @TempDir Path pages;
 
     @BeforeEach
     void thePagesOfArchie() throws IOException {
         Files.writeString(pages.resolve(People.FILE), people(ARCHIE, ARCHIES_ACCOUNT));
-        Files.writeString(pages.resolve(md("burrow")), file(title(THE_BURROW)));
-        Files.writeString(pages.resolve(HAT), "png");
+        Files.writeString(pages.resolve(md(Gnomes.BURROW)), file(title(THE_BURROW)));
+        Files.writeString(pages.resolve(HAT), PNG);
     }
 
     private String rendered(String markdown) throws IOException {
@@ -127,11 +112,6 @@ class StorageTest {
         Files.writeString(file, header + TITLE + markdown);
         return new Storage(pages, pages.resolve(People.FILE), JIRA_SERVER, null, SIZES)
                 .render(file);
-    }
-
-    /// The code macro a fence of one line becomes, on a line of the page.
-    private static String codeOf(String language, String line) {
-        return code(language, file(line)) + "\n";
     }
 
     /// A fold as a page gets it: the macro and its title open on a line, and its lines follow.
@@ -159,22 +139,33 @@ class StorageTest {
         return sized(ConfluenceFixtures.image(A_HAT, HAT), SIZES.get(size));
     }
 
-    private static final String IN_COLUMNS = file(header(Pages.COLUMNS, Storage.CODE_RIGHT));
-    private static final String FENCE = file(fence(BASH, MAKE_CHECK));
-    private static final String CODE = codeOf(BASH, MAKE_CHECK);
-
     static Stream<Arguments> aPageInColumnsAndItsLayout() {
         return Stream.of(
                 Arguments.of(
                         "what stands before a code block is the left column, and the code the right",
-                        "## The ladder\n\nOne command.\n\n- for all\n\n" + FENCE,
+                        file(
+                                        FileFixtures.heading("The ladder"),
+                                        "",
+                                        "One command.",
+                                        "",
+                                        FileFixtures.item("for all"),
+                                        "")
+                                + FENCE,
                         asWideAsThePage(heading("The ladder"))
                                 + sideBySide(
                                         paragraph("One command.") + list(Name.UL, item("for all")),
                                         CODE)),
                 Arguments.of(
                         "what no code block follows is as wide as the page",
-                        "Before.\n\n" + FENCE + "\nAfter.\n\n## No code\n\nText.\n",
+                        file("Before.", "")
+                                + FENCE
+                                + file(
+                                        "",
+                                        "After.",
+                                        "",
+                                        FileFixtures.heading("No code"),
+                                        "",
+                                        "Text."),
                         sideBySide(paragraph("Before."), CODE)
                                 + asWideAsThePage(
                                         paragraph("After.")
@@ -182,11 +173,14 @@ class StorageTest {
                                                 + paragraph("Text."))),
                 Arguments.of(
                         "code blocks that follow each other are the right column together",
-                        "Two.\n\n" + FENCE + "\n" + FENCE,
+                        file("Two.", "") + FENCE + file("") + FENCE,
                         sideBySide(paragraph("Two."), CODE + CODE)),
                 Arguments.of(
                         "a code block right under a heading is as wide as the page",
-                        "## Run\n\n" + FENCE + "\nThen.\n\n" + FENCE,
+                        file(FileFixtures.heading("Run"), "")
+                                + FENCE
+                                + file("", "Then.", "")
+                                + FENCE,
                         asWideAsThePage(heading("Run") + CODE)
                                 + sideBySide(paragraph("Then."), CODE)));
     }
@@ -224,6 +218,7 @@ class StorageTest {
         String nobody = "@Nobody.Here";
         String issue = "https://gnomes.atlassian.net/browse/GN-1";
         String elsewhere = "https://example.org";
+        String there = "there";
         String done = "Done";
         String green = "Green";
         String json = "json";
@@ -234,15 +229,22 @@ class StorageTest {
         return Stream.of(
                 Arguments.of(
                         "the title line is no part of the page",
-                        "Hello & welcome\n",
+                        file("Hello & welcome"),
                         paragraph("Hello &amp; welcome")),
                 Arguments.of(
                         "the markers of a nugget are no text of the page",
-                        file(nugget("the-decision", WE_DIG)),
+                        file(nugget(Burrow.DECISION, WE_DIG)),
                         paragraph(WE_DIG)),
                 Arguments.of(
                         "a heading, a paragraph, and a list are written",
-                        "## Why\n\nOne line\nand **bold** and `a < b`\n\n- first\n  - nested\n",
+                        file(
+                                FileFixtures.heading("Why"),
+                                "",
+                                "One line",
+                                "and %s and %s".formatted(bold("bold"), FileFixtures.code("a < b")),
+                                "",
+                                FileFixtures.item("first"),
+                                nested("nested")),
                         heading("Why")
                                 + paragraph(
                                         "One line and <strong>bold</strong> and"
@@ -256,12 +258,12 @@ class StorageTest {
                                 rowOf(cell(Name.TD, "a|b"), cell(Name.TD, same)))),
                 Arguments.of(
                         "a table with an empty header row has a header column",
-                        file("| | |", UNDER_THE_HEAD, row(status, Trench.DRAFT)),
+                        file(emptyRow(2), UNDER_THE_HEAD, row(status, Trench.DRAFT)),
                         table(rowOf(cell(Name.TH, status), cell(Name.TD, Trench.DRAFT)))),
                 Arguments.of(
                         "a quote is an info panel",
                         file(quote("Read this", "first")),
-                        macro(Name.INFO, richText("<p>Read this first</p>")) + "\n"),
+                        macro(Name.INFO, richText(paragraph("Read this first").strip())) + "\n"),
                 Arguments.of(
                         "a quote over an empty line is one info panel, with its paragraphs and"
                                 + " its list",
@@ -308,12 +310,15 @@ class StorageTest {
                         paragraph(both(mention(ARCHIES_ACCOUNT), nobody))),
                 Arguments.of(
                         "a page named in the text is a link to it, and in a heading stays text",
-                        file("## " + BURROW, "", see(BURROW)),
+                        file(FileFixtures.heading(BURROW), "", see(BURROW)),
                         heading(BURROW) + paragraph(see(pageLink(THE_BURROW, BURROW)))),
                 Arguments.of(
                         "a link to Jira is a smart link, and another keeps its label",
-                        "[GN-1](%s) [there](%s)\n".formatted(issue, elsewhere),
-                        paragraph(smartLink(issue) + " " + link(elsewhere, "there"))),
+                        file(
+                                FileFixtures.link("GN-1", issue)
+                                        + " "
+                                        + FileFixtures.link(there, elsewhere)),
+                        paragraph(smartLink(issue) + " " + link(elsewhere, there))),
                 Arguments.of(
                         "a status is a label with its colour",
                         file(label(done, green)),
@@ -358,7 +363,9 @@ class StorageTest {
         String issues = file(Storage.FENCE_OF_JIRA, jql, Markdown.FENCE);
         return Stream.of(
                 Arguments.of(
-                        "the heading Pages lists the children", "## Pages\n", opens(Name.CHILDREN)),
+                        "the heading Pages lists the children",
+                        file(FileFixtures.heading("Pages")),
+                        opens(Name.CHILDREN)),
                 Arguments.of(
                         "a jira fence asks the server of the settings",
                         issues,
@@ -397,7 +404,7 @@ class StorageTest {
             throws IOException {
         assertEquals(
                 paragraph(see(pageLink(THE_BURROW, BURROW))),
-                rendered(file(see("[[%s]]".formatted(named)))));
+                rendered(file(see(inBrackets(named)))));
     }
 
     @Test

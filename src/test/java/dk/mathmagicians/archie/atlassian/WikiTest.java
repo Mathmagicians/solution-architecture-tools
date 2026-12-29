@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
 import static dk.mathmagicians.archie.NuggetFixtures.nugget;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.bold;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.code;
@@ -14,6 +15,8 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.numbered;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.row;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.separator;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
+import static dk.mathmagicians.archie.atlassian.Trench.BASH;
+import static dk.mathmagicians.archie.atlassian.Trench.MAKE_CHECK;
 import static dk.mathmagicians.archie.atlassian.WikiFixtures.bullet;
 import static dk.mathmagicians.archie.atlassian.WikiFixtures.cells;
 import static dk.mathmagicians.archie.atlassian.WikiFixtures.codeBlock;
@@ -85,11 +88,11 @@ class WikiTest {
                         description(List.of(headerRow("Who", "What"), cells("Archie", " ")))),
                 Arguments.of(
                         "a fence is code with its language",
-                        file(summary, "", fence("bash", "make check")),
-                        description(codeBlock("bash", "make check"))));
+                        file(summary, "", fence(BASH, MAKE_CHECK)),
+                        description(codeBlock(BASH, MAKE_CHECK))));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("anIssueAndItsDescription")
     void anIssueIsRenderedAsWikiMarkup(String rule, String markdown, String description)
             throws IOException {

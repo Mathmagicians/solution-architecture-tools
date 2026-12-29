@@ -1,8 +1,19 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Gnomes.PROJECT;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.printed;
+import static dk.mathmagicians.archie.atlassian.JsonFixtures.json;
+import static dk.mathmagicians.archie.atlassian.JsonFixtures.named;
+import static dk.mathmagicians.archie.atlassian.JsonFixtures.object;
+import static dk.mathmagicians.archie.atlassian.Trench.EPIC;
+import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
+import static dk.mathmagicians.archie.atlassian.Trench.SITE;
+import static dk.mathmagicians.archie.atlassian.Trench.STORY;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_TRENCH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import dk.mathmagicians.archie.Printed;
+import dk.mathmagicians.archie.atlassian.Issues.Field;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -37,26 +48,19 @@ class CheckTest {
 
     @Test
     void confluenceAnswersWithThePageThePagesHangUnder() {
-        Confluence.check(
-                answering("{\"title\": \"The trench\"}"), Trench.SITE, "1000001", out.stream());
+        Confluence.check(answering(json(object("title", THE_TRENCH))), SITE, ROOT, out.stream());
 
-        assertEquals(List.of("/wiki/api/v2/pages/1000001"), asked);
-        assertEquals(
-                "Confluence answers at " + Trench.SITE + ": the pages hang under The trench\n",
-                out.portable());
+        assertEquals(List.of(Plan.PAGE.formatted(ROOT)), asked);
+        assertEquals(printed(Confluence.ANSWERS.formatted(SITE, THE_TRENCH)), out.portable());
     }
 
     @Test
     void jiraAnswersWithTheIssueTypesOfTheProject() {
-        Jira.check(
-                answering("{\"issueTypes\": [{\"name\": \"Epic\"}, {\"name\": \"Story\"}]}"),
-                Trench.SITE,
-                "TRENCH",
-                out.stream());
+        List<Object> types = List.of(named(EPIC), named(STORY));
 
-        assertEquals(List.of("/rest/api/2/project/TRENCH"), asked);
-        assertEquals(
-                "Jira answers at " + Trench.SITE + ": the project TRENCH has 2 issue types\n",
-                out.portable());
+        Jira.check(answering(json(object(Field.TYPES, types))), SITE, PROJECT, out.stream());
+
+        assertEquals(List.of(Issues.PROJECT.formatted(PROJECT)), asked);
+        assertEquals(printed(Jira.ANSWERS.formatted(SITE, PROJECT, types.size())), out.portable());
     }
 }

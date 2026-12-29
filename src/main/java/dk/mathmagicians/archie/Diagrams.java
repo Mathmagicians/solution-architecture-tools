@@ -65,13 +65,13 @@ final class Diagrams {
     static final String SECTION = "diagrams";
 
     /// The settings, as `archie.yaml` names them.
-    private static final String SOURCES = "diagrams.sources";
+    static final String SOURCES = "diagrams.sources";
 
-    private static final String DRAWINGS = "diagrams.drawings";
+    static final String DRAWINGS = "diagrams.drawings";
     private static final String STYLE = "diagrams.style";
-    private static final String PORT = "diagrams.port";
-    private static final String IMAGE = "diagrams.image";
-    private static final String MERMAID_IMAGE = "diagrams.mermaid-image";
+    static final String PORT = "diagrams.port";
+    static final String IMAGE = "diagrams.image";
+    static final String MERMAID_IMAGE = "diagrams.mermaid-image";
 
     private static final String MERMAID_LANGUAGE = "mermaid";
 
@@ -92,7 +92,7 @@ final class Diagrams {
 
     static final String STATUS = "status";
 
-    private static final String SVG = ".svg";
+    static final String SVG = ".svg";
 
     /// the style as the jar holds it
     private static final String SEED = "diagrams.css";
@@ -118,17 +118,17 @@ final class Diagrams {
     /// the status Kroki answers a diagram it drew, and its health, with
     private static final int DREW = 200;
 
-    private static final String ANSWERS = "Kroki answers at " + ADDRESS;
+    static final String ANSWERS = "Kroki answers at " + ADDRESS;
     private static final String DOWN = "Kroki is down: archie diagrams up";
     private static final String NOT_UP = "Kroki does not answer at " + ADDRESS + " after a minute";
     private static final String NO_SOURCES = "%s is not there: the setting %s names the folder";
     private static final String NONE = "no diagram in %s: a .puml or a .mmd file is one";
     private static final String NOT_DRAWN = "%s is not drawn, %d: %s";
     private static final String DRAWN = "%s";
-    private static final String NOTHING_UP =
+    static final String NOTHING_UP =
             "Kroki is not up. I can offer you my pencils, or should we use Kroki? archie diagrams"
                     + " up";
-    private static final String AS_THEIR_SOURCES =
+    static final String AS_THEIR_SOURCES =
             "Every drawing is as its source. Nothing for me to draw.";
 
     /// The last line of a drawing, under the glasses of the logo: the SHA-256 of its source, the
@@ -143,10 +143,10 @@ final class Diagrams {
     private static final String END = "</svg>";
 
     /// a line of status, and its letters, as `archie confluence status` has them
-    private static final String LINE = "%s %s";
+    static final String LINE = "%s %s";
 
-    private static final String NOT_DRAWN_YET = "A";
-    private static final String CHANGED = "M";
+    static final String NOT_DRAWN_YET = "A";
+    static final String CHANGED = "M";
 
     /// Kroki as a command asks it: whether it answers, and a diagram drawn.
     interface Kroki {

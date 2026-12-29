@@ -279,8 +279,8 @@ final class ConfluenceFixtures {
         String parent;
         String title;
         String hash;
-        String written = "3";
-        String version = "3";
+        String written = Trench.THE_PUSHED_VERSION;
+        String version = Trench.THE_PUSHED_VERSION;
         String message = Trench.MESSAGE;
         String state = Trench.DRAFT;
         String type = "page";

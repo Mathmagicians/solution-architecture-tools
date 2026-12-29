@@ -66,7 +66,7 @@ public final class Jira {
 
     private static final String HOST = Confluence.HOST;
     public static final String PROJECT = "jira.project";
-    private static final String ANSWERS = "Jira answers at %s: the project %s has %d issue types";
+    static final String ANSWERS = "Jira answers at %s: the project %s has %d issue types";
 
     /// the account and its token, and the cloud id of the site, as `.archie` or the environment
     /// names them; the account of Confluence is the one of Jira where none is named

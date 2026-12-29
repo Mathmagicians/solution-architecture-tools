@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.attribute;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.body;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.checksum;
@@ -22,7 +23,9 @@ import static dk.mathmagicians.archie.atlassian.StandInSite.POST;
 import static dk.mathmagicians.archie.atlassian.StandInSite.PUT;
 import static dk.mathmagicians.archie.atlassian.StandInSite.call;
 import static dk.mathmagicians.archie.atlassian.StandInSite.sent;
+import static dk.mathmagicians.archie.atlassian.Trench.HAT;
 import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.PNG;
 import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
 import static dk.mathmagicians.archie.atlassian.Trench.SPACE;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
@@ -90,7 +93,7 @@ class PushTest {
     @Test
     void aPageIsCreatedUnderItsParentAndItsImagesAreAttachedToIt() throws IOException {
         confluence.answersTo(POST, Plan.PAGES, created());
-        Path hat = aFile("hat.png", "png");
+        Path hat = aFile(HAT, PNG);
 
         String id = push.create(SPACE, ROOT, THE_LADDER, ladder(), fiveRungs(), List.of(hat));
 
@@ -110,7 +113,7 @@ class PushTest {
         assertEquals(
                 List.of(
                         new StandInSite.Attached(
-                                attachment(), "hat.png", "png", "image/png", checksum("png"))),
+                                attachment(), HAT, PNG, "image/png", checksum(PNG))),
                 confluence.attached);
     }
 
@@ -118,7 +121,7 @@ class PushTest {
     @CsvSource({ROOT, "''"})
     void aPageIsWrittenAgainAsItsNextVersionAfterItsImagesAreAttached(String parent)
             throws IOException {
-        Path hat = aFile("hat.png", "png");
+        Path hat = aFile(HAT, PNG);
         Map<String, Object> page =
                 object(
                         "id",
@@ -186,7 +189,7 @@ class PushTest {
                         "8"));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("theDrawingsConfluenceHoldsAndWhatIsAttached")
     void aDrawingIsAttachedWhereConfluenceHoldsNoneOfItsChecksumAndTheMacroNamesItsRevision(
             String rule,
@@ -277,7 +280,7 @@ class PushTest {
                 Arguments.of("another word", "Parked", Push.OTHER_COLOUR));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aStatusAndItsColour")
     void aPageGetsItsStatusInTheColourOfTheStatusAndAnotherWordInItsOwn(
             String rule, String status, String colour) {
@@ -316,7 +319,7 @@ class PushTest {
                         List.of()));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aPropertyAsConfluenceHasItAndWhatIsSent")
     void aPropertyOfAPageIsKeptAtItsValue(
             String rule, JsonNode property, List<StandInSite.Sent> sent) {
@@ -334,7 +337,7 @@ class PushTest {
                         wide("fixed")));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aHeaderAndTheWidthOfItsPage")
     void aPushRemembersTheWidthTheHashAndTheVersionItWrote(
             String rule, List<String> header, String width) throws IOException {
@@ -372,7 +375,7 @@ class PushTest {
                         file(header(Pages.ID, LADDER), page)));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("aFileAndTheHeaderThatNamesItsPage")
     void theHeaderOfAFileNamesItsPage(String rule, String file, String named) throws IOException {
         Path ladder = aFile("ladder.md", file);

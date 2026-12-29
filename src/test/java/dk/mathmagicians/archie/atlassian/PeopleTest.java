@@ -1,7 +1,7 @@
 package dk.mathmagicians.archie.atlassian;
 
-import static dk.mathmagicians.archie.atlassian.Trench.GRETA;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETAS_ACCOUNT;
+import static dk.mathmagicians.archie.Gnomes.GRETA;
+import static dk.mathmagicians.archie.Gnomes.GRETAS_ACCOUNT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;

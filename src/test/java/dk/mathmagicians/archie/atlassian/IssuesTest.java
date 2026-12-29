@@ -1,11 +1,22 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
+import static dk.mathmagicians.archie.Gnomes.GRETA;
+import static dk.mathmagicians.archie.Gnomes.GRETAS_ACCOUNT;
+import static dk.mathmagicians.archie.Gnomes.GUILD;
+import static dk.mathmagicians.archie.Gnomes.OLAV;
+import static dk.mathmagicians.archie.Gnomes.PROJECT;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.header;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.printed;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.tabbed;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.A_JQL;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.FOLDER;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.LADDER;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.RUNG;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.WATER;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.comment;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.issueType;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.issues;
@@ -30,18 +41,17 @@ import static dk.mathmagicians.archie.atlassian.Trench.CUT;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
 import static dk.mathmagicians.archie.atlassian.Trench.DIG;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETA;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETAS_ACCOUNT;
 import static dk.mathmagicians.archie.atlassian.Trench.GRETA_GNOME;
 import static dk.mathmagicians.archie.atlassian.Trench.HIGH;
 import static dk.mathmagicians.archie.atlassian.Trench.IN_PROGRESS;
+import static dk.mathmagicians.archie.atlassian.Trench.ISSUES;
 import static dk.mathmagicians.archie.atlassian.Trench.LABELLED;
 import static dk.mathmagicians.archie.atlassian.Trench.LABELS;
-import static dk.mathmagicians.archie.atlassian.Trench.PROJECT;
 import static dk.mathmagicians.archie.atlassian.Trench.PUMP;
 import static dk.mathmagicians.archie.atlassian.Trench.STORY;
 import static dk.mathmagicians.archie.atlassian.Trench.STORY_ID;
 import static dk.mathmagicians.archie.atlassian.Trench.TO_DO;
+import static dk.mathmagicians.archie.atlassian.Trench.TRENCH;
 import static dk.mathmagicians.archie.atlassian.Trench.WARNING;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -67,18 +77,6 @@ import tools.jackson.databind.JsonNode;
 
 class IssuesTest {
 
-    /// the files of the issues: two at the top, and a folder with its issue and a child
-    private static final String TRENCH = md("trench");
-
-    private static final String WATER = md("water");
-    private static final String FOLDER = "ladder";
-    private static final String LADDER = md(FOLDER, FOLDER);
-    private static final String RUNG = md(FOLDER, "rung");
-    private static final String A_JQL = "labels = deep";
-
-    /// a case is named by its rule, the first of its arguments
-    private static final String BY_ITS_RULE = "{0}";
-
     @TempDir Path folder;
 
     private final Printed out = new Printed();
@@ -88,7 +86,7 @@ class IssuesTest {
 
     @BeforeEach
     void theIssuesOfTheTrench() throws IOException {
-        issues = Files.createDirectory(folder.resolve("issues"));
+        issues = Files.createDirectory(folder.resolve(ISSUES));
         people = Files.writeString(folder.resolve(People.FILE), Trench.people());
         jira.answersTo(POST, Issues.ISSUE, keyed(key(1)), keyed(key(2)));
         jira.answers(
@@ -262,14 +260,13 @@ class IssuesTest {
 
     @Test
     void anIssueThatIsAnothersStaysAsItIsAndItsChildrenHangOnIt() throws IOException {
-        String guild = "guild";
         String rule = "Write the rule";
         issue(
-                md(guild, guild),
+                md(GUILD, GUILD),
                 file(
                         header(Issues.KEY, key(9), Issues.SYNC, Pages.CHILDREN),
                         title("The epic of the guild")));
-        issue(md(guild, "rule"), file(title(rule)));
+        issue(md(GUILD, "rule"), file(title(rule)));
 
         tool().plan(null, true);
 
@@ -372,13 +369,13 @@ class IssuesTest {
                                                 issues.resolve(FOLDER), md(FOLDER)))),
                 Arguments.of(
                         "an assignee the file of the people does not name",
-                        Map.of(TRENCH, file(header(Issues.ASSIGNEE, Trench.OLAV), theTrench())),
+                        Map.of(TRENCH, file(header(Issues.ASSIGNEE, OLAV), theTrench())),
                         null,
                         refusal(
                                 issues ->
                                         Issues.NO_ASSIGNEE.formatted(
                                                 issues.resolve(TRENCH),
-                                                Trench.OLAV,
+                                                OLAV,
                                                 issues.resolveSibling(People.FILE)))),
                 Arguments.of(
                         "an issue that is another's, without its key",

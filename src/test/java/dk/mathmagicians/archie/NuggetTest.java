@@ -1,11 +1,38 @@
 package dk.mathmagicians.archie;
 
+import static dk.mathmagicians.archie.Burrow.A_DECK;
+import static dk.mathmagicians.archie.Burrow.A_DRAWING;
+import static dk.mathmagicians.archie.Burrow.A_TARGET;
+import static dk.mathmagicians.archie.Burrow.CLOSED_IN_A_MAKEFILE;
+import static dk.mathmagicians.archie.Burrow.DECISION;
+import static dk.mathmagicians.archie.Burrow.DIG;
+import static dk.mathmagicians.archie.Burrow.IN_A_MAKEFILE;
+import static dk.mathmagicians.archie.Burrow.ITS_HEADING;
+import static dk.mathmagicians.archie.Burrow.LADDER;
+import static dk.mathmagicians.archie.Burrow.MAKE;
+import static dk.mathmagicians.archie.Burrow.MAKEFILE;
+import static dk.mathmagicians.archie.Burrow.NO_FILE;
+import static dk.mathmagicians.archie.Burrow.ONE;
 import static dk.mathmagicians.archie.Burrow.OPEN;
+import static dk.mathmagicians.archie.Burrow.QUESTIONS;
 import static dk.mathmagicians.archie.Burrow.RECORD;
+import static dk.mathmagicians.archie.Burrow.SHOVEL;
 import static dk.mathmagicians.archie.Burrow.THE_DECISION;
+import static dk.mathmagicians.archie.Burrow.THE_DIG;
+import static dk.mathmagicians.archie.Burrow.THE_LADDER;
+import static dk.mathmagicians.archie.Burrow.THE_SHOVEL;
 import static dk.mathmagicians.archie.Burrow.WE_DIG_UPWARDS;
+import static dk.mathmagicians.archie.Burrow.WHY_WE_DIG;
 import static dk.mathmagicians.archie.NuggetFixtures.closes;
+import static dk.mathmagicians.archie.NuggetFixtures.nugget;
+import static dk.mathmagicians.archie.NuggetFixtures.opens;
 import static dk.mathmagicians.archie.NuggetFixtures.takes;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.code;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.comment;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.fence;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.lines;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.row;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,30 +58,8 @@ class NuggetTest {
 
     @BeforeEach
     void aRecordWithTwoNuggetsAndAFileWithOneLeftOpen() throws IOException {
-        Files.writeString(
-                folder.resolve(RECORD),
-                """
-                # ADR001: We dig upwards
-
-                ## Decision
-
-                <!-- nugget: the-decision -->
-                %s
-                <!-- /nugget -->
-
-                The options left behind are long.
-
-                <!-- nugget: the-ladder -->
-                ```mermaid
-                flowchart TB
-                  trench --> ladder --> daylight
-                ```
-                <!-- /nugget -->
-                """
-                        .formatted(WE_DIG_UPWARDS));
-        Files.writeString(
-                folder.resolve(OPEN),
-                "<!-- nugget: one -->\ntext\n<!-- nugget: two -->\nmore\n<!-- /nugget -->\n");
+        Files.writeString(folder.resolve(RECORD), Burrow.record());
+        Files.writeString(folder.resolve(OPEN), Burrow.open());
     }
 
     private void run(String... words) {
@@ -70,18 +75,15 @@ class NuggetTest {
                 Arguments.of(
                         "a file lists its nuggets, a line each, in the order of the file",
                         RECORD,
-                        "the-decision\nthe-ladder\n"),
+                        file(DECISION, LADDER)),
                 Arguments.of(
                         "a nugget is printed as its lines, without the markers",
                         THE_DECISION,
-                        WE_DIG_UPWARDS + "\n"),
-                Arguments.of(
-                        "a nugget of several lines keeps them",
-                        RECORD + "#the-ladder",
-                        "```mermaid\nflowchart TB\n  trench --> ladder --> daylight\n```\n"));
+                        file(WE_DIG_UPWARDS)),
+                Arguments.of("a nugget of several lines keeps them", THE_LADDER, file(A_DRAWING)));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = Cases.BY_ITS_RULE)
     @MethodSource("anAddressAndWhatItPrints")
     void anAddressPrintsWhatItNames(String rule, String address, String expected) {
         run(address);
@@ -93,22 +95,20 @@ class NuggetTest {
         return Stream.of(
                 Arguments.of(
                         "a nugget the file has not is refused with the ones it has",
-                        RECORD + "#the-shovel",
+                        THE_SHOVEL,
                         Nugget.NO_NUGGET.formatted(
-                                RECORD,
-                                "the-shovel",
-                                Refused.itHas(List.of("the-decision", "the-ladder")))),
+                                RECORD, SHOVEL, Refused.itHas(List.of(DECISION, LADDER)))),
                 Arguments.of(
                         "a file that is not there is refused by its name",
-                        "nowhere.md#the-decision",
-                        Nugget.NOT_THERE.formatted("nowhere.md")),
+                        NO_FILE + Nugget.OF + DECISION,
+                        Nugget.NOT_THERE.formatted(NO_FILE)),
                 Arguments.of(
                         "a nugget that is not closed is refused with its line",
                         OPEN,
-                        Nugget.NOT_CLOSED.formatted(OPEN, 3, "one", closes())));
+                        Nugget.NOT_CLOSED.formatted(OPEN, 3, ONE, closes())));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = Cases.BY_ITS_RULE)
     @MethodSource("anAddressAndItsRefusal")
     void anAddressThatNamesNothingIsRefused(String rule, String address, String message) {
         Refused refused = assertThrows(Refused.class, () -> run(address));
@@ -116,76 +116,69 @@ class NuggetTest {
         assertEquals(message, refused.getMessage());
     }
 
+    /// The comment of each kind of file, typed here: its form is what the test proves.
     static Stream<Arguments> aFileAndTheCommentItMarksANuggetWith() {
         return Stream.of(
-                Arguments.of("Makefile", "# nugget: the-dig", "# /nugget"),
-                Arguments.of("settings.yaml", "  # nugget: the-dig", "  # /nugget"),
-                Arguments.of("Spade.java", "    // nugget: the-dig", "    // /nugget"),
-                Arguments.of("burrow.css", "/* nugget: the-dig */", "/* /nugget */"),
-                Arguments.of("tunnel.puml", "' nugget: the-dig", "' /nugget"),
-                Arguments.of("tunnel.mmd", "%% nugget: the-dig", "%% /nugget"),
-                Arguments.of("gold.sql", "-- nugget: the-dig", "-- /nugget"),
-                Arguments.of("map.svg", "<!-- nugget: the-dig -->", "<!-- /nugget -->"));
+                Arguments.of(MAKEFILE, IN_A_MAKEFILE, CLOSED_IN_A_MAKEFILE),
+                Arguments.of("settings.yaml", "  # nugget: " + DIG, "  # /nugget"),
+                Arguments.of("Spade.java", "    // nugget: " + DIG, "    // /nugget"),
+                Arguments.of("burrow.css", "/* nugget: " + DIG + " */", "/* /nugget */"),
+                Arguments.of("tunnel.puml", "' nugget: " + DIG, "' /nugget"),
+                Arguments.of("tunnel.mmd", "%% nugget: " + DIG, "%% /nugget"),
+                Arguments.of("gold.sql", "-- nugget: " + DIG, "-- /nugget"),
+                Arguments.of("map.svg", opens(DIG), closes()));
     }
 
-    @ParameterizedTest(name = "{0}: {1}")
+    @ParameterizedTest(name = Cases.BY_ITS_FIRST_TWO)
     @MethodSource("aFileAndTheCommentItMarksANuggetWith")
     void aNuggetIsMarkedWithTheCommentOfItsFile(String file, String opens, String closes)
             throws IOException {
-        Files.writeString(
-                folder.resolve(file),
-                String.join("\n", "before", opens, "\tdig upwards", closes, "after") + "\n");
+        String itsLine = "\tdig upwards";
+        Files.writeString(folder.resolve(file), file("before", opens, itsLine, closes, "after"));
 
-        run(file + "#the-dig");
+        run(file + Nugget.OF + DIG);
 
-        assertEquals("\tdig upwards\n", printed());
+        assertEquals(file(itsLine), printed());
     }
 
     @Test
     void aNuggetThatIsNotClosedIsRefusedWithTheLineThatClosesItInItsOwnComment()
             throws IOException {
-        Files.writeString(folder.resolve("Makefile"), "# nugget: the-dig\ndig:\n\t@echo up\n");
+        Files.writeString(folder.resolve(MAKEFILE), file(IN_A_MAKEFILE, A_TARGET));
 
-        Refused refused = assertThrows(Refused.class, () -> run("Makefile"));
+        Refused refused = assertThrows(Refused.class, () -> run(MAKEFILE));
 
         assertEquals(
-                Nugget.NOT_CLOSED.formatted("Makefile", 3, "the-dig", "# /nugget"),
+                Nugget.NOT_CLOSED.formatted(MAKEFILE, 3, DIG, CLOSED_IN_A_MAKEFILE),
                 refused.getMessage());
     }
 
     @Test
     void aDeckTakesANuggetOfAMakefileAsItTakesOneOfARecord() throws IOException {
         Files.writeString(
-                folder.resolve("Makefile"), "# nugget: the-dig\ndig:\n\t@echo up\n# /nugget\n");
+                folder.resolve(MAKEFILE), file(IN_A_MAKEFILE, A_TARGET, CLOSED_IN_A_MAKEFILE));
 
         assertEquals(
-                List.of("```make", "dig:", "\t@echo up", "```"),
-                Nugget.embedded(folder, List.of("```make", takes("Makefile#the-dig"), "```")));
+                fence(MAKE, A_TARGET.toArray(String[]::new)),
+                Nugget.embedded(folder, fence(MAKE, takes(THE_DIG))));
     }
 
     @Test
     void theManualIsReadWithoutTheMarkersMarkdownHidesAndWithTheOnesAFenceShows() {
+        List<String> anExample =
+                fence("markdown", opens("an-example"), closes()).stream()
+                        .map(line -> "   " + line)
+                        .toList();
+        String aHeadingMarkdownShows = "# nugget: a heading Markdown shows";
         List<String> readme =
-                List.of(
-                        "## Decision",
-                        "<!-- nugget: the-decision -->",
-                        "We dig upwards.",
-                        "<!-- /nugget -->",
-                        "   ```markdown",
-                        "   <!-- nugget: an-example -->",
-                        "   <!-- /nugget -->",
-                        "   ```",
-                        "# nugget: a heading Markdown shows");
+                lines(
+                        ITS_HEADING,
+                        nugget(DECISION, WE_DIG_UPWARDS),
+                        anExample,
+                        aHeadingMarkdownShows);
 
         assertEquals(
-                List.of(
-                        "## Decision",
-                        "We dig upwards.",
-                        "   ```markdown",
-                        "   <!-- nugget: an-example -->",
-                        "   <!-- /nugget -->",
-                        "   ```",
-                        "# nugget: a heading Markdown shows"),
+                lines(ITS_HEADING, WE_DIG_UPWARDS, anExample, aHeadingMarkdownShows),
                 Nugget.asRead(readme));
     }
 
@@ -194,23 +187,23 @@ class NuggetTest {
         String readme = Files.readString(Path.of("README.md"));
 
         for (Nugget.Comment comment : Nugget.COMMENTS) {
-            String row = "| `%s` | %s |".formatted(comment.written("nugget: <name>"), comment.in());
+            String row = row(code(comment.written("nugget: <name>")), comment.in());
             assertTrue(readme.contains(row), row);
         }
     }
 
     @Test
     void aLineThatNamesANuggetOfAFileIsReplacedByTheNugget() {
-        List<String> deck = List.of("# Why we dig", "", takes(THE_DECISION), "", "Questions?");
+        List<String> deck = List.of(WHY_WE_DIG, "", takes(THE_DECISION), "", QUESTIONS);
 
         assertEquals(
-                List.of("# Why we dig", "", WE_DIG_UPWARDS, "", "Questions?"),
+                List.of(WHY_WE_DIG, "", WE_DIG_UPWARDS, "", QUESTIONS),
                 Nugget.embedded(folder, deck));
     }
 
     @Test
     void aTextWithoutSuchALineStaysAsItIs() {
-        List<String> deck = List.of("# Why we dig", "<!-- a comment -->", "Questions?");
+        List<String> deck = List.of(WHY_WE_DIG, comment("a comment"), QUESTIONS);
 
         assertEquals(deck, Nugget.embedded(folder, deck));
     }
@@ -219,20 +212,16 @@ class NuggetTest {
     void aLineThatNamesANuggetTheFileHasNotIsRefused() {
         Refused refused =
                 assertThrows(
-                        Refused.class,
-                        () -> Nugget.embedded(folder, List.of(takes(RECORD + "#the-shovel"))));
+                        Refused.class, () -> Nugget.embedded(folder, List.of(takes(THE_SHOVEL))));
 
-        assertTrue(
-                refused.getMessage()
-                        .startsWith(Nugget.NO_NUGGET.formatted(RECORD, "the-shovel", "")));
+        assertTrue(refused.getMessage().startsWith(Nugget.NO_NUGGET.formatted(RECORD, SHOVEL, "")));
     }
 
     @Test
     void aLineThatNamesANuggetOfAFileIsNoNuggetOfItsOwnFile() throws IOException {
-        Files.writeString(
-                folder.resolve("deck.md"), "# Why we dig\n" + takes(RECORD + "#the-ladder") + "\n");
+        Files.writeString(folder.resolve(A_DECK), file(WHY_WE_DIG, takes(THE_LADDER)));
 
-        run("deck.md");
+        run(A_DECK);
 
         assertEquals("", printed());
     }

@@ -1,10 +1,41 @@
 package dk.mathmagicians.archie;
 
+import static dk.mathmagicians.archie.AdrFixtures.typed;
+import static dk.mathmagicians.archie.CommandFixtures.lines;
+import static dk.mathmagicians.archie.CommandFixtures.said;
+import static dk.mathmagicians.archie.CommandFixtures.words;
+import static dk.mathmagicians.archie.DiagramsFixtures.ANOTHER_KROKI;
+import static dk.mathmagicians.archie.DiagramsFixtures.ANOTHER_SOURCE;
+import static dk.mathmagicians.archie.DiagramsFixtures.A_SOURCE;
+import static dk.mathmagicians.archie.DiagramsFixtures.DRAWN;
+import static dk.mathmagicians.archie.DiagramsFixtures.FLOW;
+import static dk.mathmagicians.archie.DiagramsFixtures.GNOME;
+import static dk.mathmagicians.archie.DiagramsFixtures.KROKI;
+import static dk.mathmagicians.archie.DiagramsFixtures.MARK;
+import static dk.mathmagicians.archie.DiagramsFixtures.MARK_WITH_A_STYLE;
+import static dk.mathmagicians.archie.DiagramsFixtures.MERMAID;
+import static dk.mathmagicians.archie.DiagramsFixtures.NETWORKS;
+import static dk.mathmagicians.archie.DiagramsFixtures.NETWORK_REMOVED;
+import static dk.mathmagicians.archie.DiagramsFixtures.NOT_DRAWN;
+import static dk.mathmagicians.archie.DiagramsFixtures.PAPER;
+import static dk.mathmagicians.archie.DiagramsFixtures.PORT;
+import static dk.mathmagicians.archie.DiagramsFixtures.RUN;
+import static dk.mathmagicians.archie.DiagramsFixtures.SERIF;
+import static dk.mathmagicians.archie.DiagramsFixtures.SOURCES;
+import static dk.mathmagicians.archie.DiagramsFixtures.STAR;
+import static dk.mathmagicians.archie.DiagramsFixtures.STOPPED;
+import static dk.mathmagicians.archie.DiagramsFixtures.SVG;
+import static dk.mathmagicians.archie.DiagramsFixtures.UP;
+import static dk.mathmagicians.archie.DiagramsFixtures.changed;
+import static dk.mathmagicians.archie.DiagramsFixtures.notDrawnYet;
+import static dk.mathmagicians.archie.DiagramsFixtures.styled;
+import static dk.mathmagicians.archie.SettingsFixtures.settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -15,30 +46,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class DiagramsTest {
-
-    private static final String SOURCES = "docs/diagrams";
-    private static final String DRAWINGS = "docs/generated/diagrams";
-
-    /// a source, its drawing, the line `generate` prints for it, and the style of the folder
-    private static final String A_SOURCE = "flow.mmd";
-
-    private static final String ITS_DRAWING = "flow.svg";
-    private static final String DRAWN = DRAWINGS + "/" + ITS_DRAWING + "\n";
-    private static final String THE_STYLE = "diagrams.css";
-    private static final String FLOW = "graph TD;\n  hat --> glasses;\n";
-    private static final String STAR = "  glasses --> star;\n";
-    private static final String SVG = "<svg>drawn</svg>";
-
-    /// the last line of a drawing of Mermaid: the SHA-256 of its source, and the two images
-    private static final String MARK =
-            "^<!-- \\[0\\]-\\[0\\] kept by archie diagrams: sha256:[0-9a-f]{64} \\S+ \\S+ -->$";
-
-    private static final String PAPER = "svg:root { background: #ffffff; }\n";
-
-    /// the mark of a drawing that took a style: the SHA-256 of the style after the images
-    private static final String MARK_WITH_A_STYLE =
-            "^<!-- \\[0\\]-\\[0\\] kept by archie diagrams: sha256:[0-9a-f]{64} \\S+ \\S+"
-                    + " style:sha256:[0-9a-f]{64} -->$";
 
     @TempDir Path folder;
 
@@ -55,10 +62,6 @@ class DiagramsTest {
     /// what Docker prints, by the command as it is typed; a command no test named prints nothing
     private final Map<String, String> dockerPrints = new HashMap<>();
 
-    private static final String UP = "docker ps --filter name=archie-kroki --format {{.Names}}";
-    private static final String NETWORKS =
-            "docker network ls --filter name=archie-kroki --format {{.Name}}";
-
     private final Diagrams.Kroki kroki =
             new Diagrams.Kroki() {
                 @Override
@@ -69,7 +72,7 @@ class DiagramsTest {
                 @Override
                 public Slidev.Docker.Answer drawn(String language, Path diagram) {
                     drew.add(diagram);
-                    return new Slidev.Docker.Answer(200, SVG);
+                    return new Slidev.Docker.Answer(HttpURLConnection.HTTP_OK, SVG);
                 }
             };
 
@@ -80,9 +83,9 @@ class DiagramsTest {
                 err.stream(),
                 command -> {
                     ran.add(command);
-                    krokiAnswers |= dockerStartsKroki && command.contains("run");
+                    krokiAnswers |= dockerStartsKroki && command.contains(RUN);
                     return new Slidev.Docker.Answer(
-                            0, dockerPrints.getOrDefault(String.join(" ", command), ""));
+                            0, dockerPrints.getOrDefault(typed(command), ""));
                 },
                 port -> kroki,
                 List.of(word));
@@ -94,8 +97,16 @@ class DiagramsTest {
         Files.writeString(source, text);
     }
 
-    private Path drawing(String name) {
-        return folder.resolve(DRAWINGS).resolve(name);
+    /// The style of the repository, where its setting names it.
+    private void style(String css) throws IOException {
+        Path style = Diagrams.style(folder);
+        Files.createDirectories(style.getParent());
+        Files.writeString(style, css);
+    }
+
+    /// The command as Docker is given it, a word each.
+    private static List<String> asked(String command) {
+        return List.of(words(command));
     }
 
     @Test
@@ -105,8 +116,8 @@ class DiagramsTest {
 
         run(Diagrams.GENERATE);
 
-        assertEquals(DRAWN, out.portable());
-        List<String> drawn = Files.readAllLines(drawing(ITS_DRAWING));
+        assertEquals(lines(DRAWN), out.portable());
+        List<String> drawn = Files.readAllLines(folder.resolve(DRAWN));
         assertEquals(SVG, drawn.get(0));
         assertTrue(drawn.get(drawn.size() - 1).matches(MARK), drawn.toString());
     }
@@ -120,21 +131,19 @@ class DiagramsTest {
 
         run(Diagrams.GENERATE);
 
-        assertEquals(DRAWN, out.portable());
-        assertEquals("archie: Kroki answers at http://localhost:4747\n", err.portable());
+        assertEquals(lines(DRAWN), out.portable());
+        assertEquals(said(Diagrams.ANSWERS.formatted(PORT)), err.portable());
     }
 
     @Test
     void generateWritesTheStyleOfTheRepositoryIntoADrawingAndItsMarkNamesIt() throws IOException {
         source(A_SOURCE, FLOW);
-        source(THE_STYLE, PAPER);
+        style(PAPER);
 
         run(Diagrams.GENERATE);
 
-        List<String> drawn = Files.readAllLines(drawing(ITS_DRAWING));
-        assertEquals(
-                "<svg>drawn<style><![CDATA[" + PAPER + "]]></style></svg>",
-                String.join("\n", drawn.subList(0, drawn.size() - 1)));
+        List<String> drawn = Files.readAllLines(folder.resolve(DRAWN));
+        assertEquals(styled(PAPER), String.join("\n", drawn.subList(0, drawn.size() - 1)));
         assertTrue(drawn.get(drawn.size() - 1).matches(MARK_WITH_A_STYLE), drawn.toString());
         // the style is no diagram
         assertEquals(1, drew.size());
@@ -143,14 +152,14 @@ class DiagramsTest {
     @Test
     void statusNamesADrawingWhoseStyleChanged() throws IOException {
         source(A_SOURCE, FLOW);
-        source(THE_STYLE, PAPER);
+        style(PAPER);
         run(Diagrams.GENERATE);
         out.reset();
-        source(THE_STYLE, PAPER + "text { font-family: serif; }\n");
+        style(PAPER + SERIF);
 
         run(Diagrams.STATUS);
 
-        assertEquals("M " + DRAWN, out.portable());
+        assertEquals(lines(changed(DRAWN)), out.portable());
     }
 
     @Test
@@ -166,9 +175,7 @@ class DiagramsTest {
         assertEquals(1, drew.size());
         // Kroki is down, and is not started for a run that draws nothing
         assertEquals(List.of(), ran);
-        assertEquals(
-                "archie: Every drawing is as its source. Nothing for me to draw.\n",
-                err.portable());
+        assertEquals(said(Diagrams.AS_THEIR_SOURCES), err.portable());
     }
 
     @Test
@@ -180,7 +187,7 @@ class DiagramsTest {
 
         run(Diagrams.GENERATE);
 
-        assertEquals(DRAWN, out.portable());
+        assertEquals(lines(DRAWN), out.portable());
         assertEquals(2, drew.size());
     }
 
@@ -191,42 +198,34 @@ class DiagramsTest {
         run(Diagrams.GENERATE);
         out.reset();
         source(A_SOURCE, FLOW + STAR);
-        source("gnome.puml", "@startuml\n@enduml\n");
+        source(ANOTHER_SOURCE, GNOME);
 
         run(Diagrams.STATUS);
 
-        assertEquals("M " + DRAWN + "A " + DRAWINGS + "/gnome.svg\n", out.portable());
+        assertEquals(lines(changed(DRAWN), notDrawnYet(NOT_DRAWN)), out.portable());
         assertEquals(1, drew.size());
-        assertFalse(Files.exists(drawing("gnome.svg")));
+        assertFalse(Files.exists(folder.resolve(NOT_DRAWN)));
     }
 
     @Test
     void downWhereKrokiIsNotUpStopsNothingAndSaysSo() {
         run(Archie.DOWN);
 
-        assertEquals(List.of(List.of(UP.split(" ")), List.of(NETWORKS.split(" "))), ran);
+        assertEquals(List.of(asked(UP), asked(NETWORKS)), ran);
         assertEquals("", out.text());
-        assertEquals(
-                "archie: Kroki is not up. I can offer you my pencils, or should we use Kroki?"
-                        + " archie diagrams up\n",
-                err.portable());
+        assertEquals(said(Diagrams.NOTHING_UP), err.portable());
     }
 
     @Test
     void downStopsTheContainersOfKrokiThatAreUpAndRemovesItsNetwork() {
-        dockerPrints.put(UP, "archie-kroki-mermaid\narchie-kroki\n");
-        dockerPrints.put(NETWORKS, "archie-kroki\n");
+        dockerPrints.put(UP, lines(MERMAID, KROKI));
+        dockerPrints.put(NETWORKS, lines(KROKI));
 
         run(Archie.DOWN);
 
         assertEquals(
-                List.of(
-                        List.of(UP.split(" ")),
-                        List.of("docker", "stop", "archie-kroki", "archie-kroki-mermaid"),
-                        List.of(NETWORKS.split(" ")),
-                        List.of("docker", "network", "rm", "archie-kroki")),
-                ran);
-        assertEquals("archie-kroki\narchie-kroki-mermaid\n", out.portable());
+                List.of(asked(UP), asked(STOPPED), asked(NETWORKS), asked(NETWORK_REMOVED)), ran);
+        assertEquals(lines(KROKI, MERMAID), out.portable());
         assertEquals("", err.text());
     }
 
@@ -246,12 +245,10 @@ class DiagramsTest {
         source(A_SOURCE, FLOW);
         run(Diagrams.GENERATE);
         out.reset();
-        Files.writeString(
-                folder.resolve("archie.yaml"),
-                "diagrams:\n  image: yuzutech/kroki:9.9.9@sha256:" + "0".repeat(64) + "\n");
+        settings().with(Diagrams.IMAGE, ANOTHER_KROKI).in(folder);
 
         run(Diagrams.STATUS);
 
-        assertEquals("M " + DRAWN, out.portable());
+        assertEquals(lines(changed(DRAWN)), out.portable());
     }
 }

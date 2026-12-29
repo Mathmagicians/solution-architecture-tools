@@ -2,20 +2,15 @@ package dk.mathmagicians.archie;
 
 import static dk.mathmagicians.archie.AdrFixtures.ACCEPTED;
 import static dk.mathmagicians.archie.AdrFixtures.ANOTHER_COMMIT;
-import static dk.mathmagicians.archie.AdrFixtures.ARCHIE;
 import static dk.mathmagicians.archie.AdrFixtures.A_COMMIT;
 import static dk.mathmagicians.archie.AdrFixtures.BEARD;
 import static dk.mathmagicians.archie.AdrFixtures.BEARD_TITLE;
-import static dk.mathmagicians.archie.AdrFixtures.BURROW;
 import static dk.mathmagicians.archie.AdrFixtures.DECIDED;
 import static dk.mathmagicians.archie.AdrFixtures.DECISION;
-import static dk.mathmagicians.archie.AdrFixtures.DIGBY;
 import static dk.mathmagicians.archie.AdrFixtures.DRAFT;
 import static dk.mathmagicians.archie.AdrFixtures.FIRST;
 import static dk.mathmagicians.archie.AdrFixtures.FOLDER;
 import static dk.mathmagicians.archie.AdrFixtures.GITHUB_USER;
-import static dk.mathmagicians.archie.AdrFixtures.GRETA;
-import static dk.mathmagicians.archie.AdrFixtures.GUILD;
 import static dk.mathmagicians.archie.AdrFixtures.HAT;
 import static dk.mathmagicians.archie.AdrFixtures.HAT_NAME;
 import static dk.mathmagicians.archie.AdrFixtures.HAT_TITLE;
@@ -72,6 +67,11 @@ import static dk.mathmagicians.archie.AdrFixtures.typed;
 import static dk.mathmagicians.archie.AdrFixtures.updated;
 import static dk.mathmagicians.archie.AdrFixtures.usage;
 import static dk.mathmagicians.archie.AdrFixtures.words;
+import static dk.mathmagicians.archie.Gnomes.ARCHIE;
+import static dk.mathmagicians.archie.Gnomes.BURROW;
+import static dk.mathmagicians.archie.Gnomes.DIGBY;
+import static dk.mathmagicians.archie.Gnomes.GRETA;
+import static dk.mathmagicians.archie.Gnomes.GUILD;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -145,7 +145,7 @@ class AdrTest {
 
     @Test
     void checkSaysTheRecordsAreOnWithTheVersionGitSays() {
-        String version = "git version 2.47.1";
+        String version = AdrFixtures.A_VERSION_OF_GIT;
         answers.put(git(Archie.VERSION), lines(version));
 
         Adr.check(this::machine, out.stream());
@@ -248,7 +248,7 @@ class AdrTest {
                 Arguments.of("the flag, before the setting", GRETA, ARCHIE, GRETA));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = Cases.BY_ITS_RULE)
     @MethodSource("whoApproves")
     void decideMovesARecordInReviewToDecidedApprovedBy(
             String rule, String flag, String setting, String approver) throws IOException {
@@ -314,7 +314,7 @@ class AdrTest {
 
     @Test
     void aStatusTheSettingsNameWinsOverTheOneOfTheTool() throws IOException {
-        String underReview = "Under review";
+        String underReview = AdrFixtures.UNDER_REVIEW;
         theSettingsSay(oneFolder(key(Adr.IN_REVIEW), underReview).text());
         run(Adr.ADD, HAT_TITLE);
 
@@ -325,7 +325,7 @@ class AdrTest {
 
     @Test
     void aNewRecordSaysTheWordTheSettingsHaveForADraftAndReviewMovesIt() throws IOException {
-        String proposed = "Proposed";
+        String proposed = AdrFixtures.NOT_YET_ASKED;
         theSettingsSay(oneFolder(key(Adr.DRAFT), proposed).text());
 
         run(Adr.ADD, HAT_TITLE);
@@ -395,7 +395,7 @@ class AdrTest {
                         asking(Adr.DECIDE, FIRST).approvedBy(DIGBY).fixedTo(GRETA)));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = Cases.BY_ITS_RULE)
     @MethodSource("aFixThatIsNoForm")
     void fixApproverIsRefusedWithTheUsage(String rule, AdrFixtures.Asking asking) {
         run(Adr.ADD, PAGES_TITLE);
@@ -421,7 +421,7 @@ class AdrTest {
 
     @Test
     void editIsNoSubcommandAndIsRefusedWithTheUsage() {
-        String edit = "edit";
+        String edit = AdrFixtures.NO_SUBCOMMAND;
         run(Adr.ADD, PAGES_TITLE);
 
         Refused refused = assertThrows(Refused.class, () -> run(List.of(ARCHIE), edit, FIRST));
@@ -484,7 +484,7 @@ class AdrTest {
 
     @Test
     void listReadsTheDayOfARecordWrittenBeforeFromItsRowDate() throws IOException {
-        String day = "2026-12-01";
+        String day = AdrFixtures.A_DAY;
         Files.createDirectories(records());
         Files.writeString(
                 record(named(3, OLDER_NAME)),
@@ -636,7 +636,7 @@ class AdrTest {
 
     @Test
     void diffTakesItsCommitsBeforeTheDashesAsGitDoes() {
-        String between = "between the two\n";
+        String between = AdrFixtures.A_DIFFERENCE;
         run(Adr.ADD, HAT_TITLE);
         answers.put(difference(path(RECORDS, HAT), A_COMMIT, ANOTHER_COMMIT), between);
         out.reset();
@@ -697,8 +697,8 @@ class AdrTest {
 
     @Test
     void theTemplateTheSettingsNameWinsAndOneThatIsNoFileIsRefused() throws IOException {
-        Path mine = folder.resolve("mine.md");
-        String template = "mine %s";
+        Path mine = folder.resolve(AdrFixtures.MINE);
+        String template = AdrFixtures.ITS_TEMPLATE;
         theSettingsSay(oneFolder(key(Adr.OWN_TEMPLATE), mine.getFileName().toString()).text());
 
         Refused refused = assertThrows(Refused.class, () -> run(Adr.ADD, SHORT_TITLE));
@@ -792,7 +792,7 @@ class AdrTest {
 
     @Test
     void diffWithRecordsAsksGitForTheRecordOfThatFolder() throws IOException {
-        String said = "of the guild\n";
+        String said = AdrFixtures.A_DIFFERENCE_OF_THE_GUILD;
         theSettingsNameTwoSets();
         runOn(GUILD, Adr.ADD, PAGES_TITLE);
         answers.put(difference(path(RECORDS_OF_THE_GUILD, PAGES), A_COMMIT), said);
@@ -805,7 +805,7 @@ class AdrTest {
 
     @Test
     void recordsWithANameTheSettingsDoNotHoldIsRefusedWithTheNamesTheyHold() throws IOException {
-        String gnomes = "gnomes";
+        String gnomes = AdrFixtures.NO_SET;
         theSettingsNameTwoSets();
 
         Refused refused = assertThrows(Refused.class, () -> runOn(gnomes, Adr.LIST));
@@ -908,7 +908,7 @@ class AdrTest {
 
     @Test
     void anApprovalOfANumberNoRecordHasIsRefused() {
-        String seven = "7";
+        String seven = AdrFixtures.NO_RECORD;
         run(Adr.ADD, PAGES_TITLE);
 
         Refused refused =

@@ -1,5 +1,10 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Gnomes.BURROW;
+import static dk.mathmagicians.archie.Gnomes.GRETA;
+import static dk.mathmagicians.archie.Gnomes.GRETAS_ACCOUNT;
+import static dk.mathmagicians.archie.Gnomes.GUILD;
+import static dk.mathmagicians.archie.Gnomes.OLAVS_ACCOUNT;
 import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.created;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.logged;
@@ -13,18 +18,27 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.printed;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.results;
 import static dk.mathmagicians.archie.atlassian.StandInSite.call;
+import static dk.mathmagicians.archie.atlassian.Trench.A_HALL;
+import static dk.mathmagicians.archie.atlassian.Trench.A_LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.A_LATER_VERSION;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
 import static dk.mathmagicians.archie.atlassian.Trench.DRAFT;
 import static dk.mathmagicians.archie.atlassian.Trench.FIVE_RUNGS;
 import static dk.mathmagicians.archie.atlassian.Trench.FOUR_RUNGS;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETA;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETAS_ACCOUNT;
 import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
-import static dk.mathmagicians.archie.atlassian.Trench.OLAVS_ACCOUNT;
+import static dk.mathmagicians.archie.atlassian.Trench.MOLES;
+import static dk.mathmagicians.archie.atlassian.Trench.OF_THE_BURROW;
+import static dk.mathmagicians.archie.atlassian.Trench.OF_THE_GUILD;
+import static dk.mathmagicians.archie.atlassian.Trench.OF_THE_HALL;
 import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
 import static dk.mathmagicians.archie.atlassian.Trench.SIX_RUNGS;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_GUILD;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_HALL;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_HALL_IN_A_TEXT;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_HASH_BEFORE_THE_PULL;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_PUSHED_VERSION;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -48,37 +62,6 @@ import org.junit.jupiter.api.io.TempDir;
 /// The pages of a repository as sets: what `archie.yaml` names, and what a command of the sync does
 /// with each on a site a test stands in for.
 class ConfluenceTest {
-
-    /// the two sets of the repository, each named as its folder, and a name no set has
-    private static final String BURROW = "burrow";
-
-    private static final String GUILD = "guild";
-    private static final String MOLES = "moles";
-
-    /// the page the guild hangs under, the hall under it, and the titles of the three
-    private static final String THE_GUILD = "500";
-
-    private static final String THE_HALL = "600";
-    private static final String OF_THE_BURROW = "Burrow";
-    private static final String OF_THE_GUILD = "Guild";
-
-    /// the hall as a text names it, by the last part of its title
-    private static final String THE_HALL_IN_A_TEXT = "The Hall";
-
-    private static final String OF_THE_HALL = OF_THE_GUILD + " | " + THE_HALL_IN_A_TEXT;
-
-    /// the folders of the two pages a set has under its own
-    private static final String A_LADDER = "ladder";
-
-    private static final String A_HALL = "hall";
-
-    /// the version a push wrote, and the one of a colleague who edited the page in Confluence since
-    private static final String THE_PUSHED_VERSION = "3";
-
-    private static final String A_LATER_VERSION = "4";
-
-    /// what a push left on a page whose file a pull changed since
-    private static final String THE_HASH_BEFORE_THE_PULL = "the hash before the pull";
 
     /// The file of a page that is a folder of its set.
     private static String under(String set, String page) {

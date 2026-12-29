@@ -1,0 +1,99 @@
+---
+name: software-factory
+description: The line a change moves down, from a rule of the plan to a release that runs, and the gate it passes at each station - Examples agreed, Spec signed, Spec green, In production, and the done gate every piece of work passes before it is reported. Use before the word done, fixed, ready, works, or green is written, in a reply, a plan file, or a message to a peer, when a task, a fix, a refactor, a plumbing step, a document, or a skill is finished, when a gate is presented, signed, moved, or skipped, when a peer or a subagent reports done, and when a run turns red. The plan-and-supervise skill holds the method, each phase skill the checks of its gate, the review-standard skill the review; this skill holds that nothing passes a gate without the evidence of a run.
+---
+
+# Software factory
+
+A change moves down one line, from a rule of the plan to a release that runs. Each station ends in a gate, and a
+gate is passed with the evidence of a run, or it is not passed. Work is reported as done after its gate, never
+before it: a done that is not done is found by themathmagician, later, and costs a second round.
+
+## The line
+
+| Station | Takes | Its gate | The checks of the gate | Signs |
+|---|---|---|---|---|
+| Discovery | a feature of the catalog | **Examples agreed** | the `discovery` skill | themathmagician |
+| Formulation | the examples that are agreed | **Spec signed** | the `formulation` skill | themathmagician |
+| Automation | the spec that is signed | **Spec green** | the `automation` skill | themathmagician |
+| Verification | the features that are Spec green | **In production** | the `verification` skill | themathmagician |
+| any piece of work, at every station | a go, the `sign-off` skill | **Done** | this skill, The done gate | the one who built it, with the evidence |
+
+- A station takes what passed the gate before it, and nothing else: no code for a rule the plan does not hold, no
+  scenario for an example that is not agreed, no release with a row that is not Spec green.
+- The order inside a station is the plan's: the rule in the plan, then the test that is red, then the code, then
+  the documents that name what changed.
+- A gate is moved, skipped, or waived by themathmagician only, in their words. The waiver is written where the
+  evidence of the gate would stand, with its date, and in the description of the pull request.
+- A gate is passed for the tree it was run on. A change after the run makes its evidence stale, and the checks
+  the change reaches run again.
+
+## A gate of the spec
+
+- A gate is presented whole: every check of its phase skill, a line each, with its evidence, passed or failed. A
+  check without evidence is failed.
+- The evidence is of now: the output of a command that was run on the tree as it stands, by its commit. What a
+  peer said, what an earlier session saw, and what the code looks like it does are pointers to run, never
+  evidence.
+- A failed check is a finding, and the gate stays closed. There is no gate passed with remarks.
+- The yes is themathmagician's, in chat, on the evidence presented. The catalog gets its date once, linked to
+  the evidence, in the turn of the yes.
+- A change to what a gate covered, a rule after Examples agreed, a scenario after Spec signed, is presented
+  again at that gate for the part that changed.
+
+## The done gate
+
+Every piece of work passes it before it is reported: a task of a feature, a fix, a refactor, a plumbing step, a
+document, a skill. A check that does not apply is named as such in the report, never left out.
+
+| Check | Passed when | Its evidence | Its home |
+|---|---|---|---|
+| The go | the change was asked for, in themathmagician's words | their words | the `sign-off` skill |
+| The rule | a behaviour stands in the plan before its code | the entry of the plan | the `plan-and-supervise` and `orchestrator` skills |
+| Test first | each behaviour has a test that was red for the reason the behaviour was missing, and is green | the test, by its name | the `testing` skill |
+| The build | `make check` on the tree as it is: the format, a compile without a warning, the unit tests, the jar | the test line | `CLAUDE.md`, The test line |
+| The standards | every file the change touches holds the `archie-dry`, `testing`, `code-comments`, and `voice` skills, as a whole, and the diff has no finding above Minor | "no findings", or each finding with its fix | the `review-standard` skill |
+| The documents | the README, the help of a command, the `##` of the Makefile, the plan, and the skills say what the code does, searched for the words the change replaced | the lines that changed | the `archie-dry` and `documentar` skills |
+| The plumbing ran | a make target by its run, a workflow by its run on a pushed branch | the run | `CLAUDE.md`, Pairing protocol |
+| The externals | each entered on a go on its name, with its review | the go, and the review | `CLAUDE.md`, Pairing protocol |
+| Nothing of a company | the diff holds none | the diff, read | `CLAUDE.md`, Nothing of a company |
+
+- The checks run in this order, and a failed one stops the rest: a build that is red is not reviewed.
+- The standards are checked by reading every changed file in full, and by the search the `review-standard` skill
+  names. A look at the diff alone misses the copy in the file next to it.
+- What a check found inside the change is fixed before the gate, unasked: a string typed a second time, a line
+  of the README the change made stale. What it found outside the change is a finding, fixed on its go.
+
+## The words of a report
+
+| The work | Is reported as |
+|---|---|
+| passed the done gate | done, with the test line and what each check showed |
+| is written, and a check has not run | written, not run: the check, and who runs it |
+| has a check that failed | red: the cause in words, and what is done about it |
+| waits on a command that was refused, or on a decision | blocked: the command with its output, or the decision |
+| works, and no test reaches it | unproven: what, and why no seam reaches it |
+
+- The words done, fixed, ready, works, and green stand for a gate that was passed. No "should work", no "should
+  pass", no "mostly": a check ran, or it did not.
+- A report says what it did not check, in a line of its own.
+- A count is from a run and stands in the test line, nowhere else.
+
+## The line stops
+
+A red run, a finding above Minor, a behaviour without its rule or its test, a document that says what is no
+longer so, an external without its go, and a command that was refused stop the line.
+
+- The stop is reported first, with its run, before anything else is said.
+- Nothing is built on a stopped line: the next work is what starts it again.
+- A stop is never worked around: a test is not loosened, skipped, or deleted to turn a run green, a check is not
+  left out of a report, and an error is no reason to change the architecture, `CLAUDE.md`, Pairing protocol.
+
+## A peer's done
+
+The done of a peer and of a subagent passes the same gate, held by the session that reports it on.
+
+- The peer is asked for its test line. A count in its prose is never copied.
+- Its diff is read against its brief, the `plan-and-supervise` skill, Supervising a task, and the tree is the
+  fact, the `orchestrator` skill.
+- What the session did not run itself is reported as the peer's, with the peer's name.

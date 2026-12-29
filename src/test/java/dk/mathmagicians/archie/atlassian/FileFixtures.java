@@ -13,7 +13,7 @@ public final class FileFixtures {
     private FileFixtures() {}
 
     /// The header of a file: a key and what it says, and the next key.
-    static List<String> header(String... keysAndValues) {
+    public static List<String> header(String... keysAndValues) {
         List<String> lines = new ArrayList<>(List.of(Pages.HEADER));
         for (int at = 0; at < keysAndValues.length; at += 2) {
             lines.add("%s: %s".formatted(keysAndValues[at], keysAndValues[at + 1]));
@@ -32,7 +32,7 @@ public final class FileFixtures {
         return Pages.TITLE + title;
     }
 
-    static String comment(String holds) {
+    public static String comment(String holds) {
         return "%s %s %s".formatted(Markdown.COMMENT_OPENS, holds, Markdown.COMMENT_CLOSES);
     }
 
@@ -44,7 +44,7 @@ public final class FileFixtures {
     }
 
     /// A code block: what follows the fence on its line, and the lines it holds.
-    static List<String> fence(String says, String... lines) {
+    public static List<String> fence(String says, String... lines) {
         return lines(Markdown.FENCE + says, List.of(lines), Markdown.FENCE);
     }
 
@@ -68,7 +68,7 @@ public final class FileFixtures {
     }
 
     /// A heading under the title.
-    static String heading(String text) {
+    public static String heading(String text) {
         return "## " + text;
     }
 
@@ -92,7 +92,7 @@ public final class FileFixtures {
     }
 
     /// Text as code, within a line.
-    static String code(String text) {
+    public static String code(String text) {
         return "`%s`".formatted(text);
     }
 
@@ -100,10 +100,20 @@ public final class FileFixtures {
         return "[%s](%s)".formatted(label, address);
     }
 
+    /// The name of a page in double brackets: a link to it.
+    static String inBrackets(String name) {
+        return "[[%s]]".formatted(name);
+    }
+
     /// A row of a table, a cell each.
-    static String row(String... cells) {
+    public static String row(String... cells) {
         String between = " %s ".formatted(Markdown.BAR);
         return "%s %s %s".formatted(Markdown.BAR, String.join(between, cells), Markdown.BAR);
+    }
+
+    /// The first row of a table without a header, for that many columns: its cells are empty.
+    static String emptyRow(int columns) {
+        return Markdown.BAR + (" " + Markdown.BAR).repeat(columns);
     }
 
     /// The line under the first row of a table, for that many columns.
@@ -121,7 +131,7 @@ public final class FileFixtures {
     }
 
     /// The parts as lines: a part is a line, or lines, or parts again.
-    static List<String> lines(Object... parts) {
+    public static List<String> lines(Object... parts) {
         List<String> lines = new ArrayList<>();
         for (Object part : parts) {
             if (part instanceof List<?> many) {

@@ -91,15 +91,15 @@ final class Slidev {
     static final String BUILD = "build";
 
     /// The settings, as `archie.yaml` names them.
-    private static final String DECKS = "slidev.decks";
+    static final String DECKS = "slidev.decks";
 
     static final String DOCKERFILE = "slidev.dockerfile";
-    private static final String SITE = "slidev.site";
-    private static final String BASE = "slidev.base";
-    private static final String EXPORTS = "slidev.exports";
+    static final String SITE = "slidev.site";
+    static final String BASE = "slidev.base";
+    static final String EXPORTS = "slidev.exports";
 
     /// A deck is a file of Markdown.
-    private static final String MD = ".md";
+    static final String MD = ".md";
 
     /// the line that opens and closes the first lines of a deck, where Slidev reads its title
     private static final String FENCE = "---";
@@ -107,8 +107,8 @@ final class Slidev {
     private static final Pattern TITLED = Pattern.compile("^title:\\s*[\"']?(.*?)[\"']?\\s*$");
     private static final String HEADING = "# ";
 
-    private static final String PDF = ".pdf";
-    private static final String POWERPOINT = ".pptx";
+    static final String PDF = ".pdf";
+    static final String POWERPOINT = ".pptx";
 
     /// The folders of the image: the decks, the site it builds, and what it exports.
     private static final String IN_IMAGE_DECKS = "/slides";
@@ -140,10 +140,10 @@ final class Slidev {
     private static final String MOUNTED = "%s:%s";
     private static final String FORMAT = "--format";
 
-    private static final String ADDRESS = "http://localhost:%d";
-    private static final String LISTED = "%s\t%s";
+    static final String ADDRESS = "http://localhost:%d";
+    static final String LISTED = "%s\t%s";
     static final String NONE_UP = "no deck is up: archie slidev up <deck>";
-    private static final String NO_DECK = "no deck %s in %s%s";
+    static final String NO_DECK = "no deck %s in %s%s";
     static final String NO_DECKS = "no deck in %s: a .md file is one";
     private static final String NO_IMAGE =
             "the image of Slidev this tool publishes is not there yet: name your own Dockerfile"

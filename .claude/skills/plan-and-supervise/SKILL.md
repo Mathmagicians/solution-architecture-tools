@@ -203,6 +203,10 @@ back, not dropped. "Mine, next" is one line, when it is said at all.
 - "M3 done" or "4: yes" from themathmagician is the ack. Claude checks what an ack claims where it can, a file
   that is there, a run that is green, and says what it found.
 - An item is listed until it is acked, answered, or withdrawn with a reason.
+- What a standard decides is no open question: the README, CLAUDE.md, and the skills are read first, and a
+  defect against them is fixed and named in the report.
+- An item that is carried is read against the code and the log as they are: commits arrive from another
+  machine, and what one answered leaves the list. A list is never summed up, as "the six stand".
 - The tasks stand in the order they are done: the first is what is needed next, and a task never stands before
   one it depends on. What belongs in a commit, a file to generate, a run that the merge follows, stands before
   the commit and the merge, so no task is done twice.

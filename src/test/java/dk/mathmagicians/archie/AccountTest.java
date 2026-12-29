@@ -1,5 +1,21 @@
 package dk.mathmagicians.archie;
 
+import static dk.mathmagicians.archie.AccountFixtures.A_USER;
+import static dk.mathmagicians.archie.AccountFixtures.FOR_ITS_OWNER;
+import static dk.mathmagicians.archie.AccountFixtures.HOME;
+import static dk.mathmagicians.archie.AccountFixtures.MINE;
+import static dk.mathmagicians.archie.AccountFixtures.NAMED_AT_HOME;
+import static dk.mathmagicians.archie.AccountFixtures.NAMED_BY_A_PIPELINE;
+import static dk.mathmagicians.archie.AccountFixtures.NAMED_IN_THE_FOLDER;
+import static dk.mathmagicians.archie.AccountFixtures.OFF;
+import static dk.mathmagicians.archie.AccountFixtures.ON;
+import static dk.mathmagicians.archie.AccountFixtures.OTHER;
+import static dk.mathmagicians.archie.AccountFixtures.READ_BY_OTHERS;
+import static dk.mathmagicians.archie.AccountFixtures.TURNS_THE_ISSUES;
+import static dk.mathmagicians.archie.AccountFixtures.comment;
+import static dk.mathmagicians.archie.AdrFixtures.line;
+import static dk.mathmagicians.archie.AdrFixtures.lines;
+import static dk.mathmagicians.archie.atlassian.Jira.TOKEN;
 import static dk.mathmagicians.archie.atlassian.Jira.USER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -32,7 +48,7 @@ class AccountTest {
     static Path own(Path folder, String content) throws IOException {
         Path file = Files.writeString(folder.resolve(Account.FILE), content);
         if (Files.getFileAttributeView(file, PosixFileAttributeView.class) != null) {
-            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
+            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString(FOR_ITS_OWNER));
         }
         return file;
     }
@@ -47,7 +63,7 @@ class AccountTest {
     }
 
     static Path home(Path folder) {
-        return folder.resolve("home");
+        return folder.resolve(HOME);
     }
 
     private Account account(Map<String, String> environment) {
@@ -58,62 +74,61 @@ class AccountTest {
     /// the other value, and the value the account gives for the name: the other one where no place
     /// has one.
     static Stream<Arguments> aNameAndWhereItsValueComesFrom() {
-        String inFolder = Adr.APPROVER + "=@Folder\n";
-        String inHome = Adr.APPROVER + "=@Home\n" + USER + "=greta\n";
-        String other = "other";
+        String inFolder = lines(line(Adr.APPROVER, NAMED_IN_THE_FOLDER));
+        String inHome = lines(line(Adr.APPROVER, NAMED_AT_HOME), line(USER, A_USER));
         return Stream.of(
                 Arguments.of(
                         "a value is read from the file of the folder, past comments and empty"
                                 + " lines",
                         Adr.APPROVER,
                         Map.of(),
-                        "# the approver\n\n" + inFolder,
+                        lines(comment(MINE), "") + inFolder,
                         "",
-                        other,
-                        "@Folder"),
+                        OTHER,
+                        NAMED_IN_THE_FOLDER),
                 Arguments.of(
                         "a name without a value has none",
                         USER,
                         Map.of(),
-                        USER + "=\n",
+                        lines(line(USER, "")),
                         "",
-                        other,
-                        other),
+                        OTHER,
+                        OTHER),
                 Arguments.of(
                         "the file of the folder wins over the one of the home folder",
                         Adr.APPROVER,
                         Map.of(),
                         inFolder,
                         inHome,
-                        other,
-                        "@Folder"),
+                        OTHER,
+                        NAMED_IN_THE_FOLDER),
                 Arguments.of(
                         "the file of the home folder gives what the one of the folder has not",
                         USER,
                         Map.of(),
                         inFolder,
                         inHome,
-                        other,
-                        "greta"),
+                        OTHER,
+                        A_USER),
                 Arguments.of(
                         "a variable of the environment wins over both files",
                         Adr.APPROVER,
-                        Map.of(Adr.APPROVER, "@Pipeline"),
+                        Map.of(Adr.APPROVER, NAMED_BY_A_PIPELINE),
                         inFolder,
                         inHome,
-                        other,
-                        "@Pipeline"),
+                        OTHER,
+                        NAMED_BY_A_PIPELINE),
                 Arguments.of(
                         "a name no place has gives the other value",
                         Adr.APPROVER,
                         Map.of(),
                         "",
                         "",
-                        other,
-                        other));
+                        OTHER,
+                        OTHER));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = Cases.BY_ITS_RULE)
     @MethodSource("aNameAndWhereItsValueComesFrom")
     void aValueComesFromTheEnvironmentElseTheFolderElseTheHomeFolder(
             String rule,
@@ -136,60 +151,64 @@ class AccountTest {
 
     @Test
     void thePlaceThatGivesANameItsValueIsNamed() throws IOException {
-        own(folder, USER + "=greta\n");
-        own(home, Adr.APPROVER + "=@Home\n");
-        Account account = account(Map.of("JIRA_ENABLED", "false"));
+        own(folder, lines(line(USER, A_USER)));
+        own(home, lines(line(Adr.APPROVER, NAMED_AT_HOME)));
+        Account account = account(Map.of(TURNS_THE_ISSUES, OFF));
 
-        assertEquals("the environment", account.placeOf("JIRA_ENABLED"));
-        assertEquals(".archie", account.placeOf(USER));
-        assertEquals("~/.archie", account.placeOf(Adr.APPROVER));
-        assertNull(account.placeOf("JIRA_API_TOKEN"));
+        assertEquals(Account.ENVIRONMENT, account.placeOf(TURNS_THE_ISSUES));
+        assertEquals(Account.FILE, account.placeOf(USER));
+        assertEquals(Account.OF_THE_HOME_FOLDER, account.placeOf(Adr.APPROVER));
+        assertNull(account.placeOf(TOKEN));
     }
 
     @Test
     void aLineIsAddedToTheFileOfTheFolderAndEveryOtherLineStays() throws IOException {
-        Path file = own(folder, "# mine\n" + USER + "=greta\n");
+        Path file = own(folder, lines(comment(MINE), line(USER, A_USER)));
 
-        assertTrue(account(Map.of()).put(false, "JIRA_ENABLED", "false"));
+        assertTrue(account(Map.of()).put(false, TURNS_THE_ISSUES, OFF));
 
-        assertEquals("# mine\n" + USER + "=greta\nJIRA_ENABLED=false\n", Files.readString(file));
+        assertEquals(
+                lines(comment(MINE), line(USER, A_USER), line(TURNS_THE_ISSUES, OFF)),
+                Files.readString(file));
     }
 
     @Test
     void aLineThatIsThereGetsTheNewValueAndASecondWriteChangesNothing() throws IOException {
-        Path file = own(home, "JIRA_ENABLED=true\n" + USER + "=greta\n");
+        Path file = own(home, lines(line(TURNS_THE_ISSUES, ON), line(USER, A_USER)));
         Account account = account(Map.of());
 
-        assertTrue(account.put(true, "JIRA_ENABLED", "false"));
-        assertFalse(account.put(true, "JIRA_ENABLED", "false"));
+        assertTrue(account.put(true, TURNS_THE_ISSUES, OFF));
+        assertFalse(account.put(true, TURNS_THE_ISSUES, OFF));
 
-        assertEquals("JIRA_ENABLED=false\n" + USER + "=greta\n", Files.readString(file));
+        assertEquals(
+                lines(line(TURNS_THE_ISSUES, OFF), line(USER, A_USER)), Files.readString(file));
         assertFalse(Files.exists(folder.resolve(Account.FILE)));
     }
 
     @Test
     void aFileThatIsNotThereIsWrittenForItsOwnerOnly() throws IOException {
-        assertTrue(account(Map.of()).put(true, "JIRA_ENABLED", "false"));
+        assertTrue(account(Map.of()).put(true, TURNS_THE_ISSUES, OFF));
 
         Path file = home.resolve(Account.FILE);
-        assertEquals("JIRA_ENABLED=false\n", Files.readString(file));
+        assertEquals(lines(line(TURNS_THE_ISSUES, OFF)), Files.readString(file));
         assumeTrue(Files.getFileAttributeView(file, PosixFileAttributeView.class) != null);
         assertEquals(
-                "rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file)));
+                FOR_ITS_OWNER, PosixFilePermissions.toString(Files.getPosixFilePermissions(file)));
     }
 
     @Test
     void aLineIsTakenOutOfTheFileOfTheHomeFolderToo() throws IOException {
-        Path file = own(home, "JIRA_ENABLED=false\n" + Adr.APPROVER + "=@Home\n");
+        Path file =
+                own(home, lines(line(TURNS_THE_ISSUES, OFF), line(Adr.APPROVER, NAMED_AT_HOME)));
 
-        assertTrue(account(Map.of()).forget(true, "JIRA_ENABLED"));
+        assertTrue(account(Map.of()).forget(true, TURNS_THE_ISSUES));
 
-        assertEquals(Adr.APPROVER + "=@Home\n", Files.readString(file));
+        assertEquals(lines(line(Adr.APPROVER, NAMED_AT_HOME)), Files.readString(file));
     }
 
     @Test
     void aFileGitTracksIsRefusedSinceItIsInTheRepository() throws IOException {
-        Path file = own(folder, Adr.APPROVER + "=@Folder\n");
+        Path file = own(folder, lines(line(Adr.APPROVER, NAMED_IN_THE_FOLDER)));
         Account tracked = new Account(folder, home, name -> null, file::equals);
 
         Refused refused = assertThrows(Refused.class, () -> tracked.valueOr(Adr.APPROVER, null));
@@ -199,9 +218,9 @@ class AccountTest {
 
     @Test
     void aFileOthersOnTheMachineCanReadIsRefused() throws IOException {
-        Path file = own(folder, Adr.APPROVER + "=@Folder\n");
+        Path file = own(folder, lines(line(Adr.APPROVER, NAMED_IN_THE_FOLDER)));
         assumeTrue(Files.getFileAttributeView(file, PosixFileAttributeView.class) != null);
-        Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-r--r--"));
+        Files.setPosixFilePermissions(file, PosixFilePermissions.fromString(READ_BY_OTHERS));
 
         Refused refused =
                 assertThrows(Refused.class, () -> account(Map.of()).valueOr(Adr.APPROVER, null));

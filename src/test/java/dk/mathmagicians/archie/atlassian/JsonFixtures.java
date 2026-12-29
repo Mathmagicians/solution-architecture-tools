@@ -37,8 +37,13 @@ final class JsonFixtures {
         return object("number", number);
     }
 
+    /// The value as the text of the JSON a site answers with.
+    static String json(Object value) {
+        return Site.JSON.writeValueAsString(value);
+    }
+
     /// The value as the JSON a site reads: a number is the number that goes out.
     static JsonNode node(Object value) {
-        return Site.JSON.readTree(Site.JSON.writeValueAsString(value));
+        return Site.JSON.readTree(json(value));
     }
 }

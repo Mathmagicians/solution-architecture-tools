@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.asWideAsThePage;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.heading;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.layout;
@@ -7,13 +8,13 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.sideBySide;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.updated;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.fence;
-import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.item;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.label;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.lines;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.quote;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.code;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.codeOf;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.list;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.macro;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.madeWide;
@@ -22,7 +23,15 @@ import static dk.mathmagicians.archie.atlassian.StorageFixtures.parameter;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.richText;
 import static dk.mathmagicians.archie.atlassian.StorageFixtures.sized;
 import static dk.mathmagicians.archie.atlassian.Trench.ABOVE_GROUND;
+import static dk.mathmagicians.archie.atlassian.Trench.A_HAT;
+import static dk.mathmagicians.archie.atlassian.Trench.BASH;
 import static dk.mathmagicians.archie.atlassian.Trench.DIG_UP;
+import static dk.mathmagicians.archie.atlassian.Trench.HAT;
+import static dk.mathmagicians.archie.atlassian.Trench.IN_ITS_FOLDER;
+import static dk.mathmagicians.archie.atlassian.Trench.LG;
+import static dk.mathmagicians.archie.atlassian.Trench.MAKE_CHECK;
+import static dk.mathmagicians.archie.atlassian.Trench.SIZES;
+import static dk.mathmagicians.archie.atlassian.Trench.SM;
 import static dk.mathmagicians.archie.atlassian.Trench.WE_DIG;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -36,19 +45,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class FromStorageTest {
-
-    /// a case is named by its rule, the first of its arguments
-    private static final String BY_ITS_RULE = "{0}";
-
-    /// the image: its alt text, the file Confluence holds, and the path a file names it by
-    private static final String A_HAT = "A hat";
-
-    private static final String HAT = "hat.png";
-    private static final String IN_ITS_FOLDER = "drawings/" + HAT;
-    private static final String SM = "sm";
-    private static final String LG = "lg";
-    private static final Map<String, Integer> SIZES = Map.of(SM, 48, LG, 640);
-    private static final String BASH = "bash";
 
     private static String pulled(String storage) {
         return FromStorage.of(storage, Map.of(), List.of(IN_ITS_FOLDER), Trench.SITE, SIZES)
@@ -85,13 +81,12 @@ class FromStorageTest {
     void aPageInALayoutIsPulledTopToBottomWithoutTheDayOfItsFirstCell() {
         String ladder = "The ladder";
         String command = "One command.";
-        String check = "make check";
         assertEquals(
-                markdown("## " + ladder, "", command, "", fence(BASH, check)),
+                markdown(FileFixtures.heading(ladder), "", command, "", fence(BASH, MAKE_CHECK)),
                 pulled(
                         layout(
                                 asWideAsThePage(updated("2026-12-14") + heading(ladder)),
-                                sideBySide(paragraph(command), code(BASH, file(check)) + "\n"))));
+                                sideBySide(paragraph(command), codeOf(BASH, MAKE_CHECK)))));
     }
 
     @ParameterizedTest(name = BY_ITS_RULE)

@@ -8,7 +8,42 @@ import dk.mathmagicians.archie.atlassian.Storage.Name;
 /// the one [Storage.Name] has.
 final class StorageFixtures {
 
+    /// A page a test renders: the id its site has for Jira, the file of the page, and its title
+    /// with the empty line under it.
+    static final String JIRA_SERVER = "jira-1";
+
+    static final String PAGE = FileFixtures.md("page");
+    private static final String GNOMES = "Gnomes | ";
+    static final String TITLE = FileFixtures.file(FileFixtures.title(GNOMES + "Page"), "");
+
+    /// the page a text names: by the last part of its title, and by the whole of it
+    static final String BURROW = "The Burrow Platform";
+
+    static final String THE_BURROW = GNOMES + BURROW;
+
+    /// the drawing beside the pages, and what its file draws: one shape, 100 wide and 50 high
+    static final String DRAWING = "burrow.drawio";
+
+    static final String SHAPE =
+            "<mxGeometry x=\"10\" y=\"20\" width=\"100\" height=\"50\" as=\"geometry\"/>\n";
+
+    /// the row under the head of a table of two columns
+    static final String UNDER_THE_HEAD = FileFixtures.separator(2);
+
+    /// A page in columns: its header, a fence of one line, and the code macro the fence becomes.
+    static final String IN_COLUMNS =
+            FileFixtures.file(FileFixtures.header(Pages.COLUMNS, Storage.CODE_RIGHT));
+
+    static final String FENCE =
+            FileFixtures.file(FileFixtures.fence(Trench.BASH, Trench.MAKE_CHECK));
+    static final String CODE = codeOf(Trench.BASH, Trench.MAKE_CHECK);
+
     private StorageFixtures() {}
+
+    /// The code macro a fence of one line becomes, on a line of the page.
+    static String codeOf(String language, String line) {
+        return code(language, FileFixtures.file(line)) + "\n";
+    }
 
     /// How a macro opens: with its name.
     static String opens(String name) {

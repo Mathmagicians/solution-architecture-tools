@@ -1,5 +1,8 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Cases.BY_ITS_RULE;
+import static dk.mathmagicians.archie.Gnomes.GRETA;
+import static dk.mathmagicians.archie.Gnomes.GRETAS_ACCOUNT;
 import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.mention;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
@@ -12,15 +15,21 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.lines;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.md;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.quote;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
+import static dk.mathmagicians.archie.atlassian.Trench.A_LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.BROKEN_IN_TWO;
 import static dk.mathmagicians.archie.atlassian.Trench.CUT;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETA;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETAS_ACCOUNT;
+import static dk.mathmagicians.archie.atlassian.Trench.DRAWN;
+import static dk.mathmagicians.archie.atlassian.Trench.EVERY_RUNG;
+import static dk.mathmagicians.archie.atlassian.Trench.EXAMPLE;
 import static dk.mathmagicians.archie.atlassian.Trench.GRETA_GNOME;
 import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.PAGES;
 import static dk.mathmagicians.archie.atlassian.Trench.PUMP;
 import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
+import static dk.mathmagicians.archie.atlassian.Trench.RUNGS;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_HASH_OF_ANOTHER_TEXT;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -44,28 +53,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 /// The invariant of a round trip: a page a push wrote, which nobody edited in Confluence, is pulled
 /// as its file, character by character.
 class RoundTripTest {
-
-    /// the example, from the folder the tests run in, the top of the repository
-    private static final Path EXAMPLE = Path.of("example");
-
-    /// the folder of the pages a test writes, its page, and the file a fence of it names
-    private static final String PAGES = "pages";
-
-    private static final String A_LADDER = "ladder";
-    private static final String RUNGS = "rungs.yaml";
-
-    /// the image beside the page
-    private static final String DRAWN = "ladder.svg";
-
-    /// a paragraph the file breaks where a pull would not
-    private static final List<String> BROKEN_IN_TWO =
-            List.of("We dig upwards,", "because the way out is up.");
-
-    /// an alt text longer than a line of a paragraph
-    private static final String EVERY_RUNG = "rung ".repeat(30).strip();
-
-    /// what a push left on a page whose file changed since
-    private static final String THE_HASH_OF_ANOTHER_TEXT = "the hash of another text";
 
     @TempDir Path folder;
 
@@ -144,7 +131,7 @@ class RoundTripTest {
         return Files.writeString(pages.resolve(md(A_LADDER)), file(title(THE_LADDER), "", holds));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = BY_ITS_RULE)
     @MethodSource("whatAFileHoldsAndTheRuleThatKeepsIt")
     void whatAFileHoldsIsPulledAsTheFileHoldsIt(String rule, Object holds) throws IOException {
         Path ladder = theLadder(holds);

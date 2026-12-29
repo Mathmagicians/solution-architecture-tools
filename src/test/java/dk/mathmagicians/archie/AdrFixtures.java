@@ -1,6 +1,5 @@
 package dk.mathmagicians.archie;
 
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -14,13 +13,11 @@ import org.yaml.snakeyaml.Yaml;
 
 /// The records the tests of `archie adr` play on, built from their parts in the words `Adr` reads
 /// them by: the settings that name their folders, a record with its rows, a line of its changelog,
-/// what git is asked, and what is asked of the command. The people and the records are invented.
+/// what git is asked, and what is asked of the command. The records are invented, and the people
+/// are the ones of `Gnomes`.
 final class AdrFixtures {
 
     static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
-
-    /// a folder without settings: a setting has the value the tool brings
-    private static final Settings OF_THE_TOOL = Settings.ofOrDefaults(Path.of("build", "nowhere"));
 
     /// the key of the folder of an entry
     static final String FOLDER = Settings.FOLDER;
@@ -36,27 +33,48 @@ final class AdrFixtures {
 
     static final String ACCEPTED = "ACCEPTED";
 
-    /// The people who write and approve, as an approval spells them, and the user of GitHub.
-    static final String DIAGNOME = "Diagnome";
-
-    static final String ARCHIE = "@Archie." + DIAGNOME;
-    static final String GRETA = "@Greta.Gnome";
-    static final String DIGBY = "@Digby.Spade";
+    /// The user of GitHub, and the name an approval has for that user.
     static final String GITHUB_USER = "archie";
+
     static final String THE_USER = Adr.USER.formatted(GITHUB_USER);
 
-    /// The folder of the records, and the two sets: the burrow's first, and the guild's.
+    /// The folder of the records, and the one of the guild's: the burrow's set is the first.
     static final String RECORDS = "pages/adr";
 
-    static final String BURROW = "burrow";
-    static final String GUILD = "guild";
-    static final String RECORDS_OF_THE_GUILD = "guild/adr";
+    static final String RECORDS_OF_THE_GUILD = Gnomes.GUILD + "/adr";
 
     /// The records by their titles and their files: a file is named by the number of its record, as
     /// it is typed, and its title in small letters.
     static final String FIRST = "1";
 
     static final String SECOND = "2";
+
+    /// the number of a record no folder has
+    static final String NO_RECORD = "999";
+
+    /// What git answers when it is asked for its version, and for a difference: of a record, and of
+    /// a record of the guild.
+    static final String A_VERSION_OF_GIT = "git version 2.47.1";
+
+    static final String A_DIFFERENCE = "between the two\n";
+    static final String A_DIFFERENCE_OF_THE_GUILD = "of the guild\n";
+
+    /// the words a repository names for two statuses, in place of the tool's
+    static final String UNDER_REVIEW = "Under review";
+
+    static final String NOT_YET_ASKED = "Proposed";
+
+    /// A subcommand that is none, a set no repository names, and the day a record was decided.
+    static final String NO_SUBCOMMAND = "edit";
+
+    static final String NO_SET = "gnomes";
+    static final String A_DAY = "2026-12-01";
+
+    /// a template that is the repository's own: its file, and what it holds
+    static final String MINE = "mine.md";
+
+    static final String ITS_TEMPLATE = "mine %s";
+
     static final String HAT_TITLE = "The hat is pointed";
     static final String HAT_NAME = "the-hat-is-pointed";
     static final String HAT = named(1, HAT_NAME);
@@ -102,7 +120,7 @@ final class AdrFixtures {
 
     /// What the tool brings for a setting.
     static String ofTheTool(String setting) {
-        return OF_THE_TOOL.value(setting);
+        return SettingsFixtures.OF_THE_TOOL.value(setting);
     }
 
     /// What is said of a setting without a value: the names it is found under, the section first.
@@ -129,7 +147,7 @@ final class AdrFixtures {
 
     /// The two sets, each a name and a folder.
     static String twoSets() {
-        return sets(BURROW, RECORDS, GUILD, RECORDS_OF_THE_GUILD);
+        return sets(Gnomes.BURROW, RECORDS, Gnomes.GUILD, RECORDS_OF_THE_GUILD);
     }
 
     /// The entries of a setting, in that order: a key and what it says, and the next key.
