@@ -92,7 +92,7 @@ In a repository, the tool comes with the checkout, and nobody installs it:
 1. Once, in the repository, one line takes the jar of the latest release and has it write the wrapper:
 
    ```bash
-   curl -fsSLO https://github.com/Mathmagicians/solution-architecture-tools/releases/latest/download/archie.jar && java -jar archie.jar wrapper && rm archie.jar
+   curl -fsSLO https://github.com/Mathmagicians/solution-architecture-tools/releases/download/v<version>/archie-<version>.jar && java -jar archie-<version>.jar wrapper && rm archie-<version>.jar
    ```
 
 2. Commit the three files it wrote, `archiew`, `archiew.bat`, and `archiew.properties`. The properties name the

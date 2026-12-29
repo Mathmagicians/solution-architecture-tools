@@ -98,8 +98,6 @@ download-check: download   ## unpack the download and run it without the Java of
 	@echo "the download runs on its own Java: $$(build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/runtime/bin/java --list-modules | tr '\n' ' ')"
 
 JAR = build/distributions/$(NAME)-$(VERSION).jar
-# the same jar under a name without a version: the link to the latest release finds a file by a name that stays
-LATEST_JAR := build/distributions/$(NAME).jar
 
 jar:   ## the tool as one jar that java -jar runs on a Java 25, build/distributions/archie-<version>.jar: what ./archiew downloads; then its version, said by the jar
 	@$(GRADLE) -q runnableJar
@@ -244,7 +242,6 @@ gh-release:   ## the release v<RELEASE> on GitHub Releases, where a download is 
 
 gh-release-jar: jar  ## put the jar on the release v<RELEASE>, after it said its version; a jar that is there is put again
 	@$(GH) release upload v$(RELEASE) $(JAR) --clobber
-	@cp $(JAR) $(LATEST_JAR) && $(GH) release upload v$(RELEASE) $(LATEST_JAR) --clobber
 
 gh-release-download: download-check  ## put the download of this machine on the release v<RELEASE>, after its check; a download that is there is put again
 	@$(GH) release upload v$(RELEASE) $(DOWNLOAD) --clobber
