@@ -44,7 +44,6 @@ What waits beside the rows, each for the release themathmagician names for it.
 | | a page left out of the sync by a line of its header or a setting | `confluence-sync: children` leaves the page of a folder, and takes its children |
 | | a title of several parts in a cell of a table, its ` \| ` written as `\|`, is one link | found on a site: each part that names a page is a link of its own |
 | | a title that stands in two sets of pages | a name in a text links to the page of its own set; no test holds two |
-| | a comment on words that carry bold, a link, or code stays where their line changes | a comment is carried over where its words hold no tag, `Kept.java:22` |
 | | a changed item of a list is written alone | a part a push keeps or writes is an element of the page, `Kept.java` |
 | | played on the test site: a comment on words and under a page, a fence that mirrors a file in a fold, an SVG with a width in a cell, a code block in a cell of a layout | proven on a stand-in, or not at all |
 | archie jira | a mention of a person in a comment | whether the token may search people is not checked |

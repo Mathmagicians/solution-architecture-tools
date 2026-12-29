@@ -92,6 +92,26 @@ the last push or pull kept, read from Confluence. themathmagician, 2026-12-21.
   and so is a pulled file that git puts back as it was. Read in the code, not played.
 - A file that still holds a mark is merged again where its page was edited again: a pull of it is not refused.
 - The merge is not played on a site.
+- A push writes an element whose words the file changed as the file renders it, `Kept.of`: what a pull does not
+  read of the element it replaces is gone, an anchor, the anchor of a link, a macro the tool does not know. A
+  comment is carried over where its words hold no tag, `Kept.commented`. No test holds a loss.
+
+### Rule: A push loses nothing of a page
+
+themathmagician, 2026-12-29: "losing content bec its not known to archie s a total no go", and "the ids dont
+matter": the ids the editor puts on an element, `local-id`, `ac:local-id`, `ac:macro-id`, `ri:version-at-save`,
+are written again by the editor, and a push leaves them out.
+
+- a heading that holds an anchor, its words changed in the file: `push` is refused, and names the file, the
+  heading, and the anchor
+- `push --force` of that page: the page is written, and a line names each thing lost, the file, the element,
+  and what it held
+- `archie confluence status`: the page has the letter `!`, a push loses what a pull does not read
+- a paragraph with a link to an anchor, its other words changed: `push` is refused
+- a heading that holds an anchor, its words the same in the file: the heading stays as Confluence holds it
+- a comment on words of a paragraph that changes, its words still there: the comment stays on them
+- a comment on words that hold bold, a link, or code, in a paragraph that changes: the comment stays on them,
+  or `push` is refused and names it
 
 **Questions**
 
