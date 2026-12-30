@@ -9,9 +9,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import org.yaml.snakeyaml.Yaml;
 
 /// `archie wrapper`: the tool in a repository, without an install. It writes `archiew`, a script
@@ -92,12 +89,10 @@ final class Wrapper {
             if (!Files.isRegularFile(jar) || !jar.equals(whereIs(Yaml.class))) {
                 return "";
             }
-            return HexFormat.of()
-                    .formatHex(
-                            MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(jar)));
+            return Sha256.of(Files.readAllBytes(jar));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
-        } catch (URISyntaxException | NoSuchAlgorithmException e) {
+        } catch (URISyntaxException e) {
             throw new IllegalStateException(e);
         }
     }

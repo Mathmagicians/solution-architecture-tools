@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie;
 
+import dk.mathmagicians.archie.atlassian.Pages;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
@@ -9,7 +10,10 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -66,9 +70,21 @@ final class Slidev {
 
         /// The code a command ended with, and what it printed.
         record Answer(int code, String printed) {}
+
+        /// What Docker is asked for the containers that are up, those whose name opens as the name.
+        static List<String> up(String name) {
+            return List.of(DOCKER, PS, FILTER, NAMED + name, FORMAT, NAMES);
+        }
+
+        /// What Docker is asked to stop the containers.
+        static List<String> stop(List<String> containers) {
+            List<String> stop = new ArrayList<>(List.of(DOCKER, STOP));
+            stop.addAll(containers);
+            return stop;
+        }
     }
 
-    private static final String IMAGE = "archie-slidev";
+    static final String IMAGE = "archie-slidev";
     private static final String CONTAINER = IMAGE + "-";
     private static final Path GENERATED = Path.of("build", "slides", "decks");
 
@@ -85,30 +101,24 @@ final class Slidev {
     static final String SECTION = "slidev";
 
     /// its subcommands, as they are typed; `export` and `build` are the commands of Slidev too
-    static final String LIST = "list";
+    static final String LIST = Archie.LIST;
 
     static final String EXPORT = "export";
     static final String BUILD = "build";
 
     /// The settings, as `archie.yaml` names them.
-    private static final String DECKS = "slidev.decks";
+    static final String DECKS = "slidev.decks";
 
     static final String DOCKERFILE = "slidev.dockerfile";
-    private static final String SITE = "slidev.site";
-    private static final String BASE = "slidev.base";
-    private static final String EXPORTS = "slidev.exports";
+    static final String SITE = "slidev.site";
+    static final String BASE = "slidev.base";
+    static final String EXPORTS = "slidev.exports";
 
-    /// A deck is a file of Markdown.
-    private static final String MD = ".md";
-
-    /// the line that opens and closes the first lines of a deck, where Slidev reads its title
-    private static final String FENCE = "---";
-
+    /// the line of the header of a deck where Slidev reads its title
     private static final Pattern TITLED = Pattern.compile("^title:\\s*[\"']?(.*?)[\"']?\\s*$");
-    private static final String HEADING = "# ";
 
-    private static final String PDF = ".pdf";
-    private static final String POWERPOINT = ".pptx";
+    static final String PDF = ".pdf";
+    static final String POWERPOINT = ".pptx";
 
     /// The folders of the image: the decks, the site it builds, and what it exports.
     private static final String IN_IMAGE_DECKS = "/slides";
@@ -116,13 +126,19 @@ final class Slidev {
     /// between the parts of a path of the image, and of the address of a site
     private static final String SLASH = "/";
 
-    /// the setting of the folder of the drawings, and where Slidev serves them from
-    private static final String DRAWINGS = "diagrams.drawings";
+    /// The setting of what a deck gets beside its decks: a place in the folder of the decks, and
+    /// the folder of the repository it gets there.
+    static final String MOUNTS = "slidev.mounts";
+
+    /// the setting of the folder of the drawings, and the place a deck gets them at where the
+    /// setting above names no folder: Slidev serves them from there
+    private static final String DRAWINGS = Diagrams.DRAWINGS;
+
+    static final String DRAWN_AT = "public/diagrams";
 
     /// the packages of Slidev: the image brings its own, and the machine's stay out of it
-    private static final String PACKAGES = "node_modules";
+    static final String PACKAGES = "node_modules";
 
-    private static final String IN_IMAGE_DRAWINGS = IN_IMAGE_DECKS + "/public/diagrams";
     private static final String IN_IMAGE_SITE = "/site";
     private static final String IN_IMAGE_EXPORTS = "/pdf";
 
@@ -134,23 +150,35 @@ final class Slidev {
     /// a person's own line: the mirror a machine that may not ask Microsoft's registry asks instead
     static final String MIRROR = "MCR";
 
-    private static final String RUN = "run";
-    private static final String ONCE = "--rm";
+    static final String RUN = "run";
+    static final String ONCE = "--rm";
+    static final String NAME = "--name";
+    static final String STOP = "stop";
+    static final String FILTER = "--filter";
+
+    /// the filter of the containers whose name opens so, and the format that prints their names
+    static final String NAMED = "name=";
+
+    static final String NAMES = "{{.Names}}";
     private static final String MOUNT = "-v";
     private static final String MOUNTED = "%s:%s";
-    private static final String FORMAT = "--format";
 
-    private static final String ADDRESS = "http://localhost:%d";
-    private static final String LISTED = "%s\t%s";
+    /// at the end of a mount the image only reads
+    private static final String READ_ONLY = ":ro";
+
+    static final String FORMAT = "--format";
+
+    static final String ADDRESS = "http://localhost:%d";
+    static final String LISTED = "%s\t%s";
     static final String NONE_UP = "no deck is up: archie slidev up <deck>";
-    private static final String NO_DECK = "no deck %s in %s%s";
+    static final String NO_DECK = "no deck %s in %s%s";
     static final String NO_DECKS = "no deck in %s: a .md file is one";
     private static final String NO_IMAGE =
             "the image of Slidev this tool publishes is not there yet: name your own Dockerfile"
                     + " with the setting %s of %s";
 
     private static String file(String deck) {
-        return deck + MD;
+        return deck + Pages.MD;
     }
 
     /// A folder or a file of the machine, as Docker mounts it in the image.
@@ -226,8 +254,10 @@ final class Slidev {
             throw new UncheckedIOException(e);
         }
         int from = 0;
-        if (!lines.isEmpty() && lines.get(0).strip().equals(FENCE)) {
-            for (from = 1; from < lines.size() && !lines.get(from).strip().equals(FENCE); from++) {
+        if (!lines.isEmpty() && lines.get(0).strip().equals(Pages.HEADER)) {
+            for (from = 1;
+                    from < lines.size() && !lines.get(from).strip().equals(Pages.HEADER);
+                    from++) {
                 Matcher titled = TITLED.matcher(lines.get(from));
                 if (titled.matches()) {
                     return titled.group(1);
@@ -236,8 +266,8 @@ final class Slidev {
         }
         return lines.stream()
                 .skip(from)
-                .filter(line -> line.startsWith(HEADING))
-                .map(line -> line.substring(HEADING.length()).strip())
+                .filter(line -> line.startsWith(Pages.TITLE))
+                .map(line -> line.substring(Pages.TITLE.length()).strip())
                 .findFirst()
                 .orElse("");
     }
@@ -257,7 +287,7 @@ final class Slidev {
         stop(up.stream().filter(other -> !other.equals(deck)).toList());
         if (!up.contains(deck)) {
             List<String> command =
-                    new ArrayList<>(List.of(DOCKER, RUN, "-d", ONCE, "--name", CONTAINER + deck));
+                    new ArrayList<>(List.of(DOCKER, RUN, "-d", ONCE, NAME, CONTAINER + deck));
             command.addAll(List.of("-p", "127.0.0.1:%1$d:%1$d".formatted(port)));
             command.addAll(mounts);
             command.addAll(List.of(IMAGE, file(deck), "--remote", "--port=" + port));
@@ -288,9 +318,7 @@ final class Slidev {
 
     private void stop(List<String> decks) {
         if (!decks.isEmpty()) {
-            List<String> command = new ArrayList<>(List.of(DOCKER, "stop"));
-            decks.forEach(deck -> command.add(CONTAINER + deck));
-            docker(command);
+            docker(Docker.stop(decks.stream().map(deck -> CONTAINER + deck).toList()));
         }
     }
 
@@ -378,26 +406,65 @@ final class Slidev {
         }
         List<String> mounts = new ArrayList<>(mount(written.getParent(), IN_IMAGE_DECKS));
         mounts.addAll(List.of(MOUNT, IN_IMAGE_DECKS + SLASH + PACKAGES));
-        for (Path beside : besideTheDecks()) {
-            mounts.addAll(mount(beside, IN_IMAGE_DECKS + SLASH + beside.getFileName() + ":ro"));
-        }
-        // the drawings archie diagrams generated, where there are some: a slide shows one as
-        // /diagrams/<name>.svg
-        Path drawings = folder.resolve(settings.value(DRAWINGS));
-        if (Files.isDirectory(drawings)) {
-            mounts.addAll(mount(drawings, IN_IMAGE_DRAWINGS + ":ro"));
-        }
+        beside(folder, settings)
+                .forEach(
+                        (place, given) ->
+                                mounts.addAll(
+                                        mount(given, IN_IMAGE_DECKS + SLASH + place + READ_ONLY)));
         return mounts;
+    }
+
+    /// What a deck gets beside its decks, each at its place in the folder of the decks: the folders
+    /// the setting names, or the drawings archie diagrams generated where it names none, and what
+    /// the folder of the decks holds. A folder that is not there is not given. A slide shows a
+    /// drawing as /diagrams/<name>.svg.
+    static Map<String, Path> beside(Path folder, Settings settings) {
+        Map<String, Path> named =
+                settings.names(MOUNTS)
+                        ? settings.named(MOUNTS)
+                        : Map.of(DRAWN_AT, folder.resolve(settings.value(DRAWINGS)));
+        Map<String, Path> beside = new TreeMap<>();
+        named.forEach(
+                (place, given) -> {
+                    if (Files.isDirectory(given)) {
+                        beside.put(place, given.toAbsolutePath());
+                    }
+                });
+        Set<String> mounted = Set.copyOf(beside.keySet());
+        for (Path entry : besideTheDecks(folder.resolve(settings.value(DECKS)))) {
+            give(beside, mounted, entry, entry.getFileName().toString());
+        }
+        return beside;
+    }
+
+    /// An entry of the folder of the decks, at its place: whole, or by what it holds where a mount
+    /// lands in it, since Docker makes no folder in one it only reads. An entry at the place of a
+    /// mount gives way to it.
+    private static void give(
+            Map<String, Path> beside, Set<String> mounted, Path entry, String place) {
+        if (mounted.contains(place)) {
+            return;
+        }
+        String in = place + SLASH;
+        if (!Files.isDirectory(entry) || mounted.stream().noneMatch(at -> at.startsWith(in))) {
+            beside.put(place, entry);
+            return;
+        }
+        try (Stream<Path> held = Files.list(entry)) {
+            held.forEach(inner -> give(beside, mounted, inner, in + inner.getFileName()));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /// What the folder of the decks holds beside its decks and the packages of the machine: the
     /// pictures, the components, and the package file a deck is played with.
-    private List<Path> besideTheDecks() {
+    private static List<Path> besideTheDecks(Path decks) {
         try (Stream<Path> files = Files.list(decks)) {
             return files.filter(
                             file -> {
                                 String name = file.getFileName().toString();
-                                return !name.endsWith(MD) && !name.equals(PACKAGES);
+                                return !name.endsWith(Pages.MD) && !name.equals(PACKAGES);
                             })
                     .sorted()
                     .toList();
@@ -429,8 +496,7 @@ final class Slidev {
 
     /// The decks that are up, by the containers Docker lists.
     private List<String> up() {
-        String listed =
-                docker(List.of(DOCKER, PS, "--filter", "name=" + CONTAINER, FORMAT, "{{.Names}}"));
+        String listed = docker(Docker.up(CONTAINER));
         return listed.lines()
                 .map(String::strip)
                 .filter(name -> name.startsWith(CONTAINER))
@@ -471,8 +537,8 @@ final class Slidev {
         }
         try (Stream<Path> files = Files.list(decks)) {
             return files.map(file -> file.getFileName().toString())
-                    .filter(name -> name.endsWith(MD))
-                    .map(name -> name.substring(0, name.length() - MD.length()))
+                    .filter(name -> name.endsWith(Pages.MD))
+                    .map(name -> name.substring(0, name.length() - Pages.MD.length()))
                     .sorted()
                     .toList();
         } catch (IOException e) {

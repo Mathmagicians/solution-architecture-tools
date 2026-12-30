@@ -22,9 +22,10 @@ On the pull request:
 | Check | How |
 |---|---|
 | Each feature the release ships is Spec green; the others moved to the next release's catalog | the overview's catalog |
+| The release holds the four ground rules of the design, `CLAUDE.md` | no row the release ships, and no row that moved on, describes a gap against one; the tests of the release before are green and unchanged; `archie <command> --help` of each command the release touches, played from the fresh jar |
 | `make check` green | the output of the run, the last lines into the file |
 | The jobs of `cicd.yaml` green on the PR | `gh pr checks`, each run by its id into the file |
-| Review findings above Nit resolved, or deferred with a reason | the review, CLAUDE.md, Review protocol; a deferred finding names the release and the feature that takes it |
+| Review findings above Nit resolved, or deferred with a reason | the review, CLAUDE.md, Review protocol; a deferred finding names the release and the feature that takes it; a gap against a ground rule of the design is never deferred |
 | README and `make help` say what the code does | each read against the diff |
 | Nothing of a company is in the tree | CLAUDE.md, Nothing of a company |
 
@@ -50,7 +51,8 @@ carries it all.
 2. The phase files: each task to pointers, each `Open` line closed with its date or handed to the release that takes
    it, named `<version>, <feature>`. A link into another release's folder is a link only when that folder is
    `archived/`; a live release is named.
-3. The folders: `this-pr/` moves to `archived/release-<version>/`, the next release's folder into `this-pr/`, plain
-   `mv`; its overview names its branch. The branch starts from `main` after the merge.
-4. The links from the new `this-pr/` into the archive follow the move, `../archived/release-<version>/`.
+3. The folders: `release-<version>/` moves to `archived/release-<version>/`, plain `mv`; the overview of the next
+   release names its branch. The branch starts from `main` after the merge.
+4. The links from the folder of the next release into the archive follow the move,
+   `../archived/release-<version>/`.
 5. An issue is closed by `closes #N` in a commit that reaches `main`.

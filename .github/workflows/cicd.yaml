@@ -43,12 +43,21 @@ jobs:
         run: |
           "$RUNNER_TEMP/archie/bin/archie" help
           "$RUNNER_TEMP/archie/bin/archie" --version
+      # what only Docker shows: the folders a deck gets are mounted, and the site holds what they bring
+      - name: a deck of this repository, built on Docker by the command line that was installed, with its picture and its drawing
+        run: |
+          "$RUNNER_TEMP/archie/bin/archie" slidev build archies-journey
+          test -f build/site/archies-journey/images/archies-glasses.svg
+          test -f build/site/archies-journey/diagrams/archies-journey.svg
       - name: the download, unpacked and run on the Java it brings
         run: make download-check
       - name: the jar archiew downloads, run with java -jar
         run: make jar
       - name: the version into the job summary
         run: printf '### Built\n\n| Tool | Version |\n|---|---|\n| `archie` | `%s` |\n' "$("$RUNNER_TEMP/archie/bin/archie" --version)" >> "$GITHUB_STEP_SUMMARY"
+      - name: the room left on the runner's disk at the end, and what Docker holds
+        if: always()
+        run: df -h / && docker system df
 
   # one job, so one build: every step after the tag works on what the steps before it built
   release:
@@ -95,6 +104,12 @@ jobs:
         run: |
           "$RUNNER_TEMP/archie/bin/archie" help
           test "$("$RUNNER_TEMP/archie/bin/archie" --version)" = "archie ${{ steps.release.outputs.version }}"
+      # what only Docker shows: the folders a deck gets are mounted, and the site holds what they bring
+      - name: a deck of this repository, built on Docker by the command line that was installed, with its picture and its drawing
+        run: |
+          "$RUNNER_TEMP/archie/bin/archie" slidev build archies-journey
+          test -f build/site/archies-journey/images/archies-glasses.svg
+          test -f build/site/archies-journey/diagrams/archies-journey.svg
       - name: the download, unpacked and run on the Java it brings
         run: make download-check
       - name: the jar archiew downloads, run with java -jar
@@ -111,3 +126,6 @@ jobs:
         run: make gh-pages-publish
       - name: the release into the job summary
         run: printf '### Released\n\n| Git tag | Download | Site |\n|---|---|---|\n| `v%s` | https://github.com/%s/releases/tag/v%s | https://%s.github.io/%s/ |\n' "${{ steps.release.outputs.version }}" "$GITHUB_REPOSITORY" "${{ steps.release.outputs.version }}" "${GITHUB_REPOSITORY_OWNER,,}" "${GITHUB_REPOSITORY#*/}" >> "$GITHUB_STEP_SUMMARY"
+      - name: the room left on the runner's disk at the end, and what Docker holds
+        if: always()
+        run: df -h / && docker system df

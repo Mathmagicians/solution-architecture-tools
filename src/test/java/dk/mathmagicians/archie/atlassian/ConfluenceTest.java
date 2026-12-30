@@ -1,10 +1,18 @@
 package dk.mathmagicians.archie.atlassian;
 
+import static dk.mathmagicians.archie.Gnomes.BURROW;
+import static dk.mathmagicians.archie.Gnomes.GRETA;
+import static dk.mathmagicians.archie.Gnomes.GUILD;
+import static dk.mathmagicians.archie.Gnomes.OLAV;
 import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.contents;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.created;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.line;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.logged;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.ofTheSet;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.storageOf;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.theContentsLostIn;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.version;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.betweenTheMarks;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
@@ -13,23 +21,27 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.printed;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
 import static dk.mathmagicians.archie.atlassian.JsonFixtures.results;
 import static dk.mathmagicians.archie.atlassian.StandInSite.call;
+import static dk.mathmagicians.archie.atlassian.Trench.A_LATER_VERSION;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
 import static dk.mathmagicians.archie.atlassian.Trench.DRAFT;
 import static dk.mathmagicians.archie.atlassian.Trench.FIVE_RUNGS;
 import static dk.mathmagicians.archie.atlassian.Trench.FOUR_RUNGS;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETA;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETAS_ACCOUNT;
+import static dk.mathmagicians.archie.atlassian.Trench.HALL;
 import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
-import static dk.mathmagicians.archie.atlassian.Trench.OLAVS_ACCOUNT;
+import static dk.mathmagicians.archie.atlassian.Trench.MOLES;
 import static dk.mathmagicians.archie.atlassian.Trench.ROOT;
 import static dk.mathmagicians.archie.atlassian.Trench.SIX_RUNGS;
-import static dk.mathmagicians.archie.atlassian.Trench.THE_LADDER;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_BURROW;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_GUILD;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_HASH_BEFORE_THE_PULL;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_PUSHED_VERSION;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dk.mathmagicians.archie.Archie;
 import dk.mathmagicians.archie.Cache;
 import dk.mathmagicians.archie.Printed;
 import dk.mathmagicians.archie.Refused;
@@ -48,37 +60,6 @@ import org.junit.jupiter.api.io.TempDir;
 /// The pages of a repository as sets: what `archie.yaml` names, and what a command of the sync does
 /// with each on a site a test stands in for.
 class ConfluenceTest {
-
-    /// the two sets of the repository, each named as its folder, and a name no set has
-    private static final String BURROW = "burrow";
-
-    private static final String GUILD = "guild";
-    private static final String MOLES = "moles";
-
-    /// the page the guild hangs under, the hall under it, and the titles of the three
-    private static final String THE_GUILD = "500";
-
-    private static final String THE_HALL = "600";
-    private static final String OF_THE_BURROW = "Burrow";
-    private static final String OF_THE_GUILD = "Guild";
-
-    /// the hall as a text names it, by the last part of its title
-    private static final String THE_HALL_IN_A_TEXT = "The Hall";
-
-    private static final String OF_THE_HALL = OF_THE_GUILD + " | " + THE_HALL_IN_A_TEXT;
-
-    /// the folders of the two pages a set has under its own
-    private static final String A_LADDER = "ladder";
-
-    private static final String A_HALL = "hall";
-
-    /// the version a push wrote, and the one of a colleague who edited the page in Confluence since
-    private static final String THE_PUSHED_VERSION = "3";
-
-    private static final String A_LATER_VERSION = "4";
-
-    /// what a push left on a page whose file a pull changed since
-    private static final String THE_HASH_BEFORE_THE_PULL = "the hash before the pull";
 
     /// The file of a page that is a folder of its set.
     private static String under(String set, String page) {
@@ -103,7 +84,7 @@ class ConfluenceTest {
     }
 
     private static SettingsFixtures theBurrowAndTheGuild() {
-        return set(set(pagesOn(), BURROW, ROOT), GUILD, THE_GUILD);
+        return set(set(pagesOn(), BURROW, ROOT), GUILD, THE_GUILD.id());
     }
 
     private Settings written(SettingsFixtures settings) throws IOException {
@@ -139,12 +120,12 @@ class ConfluenceTest {
     /// it a page Confluence does not have: the ladder, and the hall.
     private Path twoSetsWithAPageToCreateEach() throws IOException {
         written(theBurrowAndTheGuild());
-        Path burrow = page(md(BURROW, BURROW), OF_THE_BURROW);
-        page(under(BURROW, A_LADDER), THE_LADDER);
-        Path guild = page(md(GUILD, GUILD), OF_THE_GUILD);
-        Path hall = page(under(GUILD, A_HALL), OF_THE_HALL);
+        Path burrow = page(md(BURROW, BURROW), THE_BURROW.title());
+        page(under(BURROW, LADDER.folder()), LADDER.title());
+        Path guild = page(md(GUILD, GUILD), THE_GUILD.title());
+        Path hall = page(under(GUILD, HALL.folder()), HALL.title());
         pushed(tree(BURROW, ROOT), ROOT, "", burrow);
-        pushed(tree(GUILD, THE_GUILD), THE_GUILD, "", guild);
+        pushed(tree(GUILD, THE_GUILD.id()), THE_GUILD.id(), "", guild);
         there.answer();
         return hall;
     }
@@ -159,7 +140,8 @@ class ConfluenceTest {
     }
 
     private void render(String file) {
-        Confluence.run(folder, null, out.stream(), false, null, Confluence.RENDER, file);
+        Confluence.run(
+                folder, null, out.stream(), false, null, Archie.NO_DASHES, Confluence.RENDER, file);
     }
 
     @Test
@@ -176,7 +158,7 @@ class ConfluenceTest {
         Settings settings = written(theBurrowAndTheGuild());
 
         assertEquals(
-                List.of(tree(BURROW, ROOT), tree(GUILD, THE_GUILD)),
+                List.of(tree(BURROW, ROOT), tree(GUILD, THE_GUILD.id())),
                 Confluence.trees(settings, null));
     }
 
@@ -209,7 +191,7 @@ class ConfluenceTest {
     void theFlagNamesTheOneSetACommandWorksOn() throws IOException {
         Settings settings = written(theBurrowAndTheGuild());
 
-        assertEquals(List.of(tree(GUILD, THE_GUILD)), Confluence.trees(settings, GUILD));
+        assertEquals(List.of(tree(GUILD, THE_GUILD.id())), Confluence.trees(settings, GUILD));
     }
 
     @Test
@@ -220,7 +202,7 @@ class ConfluenceTest {
 
         assertEquals(
                 Confluence.NO_SET.formatted(
-                        MOLES, Confluence.PAGES, String.join(Issues.AND, BURROW, GUILD)),
+                        MOLES, Confluence.PAGES, Refused.listed(List.of(BURROW, GUILD))),
                 refused.getMessage());
     }
 
@@ -239,21 +221,37 @@ class ConfluenceTest {
     void aCheckAsksForThePageOfEachSet() throws IOException {
         Settings settings = written(theBurrowAndTheGuild());
 
-        assertEquals(List.of(ROOT, THE_GUILD), Confluence.rootPages(settings));
+        assertEquals(List.of(ROOT, THE_GUILD.id()), Confluence.rootPages(settings));
     }
 
     @Test
     void aRenderTakesTheNamesOfTheSetWhoseFolderHoldsTheFile() throws IOException {
         written(theBurrowAndTheGuild());
-        page(under(GUILD, A_HALL), OF_THE_HALL);
+        page(under(GUILD, HALL.folder()), HALL.title());
         String guild = md(GUILD, GUILD);
         Files.writeString(
                 folder.resolve(guild),
-                file(title(OF_THE_GUILD), "", "We meet in %s.".formatted(THE_HALL_IN_A_TEXT)));
+                file(title(THE_GUILD.title()), "", Trench.weMeetIn(HALL.name())));
 
         render(guild);
 
-        assertTrue(out.text().contains(OF_THE_HALL), out.text());
+        assertTrue(out.text().contains(HALL.title()), out.text());
+    }
+
+    @Test
+    void aNameThatStandsInTwoSetsIsALinkToThePageOfTheSetOfTheFile() throws IOException {
+        written(theBurrowAndTheGuild());
+        page(under(BURROW, HALL.folder()), Trench.titled(THE_BURROW.title(), HALL.name()));
+        page(under(GUILD, HALL.folder()), HALL.title());
+        String guild = md(GUILD, GUILD);
+        Files.writeString(
+                folder.resolve(guild),
+                file(title(THE_GUILD.title()), "", Trench.weMeetIn(HALL.name())));
+
+        render(guild);
+
+        String toTheHallOfTheGuild = StorageFixtures.pageLink(HALL.title(), HALL.name());
+        assertTrue(out.text().contains(toTheHallOfTheGuild), out.text());
     }
 
     @Test
@@ -271,19 +269,18 @@ class ConfluenceTest {
     void aListPrintsTheTreeOfEachSetUnderItsNameAndSendsNothing() throws IOException {
         twoSetsWithAPageToCreateEach();
         // a page of a colleague under the guild, which no file names
-        String theCellar = OF_THE_GUILD + " | The Cellar";
-        there.has(THE_HALL, THE_GUILD, theCellar, null);
+        there.has(Trench.CELLAR);
         there.answer();
 
         listed(null);
 
         assertEquals(
                 ofTheSet(BURROW)
-                        + printed(ConfluenceFixtures.listed(Sign.SAME, 0, ROOT, OF_THE_BURROW))
+                        + printed(ConfluenceFixtures.listed(Sign.SAME, 0, THE_BURROW))
                         + ofTheSet(GUILD)
                         + printed(
-                                ConfluenceFixtures.listed(Sign.SAME, 0, THE_GUILD, OF_THE_GUILD),
-                                ConfluenceFixtures.listed(Sign.NOT_OURS, 1, THE_HALL, theCellar)),
+                                ConfluenceFixtures.listed(Sign.SAME, 0, THE_GUILD),
+                                ConfluenceFixtures.listed(Sign.NOT_OURS, 1, Trench.CELLAR)),
                 out.text());
         assertEquals(List.of(), confluence.sent);
     }
@@ -302,7 +299,10 @@ class ConfluenceTest {
         sync(false, null, Confluence.STATUS);
 
         assertEquals(
-                ofTheSet(BURROW) + created(THE_LADDER) + ofTheSet(GUILD) + created(OF_THE_HALL),
+                ofTheSet(BURROW)
+                        + created(LADDER.title())
+                        + ofTheSet(GUILD)
+                        + created(HALL.title()),
                 out.text());
     }
 
@@ -312,7 +312,7 @@ class ConfluenceTest {
 
         sync(false, GUILD, Confluence.STATUS);
 
-        assertEquals(ofTheSet(GUILD) + created(OF_THE_HALL), out.text());
+        assertEquals(ofTheSet(GUILD) + created(HALL.title()), out.text());
         assertFalse(
                 confluence.asked.contains(Plan.PAGE.formatted(ROOT)), confluence.asked::toString);
     }
@@ -321,9 +321,9 @@ class ConfluenceTest {
     void aStatusOfAFileIsOfThePageInTheSetWhoseFolderHoldsIt() throws IOException {
         twoSetsWithAPageToCreateEach();
 
-        sync(false, null, Confluence.STATUS, under(GUILD, A_HALL));
+        sync(false, null, Confluence.STATUS, under(GUILD, HALL.folder()));
 
-        assertEquals(ofTheSet(GUILD) + created(OF_THE_HALL), out.text());
+        assertEquals(ofTheSet(GUILD) + created(HALL.title()), out.text());
     }
 
     @Test
@@ -343,7 +343,8 @@ class ConfluenceTest {
     void aPushWritesNothingInAnySetWhereAPageOfOneWasEditedInConfluence() throws IOException {
         Path hall = twoSetsWithAPageToCreateEach();
         // the hall as a push left it, and edited in Confluence since
-        pushed(tree(GUILD, THE_GUILD), THE_HALL, THE_GUILD, hall).version = A_LATER_VERSION;
+        pushed(tree(GUILD, THE_GUILD.id()), HALL.id(), THE_GUILD.id(), hall).version =
+                A_LATER_VERSION;
         there.answer();
 
         assertThrows(Refused.class, () -> sync(false, null, Confluence.PUSH));
@@ -354,10 +355,10 @@ class ConfluenceTest {
     @Test
     void aPushOfOneSetIsNotStoppedByAPageOfAnotherThatWasEditedInConfluence() throws IOException {
         Path hall = twoSetsWithAPageToCreateEach();
-        pushed(tree(GUILD, THE_GUILD), THE_HALL, THE_GUILD, hall);
+        pushed(tree(GUILD, THE_GUILD.id()), HALL.id(), THE_GUILD.id(), hall);
         // the ladder of the burrow as a push left it, and edited in Confluence since
-        Path ladder = folder.resolve(under(BURROW, A_LADDER));
-        pushed(tree(BURROW, ROOT), LADDER, ROOT, ladder).version = A_LATER_VERSION;
+        Path ladder = folder.resolve(under(BURROW, LADDER.folder()));
+        pushed(tree(BURROW, ROOT), LADDER.id(), ROOT, ladder).version = A_LATER_VERSION;
         there.answer();
 
         sync(false, GUILD, Confluence.PUSH);
@@ -370,7 +371,7 @@ class ConfluenceTest {
     @Test
     void aPullOfOneSetPrintsUnderItsNameThatNoPageWasEdited() throws IOException {
         Path hall = twoSetsWithAPageToCreateEach();
-        pushed(tree(GUILD, THE_GUILD), THE_HALL, THE_GUILD, hall);
+        pushed(tree(GUILD, THE_GUILD.id()), HALL.id(), THE_GUILD.id(), hall);
         there.answer();
 
         sync(false, GUILD, Confluence.PULL);
@@ -381,8 +382,8 @@ class ConfluenceTest {
     /// The file of the burrow with the lines under its title, in the repository of the two sets.
     private Path theBurrowSays(Object... lines) throws IOException {
         written(theBurrowAndTheGuild());
-        Path burrow = page(md(BURROW, BURROW), OF_THE_BURROW);
-        return Files.writeString(burrow, file(title(OF_THE_BURROW), "", List.of(lines)));
+        Path burrow = page(md(BURROW, BURROW), THE_BURROW.title());
+        return Files.writeString(burrow, file(title(THE_BURROW.title()), "", List.of(lines)));
     }
 
     /// What a command is refused with over the file a pull left a mark in.
@@ -403,7 +404,7 @@ class ConfluenceTest {
 
         assertEquals(settled(Confluence.CONFLICT, burrow), refused.getMessage());
         assertEquals(
-                file(title(OF_THE_BURROW), "", betweenTheMarks(FOUR_RUNGS, SIX_RUNGS)),
+                file(title(THE_BURROW.title()), "", betweenTheMarks(FOUR_RUNGS, SIX_RUNGS)),
                 Files.readString(burrow));
     }
 
@@ -419,12 +420,47 @@ class ConfluenceTest {
         assertEquals(List.of(), confluence.sent);
     }
 
+    /// The burrow says five rungs. Its page says six, in a line a colleague put the macro of the
+    /// contents in: a push writes that line, and no file holds the macro.
+    private Path theBurrowHoldsTheContentsInALineItsFileChanged() throws IOException {
+        Path burrow = theBurrowSays(FIVE_RUNGS);
+        There page = pushed(tree(BURROW, ROOT), ROOT, "", burrow);
+        page.hash = THE_HASH_BEFORE_THE_PULL;
+        page.storage = paragraph(SIX_RUNGS + contents());
+        there.answer();
+        return burrow;
+    }
+
+    @Test
+    void aPushThatLosesWhatNoFileHoldsIsRefusedNamesItAndWritesNothing() throws IOException {
+        Path burrow = theBurrowHoldsTheContentsInALineItsFileChanged();
+
+        Refused refused = assertThrows(Refused.class, () -> sync(false, BURROW, Confluence.PUSH));
+
+        assertEquals(
+                Confluence.LOST.formatted(
+                        Plan.OF_A_PAGE.formatted(burrow, theContentsLostIn(SIX_RUNGS))),
+                refused.getMessage());
+        assertEquals(List.of(), confluence.sent);
+    }
+
+    @Test
+    void forcedAPushWritesThePageAndSaysWhatItLost() throws IOException {
+        Path burrow = theBurrowHoldsTheContentsInALineItsFileChanged();
+
+        sync(true, BURROW, Confluence.PUSH);
+
+        String lost = Plan.OF_A_PAGE.formatted(burrow, theContentsLostIn(SIX_RUNGS));
+        assertTrue(out.text().contains(line(Sign.LOSES, lost)), out.text());
+        assertTrue(storageOf(confluence.sent.get(0)).contains(paragraph(FIVE_RUNGS)));
+    }
+
     /// The burrow, the page its set hangs under, as a push of its file left it; it answers the name
     /// of the file.
     private String theBurrowAsAPushLeftIt() throws IOException {
         written(theBurrowAndTheGuild());
         String burrow = md(BURROW, BURROW);
-        pushed(tree(BURROW, ROOT), ROOT, "", page(burrow, OF_THE_BURROW));
+        pushed(tree(BURROW, ROOT), ROOT, "", page(burrow, THE_BURROW.title()));
         there.answer();
         return burrow;
     }
@@ -437,18 +473,18 @@ class ConfluenceTest {
         confluence.answers(
                 Plan.VERSIONS.formatted(ROOT),
                 results(
-                        version(THE_PUSHED_VERSION, OLAVS_ACCOUNT, Trench.MESSAGE),
-                        version(A_LATER_VERSION, GRETAS_ACCOUNT, "")));
+                        version(THE_PUSHED_VERSION, OLAV.account(), Trench.MESSAGE),
+                        version(A_LATER_VERSION, GRETA.account(), "")));
 
         sync(false, null, Confluence.LOG, burrow);
 
         assertEquals(
                 ofTheSet(BURROW)
                         + printed(
-                                logged(A_LATER_VERSION, GRETA, ""),
+                                logged(A_LATER_VERSION, GRETA.name(), ""),
                                 logged(
                                         THE_PUSHED_VERSION,
-                                        People.AT + OLAVS_ACCOUNT,
+                                        People.AT + OLAV.account(),
                                         Trench.MESSAGE)),
                 out.text());
         assertEquals(List.of(call(Site.POST, Pull.USERS)), confluence.sentTo());
@@ -462,8 +498,8 @@ class ConfluenceTest {
 
         sync(false, null, Confluence.DIFF, THE_PUSHED_VERSION, A_LATER_VERSION, burrow);
 
-        assertTrue(out.text().contains("-" + DEEP), out.text());
-        assertTrue(out.text().contains("+" + DEEPER), out.text());
+        assertTrue(out.text().contains(FileFixtures.goes(DEEP)), out.text());
+        assertTrue(out.text().contains(FileFixtures.comes(DEEPER)), out.text());
         assertEquals(List.of(), confluence.sent);
     }
 
@@ -474,7 +510,7 @@ class ConfluenceTest {
 
         sync(false, null, Confluence.DIFF, THE_PUSHED_VERSION, burrow);
 
-        assertTrue(out.text().contains("-" + DEEP), out.text());
+        assertTrue(out.text().contains(FileFixtures.goes(DEEP)), out.text());
         assertEquals(List.of(), confluence.sent);
     }
 }

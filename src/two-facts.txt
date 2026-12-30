@@ -1,0 +1,53 @@
+# The texts two facts spell alike: a line each, the text as it is typed, and what the facts are.
+# archie lint has a finding for a text in more than one place that has no line here, and for a line
+# whose text stands in one place again.
+
+# the format of a line, each the line of its own command
+"%s %s"         a line of status, of a list, and of a log, the version of the tool, a call of the stand-in
+"%s: %s"        what the tool says, a line of a header, a line about a page, a setting of archie.yaml
+"%s:"           the line a section of archie.yaml opens with, and the line the pages of a set stand under
+"/%s"           one of a list by its id: a page, a property of a page, an issue, each a path of its own
+"@%s"           a user as a record names one, and the version of a page as a side of a difference
+
+# a word of ours, and the same word of another
+"--base"        the flag of archie, and the flag of Slidev it is passed on as
+"build"         the folder of what is built, the subcommand of archie slidev, and the one of Docker
+"log"           the subcommand of archie confluence, and the one of git
+"show"          the subcommand of archie jira, and the one of git
+"jira"          the command, the macro of Confluence, and the language of a fence that holds a JQL
+"confluence"    the command, and the side of a difference that is the page
+"comment"       the subcommand of archie jira, a name of Confluence's JSON, and a field of an upload
+"version"       the command, the key the build writes it under, and a name of Confluence's JSON
+"status"        the subcommand, a name of Confluence's JSON, one of Jira's, and the macro of a status
+"adr"           the command, and how the name of a record opens
+"---"           the line of a header, and the line under the first row of a table
+"children"      what confluence-sync says, and the macro that lists the pages under a page
+"code"          the macro of Confluence, and the tag of HTML
+"width"         a parameter of the macro of draw.io, and an attribute of a shape in its file
+"height"        a parameter of the macro of draw.io, and an attribute of a shape in its file
+
+# a key of the header of an issue, and the name Jira's JSON has
+"labels"        the key of the header, and the name of Jira's JSON
+"priority"      the key of the header, and the name of Jira's JSON
+"assignee"      the key of the header, and the name of Jira's JSON
+"components"    the key of the header, and the name of Jira's JSON
+"parent"        the key of the header, and the name of Jira's JSON
+
+# a name Confluence's JSON has, and the same name elsewhere
+"type"          a name of Confluence's JSON, the key of the header of an issue, and Jira's name for the type of a link
+"body"          a name of Confluence's JSON, and one of Jira's
+"value"         a name of Confluence's JSON, and one of Jira's
+"displayName"   a name of Confluence's JSON, and one of Jira's
+"name"          a name of Confluence's JSON, one of Jira's, and the key of the header of a skill
+"key"           a name of Confluence's JSON, one of Jira's, a parameter of the macro of Jira, an attribute of the macro of draw.io
+"title"         a name of Confluence's JSON, a parameter of a macro, and the key of the header of a deck
+
+# what the invented team says, beside a word of the tool
+"archie"        the name of the tool, and the user of GitHub in the fixtures of the records
+"Status"        the row a record keeps its status in, and the row of a page as its file writes it
+"decks"         the folder the decks are built in, and a word that names no section
+"page"          what Confluence says a child is, and the name of a file in the fixtures of the storage
+"issues"        a name of Jira's JSON, and the folder of the issues in the fixtures of the settings
+"down"          the command, and a word of a page of the trench
+"trench"        the folder of the pages, a label of an issue, and an entry of a cache
+"deep"          a label of an issue, an entry of a cache, and a detail that is none

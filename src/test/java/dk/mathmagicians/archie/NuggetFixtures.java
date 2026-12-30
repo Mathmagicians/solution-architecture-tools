@@ -27,6 +27,11 @@ public final class NuggetFixtures {
         return ofMarkdown().written(Nugget.CLOSING);
     }
 
+    /// A line of an example in the manual: three spaces in, under the item of a list.
+    public static String underAnItem(String line) {
+        return "   " + line;
+    }
+
     /// The lines of the nugget between its two markers.
     public static List<String> nugget(String name, String... lines) {
         List<String> marked = new ArrayList<>(List.of(opens(name)));

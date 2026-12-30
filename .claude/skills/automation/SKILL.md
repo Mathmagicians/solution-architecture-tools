@@ -22,16 +22,17 @@ closes it is **Spec green**, one feature at a time. The method, the folders, and
 
 ## Gate: Spec green
 
-The gate closes Automation for one feature, in three steps: Claude runs the checks, presents the evidence in chat,
-and themathmagician signs off.
+The gate closes Automation for one feature, and a green build signs it: a feature is Spec green on the day the
+checks below pass in one run of `make check`. Claude runs them and reports the test line, and no sign-off is asked.
 
 | Check | How |
 |---|---|
-| The feature's scenarios pass, and its `@manual` checks are played | the output of `make bdd`; for `@manual`, what themathmagician saw, with its date |
+| The feature's scenarios pass, and its `@manual` checks are played | the run of the features, which is not built: the release's `test-plan.md`; for `@manual`, what themathmagician saw, with its date |
 | The feature's unit tests pass | the output of `make check` |
-| Each accepted ADR the feature touches is complied with | its enforcing rule passes, or review cites `file:line`; the row in `*verification.md`'s ADR compliance table |
+| The feature holds the four ground rules of the design, `CLAUDE.md` | the done gate of the `software-factory` skill, The ground rules: the test of each row, by its name, red before the code; the tests of the release before are green and unchanged |
+| Each decided record the feature touches is complied with | its enforcing rule passes, or review cites `file:line`; the row in `*verification.md`'s ADR compliance table |
 | The build is clean | `make build` green: zero warnings under `-Xlint:all -Werror`, `spotlessCheck` |
 
-Evidence presented: the green run's output, the `@manual` checks, and the ADR compliance rows. `*automation.md`
-records the evidence under the feature. On the yes, the feature's row records the date in its Spec green cell,
-linked to that evidence, and its State becomes Verification.
+The evidence is the test line of that run, the `@manual` checks, and the ADR compliance rows. `*automation.md`
+records it under the feature. In the turn of the green run, the feature's row records the date in its Spec green
+cell, with the tests that prove it, and its State becomes Spec green.

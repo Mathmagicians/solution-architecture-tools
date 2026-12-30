@@ -90,16 +90,15 @@ download:   ## the download for this machine, build/distributions/archie-<versio
 	@echo "$(DOWNLOAD), $$(du -h $(DOWNLOAD) | cut -f1)"
 
 # no JAVA_HOME, and a path without a Java: the tool starts on the Java it brings, or not at all
-download-check: download   ## unpack the download and run it without the Java of the machine: its version, and a command that reads the settings
+download-check: download   ## unpack the download and run it without the Java of the machine: its version, a command that reads the settings, and archie lint, which reads the sources with the compiler of that Java
 	@rm -rf build/download-check && mkdir -p build/download-check && unzip -q $(DOWNLOAD) -d build/download-check
 	@test -x build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/runtime/bin/java$(if $(findstring windows,$(MACHINE)),.exe) || { echo "the Java of the download may not run: runtime/bin/java"; exit 1; }
 	@env -u JAVA_HOME -u JAVA_TOOL_OPTIONS PATH=/usr/bin:/bin build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/bin/$(NAME) --version
 	@env -u JAVA_HOME -u JAVA_TOOL_OPTIONS PATH=/usr/bin:/bin build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/bin/$(NAME) adr list > /dev/null
+	@env -u JAVA_HOME -u JAVA_TOOL_OPTIONS PATH=/usr/bin:/bin build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/bin/$(NAME) lint
 	@echo "the download runs on its own Java: $$(build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/runtime/bin/java --list-modules | tr '\n' ' ')"
 
 JAR = build/distributions/$(NAME)-$(VERSION).jar
-# the same jar under a name without a version: the link to the latest release finds a file by a name that stays
-LATEST_JAR := build/distributions/$(NAME).jar
 
 jar:   ## the tool as one jar that java -jar runs on a Java 25, build/distributions/archie-<version>.jar: what ./archiew downloads; then its version, said by the jar
 	@$(GRADLE) -q runnableJar
@@ -133,8 +132,12 @@ docker-lint:   ## hold every Dockerfile against hadolint's rules, each printed w
 
 ##@ The site GitHub Pages serves
 
-# the line that gets archie into a repository, written for a page: the jar of the version this build is
-GET = curl -fsSLO https://github.com/$(GITHUB_REPO)/releases/download/v$(VERSION)/$(NAME)-$(VERSION).jar &amp;&amp; java -jar $(NAME)-$(VERSION).jar wrapper &amp;&amp; rm $(NAME)-$(VERSION).jar
+# a text as a page of HTML holds it
+AS_HTML := sed 's/&/\&amp;/g; s/</\&lt;/g'
+
+# the line that gets archie into a repository has one home, the README, under How to get archie: the page takes
+# it from there, with the version of this build where the README says <version>
+GET = grep -m1 'releases/download/v<version>' README.md | sed 's/^ *//; s/<version>/$(VERSION)/g' | $(AS_HTML)
 
 # .nojekyll has Pages serve the files as they are; the page at BASE has the button that copies the line that gets
 # archie, and lists the decks by their titles. The line names the jar of this build's version, so the site is
@@ -143,12 +146,13 @@ gh-pages-build:   ## the site GitHub Pages serves, under build/site, built on th
 	@case "$(VERSION)" in *-SNAPSHOT) echo "$(VERSION) is no release: the page hands out the line that gets a release, so the site is built on a commit that carries a release tag"; exit 1;; esac
 	@rm -rf $(SITE) && mkdir -p $(SITE) && touch $(SITE)/.nojekyll
 	@$(tool) slidev build --base $(BASE)
-	@{ echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'; \
+	@get=$$($(GET)); test -n "$$get" || { echo "README.md has no line that gets the jar of a release"; exit 1; }; \
+	 { echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'; \
 	   echo '<meta name="color-scheme" content="light dark"><title>archie</title>'; \
 	   echo '<body style="font-family: system-ui, sans-serif; max-width: 44rem; margin: 3rem auto; padding: 0 1rem">'; \
-	   echo '<pre>'; sed 's/&/\&amp;/g; s/</\&lt;/g' $(LOGO); echo '</pre>'; \
+	   echo '<pre>'; $(AS_HTML) $(LOGO); echo '</pre>'; \
 	   echo '<p><button onclick="navigator.clipboard.writeText(document.getElementById(&quot;get&quot;).textContent); this.textContent = &quot;Copied: paste it in your repository ✨&quot;" style="padding: 0.8rem 1.6rem; border: none; border-radius: 2rem; background: #2f7d4f; color: white; font: inherit; font-weight: 600; cursor: pointer">I want Archie ✨</button></p>'; \
-	   echo '<pre id="get" style="white-space: pre-wrap; word-break: break-all; padding: 1rem; border: 1px solid #8884; border-radius: 0.5rem">$(GET)</pre>'; \
+	   echo '<pre id="get" style="white-space: pre-wrap; word-break: break-all; padding: 1rem; border: 1px solid #8884; border-radius: 0.5rem">'"$$get"'</pre>'; \
 	   echo '<p>Run it in your repository, with Java 25: it writes <code>archiew</code>, and <code>./archiew help</code> is Archie.</p><ul>'; \
 	   for d in $(DECKS)/*.md; do n=$$(basename $$d .md); echo "<li><a href=\"$$n/\">$$(sed -n 's/^title: *//p' $$d | sed -n 1p)</a></li>"; done; \
 	   echo '</ul><p><a href="https://github.com/$(GITHUB_REPO)">The source</a></p></body></html>'; } > $(SITE)/index.html
@@ -244,7 +248,6 @@ gh-release:   ## the release v<RELEASE> on GitHub Releases, where a download is 
 
 gh-release-jar: jar  ## put the jar on the release v<RELEASE>, after it said its version; a jar that is there is put again
 	@$(GH) release upload v$(RELEASE) $(JAR) --clobber
-	@cp $(JAR) $(LATEST_JAR) && $(GH) release upload v$(RELEASE) $(LATEST_JAR) --clobber
 
 gh-release-download: download-check  ## put the download of this machine on the release v<RELEASE>, after its check; a download that is there is put again
 	@$(GH) release upload v$(RELEASE) $(DOWNLOAD) --clobber

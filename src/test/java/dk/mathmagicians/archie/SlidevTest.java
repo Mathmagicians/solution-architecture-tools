@@ -1,5 +1,46 @@
 package dk.mathmagicians.archie;
 
+import static dk.mathmagicians.archie.AdrFixtures.typed;
+import static dk.mathmagicians.archie.CommandFixtures.lines;
+import static dk.mathmagicians.archie.SettingsFixtures.A_PORT;
+import static dk.mathmagicians.archie.SettingsFixtures.NOWHERE;
+import static dk.mathmagicians.archie.SettingsFixtures.settings;
+import static dk.mathmagicians.archie.SlidevFixtures.ANOTHER_PORT;
+import static dk.mathmagicians.archie.SlidevFixtures.A_MIRROR;
+import static dk.mathmagicians.archie.SlidevFixtures.BASE;
+import static dk.mathmagicians.archie.SlidevFixtures.BUILDS;
+import static dk.mathmagicians.archie.SlidevFixtures.DECK;
+import static dk.mathmagicians.archie.SlidevFixtures.DECKS;
+import static dk.mathmagicians.archie.SlidevFixtures.DECKS_UP;
+import static dk.mathmagicians.archie.SlidevFixtures.DOCKERFILE;
+import static dk.mathmagicians.archie.SlidevFixtures.FROM_SCRATCH;
+import static dk.mathmagicians.archie.SlidevFixtures.GUIDE;
+import static dk.mathmagicians.archie.SlidevFixtures.IMAGE_BUILT;
+import static dk.mathmagicians.archie.SlidevFixtures.PORT;
+import static dk.mathmagicians.archie.SlidevFixtures.ROOT;
+import static dk.mathmagicians.archie.SlidevFixtures.RUNS;
+import static dk.mathmagicians.archie.SlidevFixtures.STALE;
+import static dk.mathmagicians.archie.SlidevFixtures.THE_RECORD;
+import static dk.mathmagicians.archie.SlidevFixtures.THE_REPOSITORY;
+import static dk.mathmagicians.archie.SlidevFixtures.THE_USER_GUIDE;
+import static dk.mathmagicians.archie.SlidevFixtures.TITLED_IN_ITS_FIRST_LINES;
+import static dk.mathmagicians.archie.SlidevFixtures.TOOL;
+import static dk.mathmagicians.archie.SlidevFixtures.WITH_ITS_NUGGET;
+import static dk.mathmagicians.archie.SlidevFixtures.WRITTEN;
+import static dk.mathmagicians.archie.SlidevFixtures.address;
+import static dk.mathmagicians.archie.SlidevFixtures.containers;
+import static dk.mathmagicians.archie.SlidevFixtures.deck;
+import static dk.mathmagicians.archie.SlidevFixtures.exportedAsPdf;
+import static dk.mathmagicians.archie.SlidevFixtures.exportedAsPowerPoint;
+import static dk.mathmagicians.archie.SlidevFixtures.imageBuiltFrom;
+import static dk.mathmagicians.archie.SlidevFixtures.listed;
+import static dk.mathmagicians.archie.SlidevFixtures.pdf;
+import static dk.mathmagicians.archie.SlidevFixtures.played;
+import static dk.mathmagicians.archie.SlidevFixtures.powerPoint;
+import static dk.mathmagicians.archie.SlidevFixtures.servedUnder;
+import static dk.mathmagicians.archie.SlidevFixtures.site;
+import static dk.mathmagicians.archie.SlidevFixtures.siteBuilt;
+import static dk.mathmagicians.archie.SlidevFixtures.stops;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -17,46 +58,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /// `archie slidev`, with Docker faked: the deck Slidev gets, and the commands Docker is given.
 class SlidevTest {
-
-    private static final String SETTINGS = Init.SETTINGS;
-
-    /// where an exported deck lands: generated, and committed with the repository
-    private static final String EXPORTS = "docs/generated/slides";
-
-    /// where the decks are when no setting names their folder: with the documentation
-    private static final String DECKS = "docs/slides";
-
-    private static final String DOCKERFILE = DECKS + "/Dockerfile";
-    private static final String DOCKERFILE_OF_ITS_OWN =
-            "slidev:\n  dockerfile: " + DOCKERFILE + "\n";
-
-    /// the deck the tests play, and what Slidev gets for it: its nugget in place
-    private static final String DECK = "journey";
-
-    private static final String JOURNEY = DECKS + "/journey.md";
-
-    /// the other deck of the folder, and the address a site of the decks is built under
-    private static final String GUIDE = DECKS + "/guide.md";
-
-    private static final String BASE = "/tool/";
-
-    private static final String WRITTEN = "build/slides/decks/journey.md";
-    private static final String WITH_ITS_NUGGET = "# The journey\n\nWe dig upwards.\n";
-
-    /// The commands Docker is given, with the folder of the repository as `~`.
-    private static final String IMAGE_BUILT =
-            "docker build -q -t archie-slidev -f ~/" + DOCKERFILE + " ~/" + DECKS;
-
-    private static final String MOUNTS =
-            " -v ~/build/slides/decks:/slides -v /slides/node_modules -v ~/"
-                    + DOCKERFILE
-                    + ":/slides/Dockerfile:ro";
-    private static final String PLAYED_ONCE = "docker run --rm" + MOUNTS;
-    private static final String UP = "journey\thttp://localhost:3333\n";
 
     @TempDir Path folder;
 
@@ -71,29 +76,32 @@ class SlidevTest {
 
     @BeforeEach
     void aRepositoryWithTwoDecksARecordAndItsOwnDockerfile() throws IOException {
-        Files.writeString(folder.resolve(SETTINGS), DOCKERFILE_OF_ITS_OWN);
+        settings().with(Slidev.DOCKERFILE, DOCKERFILE).in(folder);
         Files.createDirectories(folder.resolve(DECKS));
-        Files.writeString(folder.resolve(DOCKERFILE), "FROM scratch\n");
-        Files.writeString(
-                folder.resolve(JOURNEY),
-                "# The journey\n\n<!-- nugget: record.md#the-decision -->\n");
-        Files.writeString(folder.resolve(GUIDE), "# The guide\n");
-        Files.writeString(
-                folder.resolve("record.md"),
-                "<!-- nugget: the-decision -->\nWe dig upwards.\n<!-- /nugget -->\n");
+        Files.writeString(folder.resolve(DOCKERFILE), FROM_SCRATCH);
+        Files.writeString(folder.resolve(deck(DECK.name())), DECK.text());
+        Files.writeString(folder.resolve(deck(GUIDE.name())), GUIDE.text());
+        Files.writeString(folder.resolve(Burrow.RECORD), THE_RECORD);
+    }
+
+    /// The settings with the Dockerfile of the repository, and the port it names.
+    private void thePortIs(String port) throws IOException {
+        settings()
+                .section(Slidev.SECTION, Slidev.DOCKERFILE, DOCKERFILE, Slidev.PORT, port)
+                .in(folder);
     }
 
     private Slidev.Docker.Answer docker(List<String> command) {
         commands.add(
-                String.join(" ", command)
-                        .replace(folder.toAbsolutePath().toString(), "~")
+                typed(command)
+                        .replace(folder.toAbsolutePath().toString(), THE_REPOSITORY)
                         .replace('\\', '/'));
         return new Slidev.Docker.Answer(0, command.get(1).equals(Slidev.PS) ? up : "");
     }
 
     /// The person who plays the decks, with no file of their own: what they name is `named`.
     private Account account() {
-        return new Account(folder, folder.resolve("home"), named::get);
+        return new Account(folder, AccountTest.home(folder), named::get);
     }
 
     private void run(String base, String... words) {
@@ -106,211 +114,188 @@ class SlidevTest {
 
     @Test
     void buildWritesTheDeckWithItsNuggetsInPlaceAndLeavesTheSourceAsItIs() throws IOException {
-        run(BASE, Slidev.BUILD, DECK);
+        run(BASE, Slidev.BUILD, DECK.name());
 
         assertEquals(WITH_ITS_NUGGET, Files.readString(folder.resolve(WRITTEN)));
-        assertTrue(Files.readString(folder.resolve(JOURNEY)).contains("nugget:"));
+        assertEquals(DECK.text(), Files.readString(folder.resolve(deck(DECK.name()))));
     }
 
     @Test
     void buildBuildsTheImageOfTheDockerfileThenTheDeckAsASiteUnderTheBaseAndItsName() {
-        run(BASE, Slidev.BUILD, DECK);
+        run(BASE, Slidev.BUILD, DECK.name());
 
-        assertEquals(
-                List.of(
-                        IMAGE_BUILT,
-                        PLAYED_ONCE
-                                + " -v ~/build/site:/site archie-slidev build journey.md"
-                                + " --base /tool/journey/ --out /site/journey"),
-                commands);
-        assertEquals("build/site/journey\n", printed());
+        assertEquals(List.of(IMAGE_BUILT, siteBuilt(BASE, DECK.name())), commands);
+        assertEquals(lines(site(DECK.name())), printed());
     }
 
     @Test
     void theImageTakesItsBaseFromTheMirrorThePersonNamesForTheRegistryOfMicrosoft() {
-        named.put("MCR", "mirror.example/microsoft/");
+        named.put(Slidev.MIRROR, A_MIRROR);
 
-        run(BASE, Slidev.BUILD, DECK);
+        run(BASE, Slidev.BUILD, DECK.name());
 
-        assertEquals(
-                "docker build -q -t archie-slidev --build-arg MCR=mirror.example/microsoft/ -f ~/"
-                        + DOCKERFILE
-                        + " ~/"
-                        + DECKS,
-                commands.get(0));
+        assertEquals(imageBuiltFrom(A_MIRROR), commands.get(0));
     }
 
     @Test
     void buildWithoutADeckBuildsEveryDeckAndWithoutABaseUnderTheRootOfAHost() {
         run(null, Slidev.BUILD);
 
-        assertEquals("build/site/guide\nbuild/site/journey\n", printed());
-        assertTrue(commands.get(1).endsWith("--base /guide/ --out /site/guide"), commands.get(1));
+        assertEquals(lines(site(GUIDE.name()), site(DECK.name())), printed());
+        assertTrue(commands.get(1).endsWith(servedUnder(ROOT, GUIDE.name())), commands.get(1));
     }
 
     @Test
     void aBaseIsServedWithASlashAtBothEnds() {
-        run("tool", Slidev.BUILD, DECK);
+        run(TOOL, Slidev.BUILD, DECK.name());
 
-        assertTrue(commands.get(1).contains("--base /tool/journey/ "), commands.get(1));
+        assertTrue(commands.get(1).endsWith(servedUnder(BASE, DECK.name())), commands.get(1));
     }
 
     @Test
     void upStartsTheDeckOnItsPortAndPrintsItsAddress() {
-        run(null, Archie.UP, DECK);
+        run(null, Archie.UP, DECK.name());
 
-        assertEquals(
-                List.of(
-                        IMAGE_BUILT,
-                        "docker ps --filter name=archie-slidev- --format {{.Names}}",
-                        "docker run -d --rm --name archie-slidev-journey"
-                                + " -p 127.0.0.1:3333:3333"
-                                + MOUNTS
-                                + " archie-slidev journey.md --remote --port=3333"),
-                commands);
-        assertEquals(UP, printed());
+        assertEquals(List.of(IMAGE_BUILT, DECKS_UP, played(DECK.name(), PORT)), commands);
+        assertEquals(lines(address(DECK.name(), PORT)), printed());
     }
 
     @Test
     void theSettingNamesTheOnePortEveryDeckPlaysOn() throws IOException {
-        Files.writeString(folder.resolve(SETTINGS), DOCKERFILE_OF_ITS_OWN + "  port: 4000\n");
+        thePortIs(A_PORT);
 
-        run(null, Archie.UP, DECK);
+        run(null, Archie.UP, DECK.name());
 
-        String started = commands.get(commands.size() - 1);
-        assertTrue(started.contains(" -p 127.0.0.1:4000:4000 "), started);
-        assertTrue(started.endsWith(" --port=4000"), started);
-        assertEquals("journey\thttp://localhost:4000\n", printed());
+        assertEquals(played(DECK.name(), ANOTHER_PORT), commands.get(commands.size() - 1));
+        assertEquals(lines(address(DECK.name(), ANOTHER_PORT)), printed());
 
         out.reset();
-        up = "archie-slidev-guide\n";
+        up = containers(GUIDE.name());
         run(null, Archie.CHECK);
-        assertEquals("guide\thttp://localhost:4000\n", printed());
+        assertEquals(lines(address(GUIDE.name(), ANOTHER_PORT)), printed());
     }
 
     @Test
     void upStopsTheDeckThatPlaysBeforeItStartsAnother() {
-        up = "archie-slidev-guide\n";
+        up = containers(GUIDE.name());
 
-        run(null, Archie.UP, DECK);
+        run(null, Archie.UP, DECK.name());
 
-        int stopped = commands.indexOf("docker stop archie-slidev-guide");
+        int stopped = commands.indexOf(stops(GUIDE.name()));
         assertTrue(stopped >= 0, commands.toString());
-        assertTrue(commands.get(stopped + 1).startsWith("docker run -d "), commands.toString());
+        assertEquals(played(DECK.name(), PORT), commands.get(stopped + 1), commands.toString());
     }
 
     @Test
     void upWithoutADeckPlaysTheDeckThatWasChangedLast() throws IOException {
-        Files.setLastModifiedTime(folder.resolve(JOURNEY), FileTime.fromMillis(1_000));
-        Files.setLastModifiedTime(folder.resolve(GUIDE), FileTime.fromMillis(2_000));
+        Files.setLastModifiedTime(folder.resolve(deck(DECK.name())), FileTime.fromMillis(1_000));
+        Files.setLastModifiedTime(folder.resolve(deck(GUIDE.name())), FileTime.fromMillis(2_000));
 
         run(null, Archie.UP);
 
-        assertEquals("guide\thttp://localhost:3333\n", printed());
+        assertEquals(lines(address(GUIDE.name(), PORT)), printed());
+    }
+
+    static List<String> noPorts() {
+        return SlidevFixtures.NO_PORTS;
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"hat", "0", "65536", "-1", "3030.5"})
+    @MethodSource("noPorts")
     void aPortThatIsNoneIsRefusedWithTheNameOfTheSetting(String port) throws IOException {
-        Files.writeString(
-                folder.resolve(SETTINGS), DOCKERFILE_OF_ITS_OWN + "  port: " + port + "\n");
+        thePortIs(port);
 
         Refused refused = assertThrows(Refused.class, () -> run(null, Archie.CHECK));
 
-        assertEquals(Slidev.NO_PORT.formatted(SETTINGS, Slidev.PORT, port), refused.getMessage());
+        assertEquals(
+                Slidev.NO_PORT.formatted(Init.SETTINGS, Slidev.PORT, port), refused.getMessage());
     }
 
     @Test
     void upOfADeckThatIsUpWritesItAgainAndStartsNoSecondOne() throws IOException {
-        up = "archie-slidev-journey\n";
+        up = containers(DECK.name());
         Files.createDirectories(folder.resolve(WRITTEN).getParent());
-        Files.writeString(folder.resolve(WRITTEN), "stale\n");
+        Files.writeString(folder.resolve(WRITTEN), STALE);
 
-        run(null, Archie.UP, DECK);
+        run(null, Archie.UP, DECK.name());
 
-        assertFalse(commands.stream().anyMatch(command -> command.startsWith("docker run")));
+        assertFalse(commands.stream().anyMatch(command -> command.startsWith(RUNS)));
         assertEquals(WITH_ITS_NUGGET, Files.readString(folder.resolve(WRITTEN)));
-        assertEquals(UP, printed());
+        assertEquals(lines(address(DECK.name(), PORT)), printed());
     }
 
     @Test
     void checkPrintsALinePerDeckThatIsUpOrThatNoneIsAndIsNeverRed() {
         run(null, Archie.CHECK);
-        assertEquals(Slidev.NONE_UP + "\n", printed());
+        assertEquals(lines(Slidev.NONE_UP), printed());
 
         out.reset();
-        up = "archie-slidev-guide\narchie-slidev-journey\n";
+        up = containers(GUIDE.name(), DECK.name());
         run(null, Archie.CHECK);
-        assertEquals("guide\thttp://localhost:3333\n" + UP, printed());
+        assertEquals(lines(address(GUIDE.name(), PORT), address(DECK.name(), PORT)), printed());
     }
 
     @Test
     void listPrintsTheDecksByNameALineEachWithItsTitleAndAsksDockerNothing() throws IOException {
-        Files.writeString(
-                folder.resolve(GUIDE),
-                "---\ntheme: default\ntitle: \"archie, the user guide\"\n---\n\n# archie\n");
+        Files.writeString(folder.resolve(deck(GUIDE.name())), TITLED_IN_ITS_FIRST_LINES);
 
         run(null, Slidev.LIST);
 
-        assertEquals("guide\tarchie, the user guide\njourney\tThe journey\n", printed());
+        assertEquals(
+                lines(listed(GUIDE.name(), THE_USER_GUIDE), listed(DECK.name(), DECK.title())),
+                printed());
         assertEquals(List.of(), commands);
     }
 
     @Test
     void listInAFolderWithoutDecksSaysSoAndIsNotRed() throws IOException {
-        Files.delete(folder.resolve(JOURNEY));
-        Files.delete(folder.resolve(GUIDE));
+        Files.delete(folder.resolve(deck(DECK.name())));
+        Files.delete(folder.resolve(deck(GUIDE.name())));
 
         run(null, Slidev.LIST);
 
-        assertEquals(Slidev.NO_DECKS.formatted(DECKS) + "\n", printed());
+        assertEquals(lines(Slidev.NO_DECKS.formatted(DECKS)), printed());
     }
 
     @Test
     void upWithoutADeckInAFolderWithoutDecksSaysSoAndIsNotRed() throws IOException {
-        Files.delete(folder.resolve(JOURNEY));
-        Files.delete(folder.resolve(GUIDE));
+        Files.delete(folder.resolve(deck(DECK.name())));
+        Files.delete(folder.resolve(deck(GUIDE.name())));
 
         run(null, Archie.UP);
 
-        assertEquals(Slidev.NO_DECKS.formatted(DECKS) + "\n", printed());
+        assertEquals(lines(Slidev.NO_DECKS.formatted(DECKS)), printed());
         assertEquals(List.of(), commands);
     }
 
     @Test
     void downStopsTheDecksThatAreUp() {
-        up = "archie-slidev-journey\n";
+        up = containers(DECK.name());
 
         run(null, Archie.DOWN);
 
-        assertEquals("docker stop archie-slidev-journey", commands.get(commands.size() - 1));
-        assertEquals("journey\n", printed());
+        assertEquals(stops(DECK.name()), commands.get(commands.size() - 1));
+        assertEquals(lines(DECK.name()), printed());
     }
 
     @Test
     void exportWritesADeckAsAPdfAndAsAPowerPointWithEditableText() {
-        run(null, Slidev.EXPORT, DECK);
+        run(null, Slidev.EXPORT, DECK.name());
 
-        String run = PLAYED_ONCE + " -v ~/" + EXPORTS + ":/pdf archie-slidev";
         assertEquals(
-                List.of(
-                        IMAGE_BUILT,
-                        run
-                                + " export journey.md --wait 3000 --timeout 120000"
-                                + " --output /pdf/journey.pdf",
-                        run
-                                + " export journey.md --format pptx-editable --wait 3000"
-                                + " --timeout 120000 --output /pdf/journey.pptx"),
+                List.of(IMAGE_BUILT, exportedAsPdf(DECK.name()), exportedAsPowerPoint(DECK.name())),
                 commands);
-        assertEquals(EXPORTS + "/journey.pdf\n" + EXPORTS + "/journey.pptx\n", printed());
+        assertEquals(lines(pdf(DECK.name()), powerPoint(DECK.name())), printed());
     }
 
     @Test
     void aDeckTheFolderHasNotIsRefusedWithTheOnesItHas() {
-        Refused refused = assertThrows(Refused.class, () -> run(null, Archie.UP, "nowhere"));
+        Refused refused = assertThrows(Refused.class, () -> run(null, Archie.UP, NOWHERE));
 
         assertEquals(
-                "no deck nowhere in " + DECKS + "; it has: guide, journey", refused.getMessage());
+                Slidev.NO_DECK.formatted(
+                        NOWHERE, DECKS, Refused.itHas(List.of(GUIDE.name(), DECK.name()))),
+                refused.getMessage());
     }
 
     @Test
@@ -327,12 +312,12 @@ class SlidevTest {
                                         null,
                                         List.of(Slidev.BUILD)));
 
-        assertTrue(refused.getMessage().startsWith("docker build "), refused.getMessage());
+        assertTrue(refused.getMessage().startsWith(BUILDS), refused.getMessage());
     }
 
     @Test
     void withoutADockerfileOfYourOwnTheRefusalNamesTheSetting() throws IOException {
-        Files.delete(folder.resolve(SETTINGS));
+        Files.delete(folder.resolve(Init.SETTINGS));
 
         Refused refused = assertThrows(Refused.class, () -> run(null, Slidev.BUILD));
 

@@ -20,6 +20,7 @@ points the review of a pull request at this skill and the skills it checks.
 
 | Check | Holds |
 |---|---|
+| `CLAUDE.md`, The ground rules of the design | a round trip changes nothing; nothing breaks, and nothing is lost; a command reads as `git` and `gh` read; the help says what a command takes. The rows of the `software-factory` skill, The round trip and The command line, are read against the diff, each with the test that holds it |
 | `dry` | every fact has one home; a copy is found with `grep` across `src/main`, the test fixtures, the tests, and the configuration before it is called new |
 | `testing` | test first; every test has a reason; a behaviour is proven once, at the lowest level |
 | `code-comments` | every comment the change adds or touches, by the skill's check |
@@ -29,7 +30,7 @@ points the review of a pull request at this skill and the skills it checks.
 
 | Severity | Holds |
 |---|---|
-| Blocker | wrong behaviour, a secret in code, an unkeyed record, an exception that bypasses the error handler |
+| Blocker | a gap against a ground rule of the design, cited with the row it breaks and the test that is missing; wrong behaviour, a secret in code, an unkeyed record, an exception that bypasses the error handler |
 | Major | a breach of `dry`, cited with both places and the home the knowledge should have; a test without a reason or a proof above its lowest level, cited with the level that proves it; a behaviour without its test, cited with the test that is missing; a breach of a README rule |
 | Minor | a comment against `code-comments`, readability, naming, a better Java 25 construct |
 | Nit | style Spotless does not catch |

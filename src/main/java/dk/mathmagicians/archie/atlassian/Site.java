@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie.atlassian;
 
+import dk.mathmagicians.archie.Archie;
 import dk.mathmagicians.archie.Refused;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -38,6 +39,11 @@ interface Site {
         return at.isMissingNode() || at.isNull() ? "" : at.asString();
     }
 
+    /// A host without the slashes it ends with: a path is added to it.
+    static String bare(String host) {
+        return host.replaceAll("/+$", "");
+    }
+
     /// The site of the host over HTTP. The cloud id is asked of the host where none is given.
     static Site of(String product, String host, String user, String token, String cloudId) {
         return new OverHttp(product, host, user, token, cloudId);
@@ -45,7 +51,11 @@ interface Site {
 
     final class OverHttp implements Site {
 
-        private static final String GATEWAY = "https://api.atlassian.com/ex/%s/%s";
+        /// where the path of a product starts at the gateway
+        private static final String EX = "/ex/";
+
+        private static final String GATEWAY = "https://api.atlassian.com" + EX + "%s/%s";
+        private static final String AS_JSON = "application/json";
         private static final String TENANT = "/_edge/tenant_info";
         private static final String FAILED = "%s %s failed, %d: %s";
         private static final String MAY_NOT =
@@ -63,7 +73,7 @@ interface Site {
 
         OverHttp(String product, String host, String user, String token, String cloudId) {
             this.product = product;
-            this.host = host.replaceAll("/+$", "");
+            this.host = bare(host);
             this.basic =
                     "Basic "
                             + Base64.getEncoder()
@@ -84,7 +94,7 @@ interface Site {
             String answer =
                     answer(
                             request(url(path))
-                                    .header("Content-Type", "application/json")
+                                    .header(Archie.CONTENT_TYPE, AS_JSON)
                                     .method(
                                             method,
                                             HttpRequest.BodyPublishers.ofString(
@@ -95,12 +105,12 @@ interface Site {
 
         @Override
         public JsonNode attach(String path, String name, byte[] file, String type, String comment) {
-            String boundary = "archie" + Long.toHexString(System.nanoTime());
+            String boundary = Archie.NAME + Long.toHexString(System.nanoTime());
             ByteArrayOutputStream form = new ByteArrayOutputStream();
             if (comment != null) {
                 form.writeBytes(field(boundary, "comment", comment));
             }
-            form.writeBytes(field(boundary, "minorEdit", "true"));
+            form.writeBytes(field(boundary, "minorEdit", String.valueOf(true)));
             form.writeBytes(
                     ("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"%s\"\r\n"
                                     + "Content-Type: %s\r\n\r\n")
@@ -112,7 +122,7 @@ interface Site {
                     answer(
                             request(url(path))
                                     .header(
-                                            "Content-Type",
+                                            Archie.CONTENT_TYPE,
                                             "multipart/form-data; boundary=" + boundary)
                                     // an upload of a form is taken without the check of a browser
                                     .header("X-Atlassian-Token", "nocheck")
@@ -144,15 +154,15 @@ interface Site {
                 }
                 gateway = GATEWAY.formatted(product, cloudId);
             }
-            String fromTheGateway = "/ex/" + product + "/";
+            String fromTheGateway = EX + product + "/";
             return path.startsWith(fromTheGateway)
-                    ? gateway.substring(0, gateway.indexOf("/ex/")) + path
+                    ? gateway.substring(0, gateway.indexOf(EX)) + path
                     : gateway + path;
         }
 
         private HttpRequest.Builder request(String url) {
             return HttpRequest.newBuilder(URI.create(url))
-                    .header("Accept", "application/json")
+                    .header("Accept", AS_JSON)
                     .header("Authorization", basic);
         }
 
@@ -174,7 +184,7 @@ interface Site {
                 throw new Refused(NO_ANSWER, request.method(), request.uri(), e.getMessage());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new Refused(NO_ANSWER, request.method(), request.uri(), "interrupted");
+                throw new Refused(NO_ANSWER, request.method(), request.uri(), Refused.INTERRUPTED);
             }
         }
     }

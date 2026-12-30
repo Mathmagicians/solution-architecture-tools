@@ -10,21 +10,48 @@ import java.util.List;
 /// `NuggetFixtures`, and what Jira gets by `WikiFixtures`.
 public final class FileFixtures {
 
+    /// what ends a line of a file
+    public static final String LINE_BREAK = "\n";
+
     private FileFixtures() {}
 
     /// The header of a file: a key and what it says, and the next key.
-    static List<String> header(String... keysAndValues) {
+    public static List<String> header(String... keysAndValues) {
         List<String> lines = new ArrayList<>(List.of(Pages.HEADER));
         for (int at = 0; at < keysAndValues.length; at += 2) {
-            lines.add("%s: %s".formatted(keysAndValues[at], keysAndValues[at + 1]));
+            lines.add(Pages.SAYS.formatted(keysAndValues[at], keysAndValues[at + 1]));
         }
         lines.add(Pages.HEADER);
         return lines;
     }
 
+    /// The name of a file in its tree: its folders, and the file.
+    static String path(String... parts) {
+        return String.join("/", parts);
+    }
+
     /// The name of a file of Markdown: its folders, and the file.
-    static String md(String... parts) {
-        return String.join("/", parts) + Pages.MD;
+    public static String md(String... parts) {
+        return path(parts) + Pages.MD;
+    }
+
+    /// A line of a difference as git shows one: a line that goes, and a line that comes.
+    static String goes(String line) {
+        return "-" + line;
+    }
+
+    static String comes(String line) {
+        return "+" + line;
+    }
+
+    /// The lines of a difference that go and that come, without the two that name its sides.
+    static List<String> changed(String difference) {
+        return difference
+                .lines()
+                .filter(line -> line.startsWith(goes("")) || line.startsWith(comes("")))
+                .filter(line -> !line.startsWith(goes(goes(""))))
+                .filter(line -> !line.startsWith(comes(comes(""))))
+                .toList();
     }
 
     /// The line a file names its page or its issue with.
@@ -32,20 +59,36 @@ public final class FileFixtures {
         return Pages.TITLE + title;
     }
 
-    static String comment(String holds) {
-        return "%s %s %s".formatted(Markdown.COMMENT_OPENS, holds, Markdown.COMMENT_CLOSES);
+    public static String comment(String holds) {
+        return String.join(" ", Markdown.COMMENT_OPENS, holds, Markdown.COMMENT_CLOSES);
     }
 
     /// A comment over two lines.
     static List<String> comment(String first, String last) {
         return List.of(
-                "%s %s".formatted(Markdown.COMMENT_OPENS, first),
-                "%s %s".formatted(last, Markdown.COMMENT_CLOSES));
+                String.join(" ", Markdown.COMMENT_OPENS, first),
+                String.join(" ", last, Markdown.COMMENT_CLOSES));
     }
 
     /// A code block: what follows the fence on its line, and the lines it holds.
-    static List<String> fence(String says, String... lines) {
+    public static List<String> fence(String says, String... lines) {
         return lines(Markdown.FENCE + says, List.of(lines), Markdown.FENCE);
+    }
+
+    /// What stands on one line, of a file and of a page: the parts of a line, and the lines of a
+    /// paragraph as a page joins them.
+    static String onOneLine(String... parts) {
+        return String.join(" ", parts);
+    }
+
+    /// The fence that names a file beside its page: the language, the file, and nothing in it.
+    static List<String> naming(String language, String file) {
+        return fence(onOneLine(language, file));
+    }
+
+    /// The fence of a drawing drawn from Mermaid: it names the drawing, and holds the Mermaid.
+    static List<String> mermaid(String drawing, List<String> lines) {
+        return lines(Pull.OF_MERMAID + drawing, lines, Markdown.FENCE);
     }
 
     /// The fence of a drawing of draw.io that is on its page: it names the drawing, and holds
@@ -60,9 +103,16 @@ public final class FileFixtures {
                 Markdown.OURS_MARK, ours, Markdown.BETWEEN_MARK, theirs, Markdown.THEIRS_MARK);
     }
 
+    /// A quote: each of its lines behind the mark, which stands alone where a line is empty.
+    static List<String> quote(Object... parts) {
+        return lines(parts).stream()
+                .map(line -> line.isEmpty() ? Markdown.QUOTE : Markdown.QUOTED + line)
+                .toList();
+    }
+
     /// A heading under the title.
-    static String heading(String text) {
-        return "## " + text;
+    public static String heading(String text) {
+        return Markdown.HEADING_MARK + text;
     }
 
     /// An item of a list.
@@ -80,23 +130,44 @@ public final class FileFixtures {
         return "1. " + text;
     }
 
-    static String bold(String text) {
+    public static String bold(String text) {
         return "**%s**".formatted(text);
     }
 
     /// Text as code, within a line.
-    static String code(String text) {
+    public static String code(String text) {
         return "`%s`".formatted(text);
     }
 
-    static String link(String label, String address) {
-        return "[%s](%s)".formatted(label, address);
+    public static String link(String label, String address) {
+        return FromStorage.LINKED.formatted(label, address);
+    }
+
+    /// An anchor, the place of a page a link leads to, by its name.
+    static String anchor(String name) {
+        return Markdown.ANCHOR.formatted(name);
+    }
+
+    /// Where a link to an anchor leads: the file of its page, none for the page that links, and the
+    /// name of the anchor.
+    public static String anchorOf(String file, String name) {
+        return file + Markdown.AT_ANCHOR + name;
+    }
+
+    /// The name of a page in double brackets: a link to it.
+    static String inBrackets(String name) {
+        return Markdown.IN_BRACKETS.formatted(name);
     }
 
     /// A row of a table, a cell each.
-    static String row(String... cells) {
-        String between = " %s ".formatted(Markdown.BAR);
-        return "%s %s %s".formatted(Markdown.BAR, String.join(between, cells), Markdown.BAR);
+    public static String row(String... cells) {
+        String between = " " + Markdown.BAR + " ";
+        return String.join(" ", Markdown.BAR, String.join(between, cells), Markdown.BAR);
+    }
+
+    /// The first row of a table without a header, for that many columns: its cells are empty.
+    static String emptyRow(int columns) {
+        return Markdown.BAR + (" " + Markdown.BAR).repeat(columns);
     }
 
     /// The line under the first row of a table, for that many columns.
@@ -114,7 +185,7 @@ public final class FileFixtures {
     }
 
     /// The parts as lines: a part is a line, or lines, or parts again.
-    static List<String> lines(Object... parts) {
+    public static List<String> lines(Object... parts) {
         List<String> lines = new ArrayList<>();
         for (Object part : parts) {
             if (part instanceof List<?> many) {
@@ -126,9 +197,14 @@ public final class FileFixtures {
         return lines;
     }
 
+    /// The parts as a text, a line each, without the line break that closes a file.
+    public static String text(Object... parts) {
+        return String.join(LINE_BREAK, lines(parts));
+    }
+
     /// The parts as the text of a file, each line closed.
     public static String file(Object... parts) {
-        return String.join("\n", lines(parts)) + "\n";
+        return text(parts) + LINE_BREAK;
     }
 
     /// What a command printed, a line each.

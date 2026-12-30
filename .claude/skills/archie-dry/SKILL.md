@@ -23,11 +23,13 @@ in the change that finds it, and never an open question.
 - A word that is two facts has two names: the folder `build` and the command `build` are not one constant.
 - What repeats with one part that changes is a format with a name, `"docs/%s/README.md"`, and each place fills
   it in.
-- A value a test invents and uses twice, a title, a text, a name of a file, is named once, in the test or in
-  its fixture.
+- A value a test invents, a title, a text, a name of a file, is named once, in a factory of the tests. A test
+  class holds no constant of its own.
 - An annotation takes the constant too: a list of cases names what the code names.
-- A test builds what it needs with a factory or a builder, in the words the code reads it by: a file, an
-  answer of a site, a line a command prints. A text typed whole in a test is a factory that is missing.
+- A test builds what it needs with a builder or a factory, in the words the code reads it by: a file, an
+  answer of a site, a line a command prints. It takes the builder and the value of the code where the code has
+  one, and a factory of the tests where it has none. A text typed by hand in a test is a factory that is
+  missing.
 - What a test proves stays typed, once, on the side of the test: the text another program gets, a format, a
   command line, stands in a fixture, and is never built by the code it proves.
 - A file that is touched is fixed as a whole: every literal in it that breaks these rules, in the same

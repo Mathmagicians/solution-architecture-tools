@@ -28,6 +28,13 @@ public final class Account {
     /// the file is its owner's, to read and to write
     static final String OWNERS = "rw-------";
 
+    /// A line of the file: a name and its value, with what stands between them, and what opens a
+    /// line that is a comment.
+    private static final String IS = "=";
+
+    static final String LINE = "%s" + IS + "%s";
+    private static final String COMMENT = "#";
+
     private final Path folder;
     private final Path home;
     private final UnaryOperator<String> environment;
@@ -67,7 +74,7 @@ public final class Account {
             Path absolute = file.toAbsolutePath();
             Process git =
                     new ProcessBuilder(
-                                    "git",
+                                    Archie.GIT,
                                     "ls-files",
                                     "--error-unmatch",
                                     absolute.getFileName().toString())
@@ -118,7 +125,7 @@ public final class Account {
     /// Answers whether the file changed. A file that is not there is written for its owner only.
     boolean put(boolean ofTheHomeFolder, String name, String value) {
         Path file = file(ofTheHomeFolder);
-        String line = name + "=" + value;
+        String line = LINE.formatted(name, value);
         try {
             if (!Files.isRegularFile(file)) {
                 Files.createDirectories(file.toAbsolutePath().getParent());
@@ -169,8 +176,8 @@ public final class Account {
     }
 
     private static boolean names(String line, String name) {
-        int equals = line.indexOf('=');
-        return !line.startsWith("#")
+        int equals = line.indexOf(IS);
+        return !line.startsWith(COMMENT)
                 && equals > 0
                 && line.substring(0, equals).strip().equals(name);
     }
@@ -186,7 +193,7 @@ public final class Account {
         try {
             for (String line : Files.readAllLines(file)) {
                 if (names(line, name)) {
-                    String value = line.substring(line.indexOf('=') + 1).strip();
+                    String value = line.substring(line.indexOf(IS) + IS.length()).strip();
                     return value.isEmpty() ? null : value;
                 }
             }

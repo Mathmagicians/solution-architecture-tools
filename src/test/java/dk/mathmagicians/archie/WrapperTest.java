@@ -36,14 +36,18 @@ class WrapperTest {
         }
     }
 
+    /// The ends of a line, typed here: that every line of the twin has the one `cmd` reads is what
+    /// the test proves.
     @Test
     void theTwinForWindowsEndsEveryLineAsCmdReadsIt() throws IOException {
+        String ofCmd = "\r\n";
         String twin = written(Wrapper.FOR_WINDOWS);
 
-        assertTrue(twin.contains("\r\n"), "no line ends with a carriage return and a line feed");
-        assertFalse(twin.replace("\r\n", "").contains("\n"), "a line ends with a line feed only");
+        assertTrue(twin.contains(ofCmd), "no line ends with a carriage return and a line feed");
+        assertFalse(twin.replace(ofCmd, "").contains("\n"), "a line ends with a line feed only");
     }
 
+    /// The carriage return, typed here: that no line of the script has one is what the test proves.
     @Test
     void theScriptOfAShellEndsNoLineWithACarriageReturn() throws IOException {
         assertFalse(written(Wrapper.SCRIPT).contains("\r"));
@@ -64,12 +68,13 @@ class WrapperTest {
                 "JAVA_HOME"
             })
     void theScriptAndItsTwinShareWhatTheyReadAndWhatTheySay(String shared) throws IOException {
-        assertTrue(written(Wrapper.SCRIPT).contains(shared), Wrapper.SCRIPT + " has no: " + shared);
-        assertTrue(
-                written(Wrapper.FOR_WINDOWS).contains(shared),
-                Wrapper.FOR_WINDOWS + " has no: " + shared);
+        for (String script : List.of(Wrapper.SCRIPT, Wrapper.FOR_WINDOWS)) {
+            assertTrue(written(script).contains(shared), script + " has no: " + shared);
+        }
     }
 
+    /// The folder as each script names it, typed here: that the two name the same one is what the
+    /// test proves.
     @Test
     void theScriptAndItsTwinKeepTheJarInTheSameFolderOfThePerson() throws IOException {
         assertTrue(written(Wrapper.SCRIPT).contains("$HOME/.cache/archiew"));

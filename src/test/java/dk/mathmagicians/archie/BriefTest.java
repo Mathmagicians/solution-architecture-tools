@@ -3,6 +3,23 @@ package dk.mathmagicians.archie;
 import static dk.mathmagicians.archie.AdrFixtures.key;
 import static dk.mathmagicians.archie.AdrFixtures.lines;
 import static dk.mathmagicians.archie.AdrFixtures.ofTheTool;
+import static dk.mathmagicians.archie.BriefFixtures.ANOTHER;
+import static dk.mathmagicians.archie.BriefFixtures.ANSWERED;
+import static dk.mathmagicians.archie.BriefFixtures.ANSWERED_WITH_MORE;
+import static dk.mathmagicians.archie.BriefFixtures.A_PROMPT;
+import static dk.mathmagicians.archie.BriefFixtures.A_VERSION;
+import static dk.mathmagicians.archie.BriefFixtures.ENDED_RED;
+import static dk.mathmagicians.archie.BriefFixtures.NOR_THIS_DETAIL;
+import static dk.mathmagicians.archie.BriefFixtures.NO_DETAIL;
+import static dk.mathmagicians.archie.BriefFixtures.NO_SIZE;
+import static dk.mathmagicians.archie.BriefFixtures.NO_SUCH_PROGRAM;
+import static dk.mathmagicians.archie.BriefFixtures.OF_THIS_REPOSITORY;
+import static dk.mathmagicians.archie.BriefFixtures.THE_NAMED_BRIEF;
+import static dk.mathmagicians.archie.BriefFixtures.WHAT_IS_BRIEFED;
+import static dk.mathmagicians.archie.BriefFixtures.WORDS;
+import static dk.mathmagicians.archie.BriefFixtures.opens;
+import static dk.mathmagicians.archie.SettingsFixtures.NOWHERE;
+import static dk.mathmagicians.archie.SettingsFixtures.OURS;
 import static dk.mathmagicians.archie.SettingsFixtures.settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -23,17 +40,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class BriefTest {
-
-    /// what is briefed, as the words of the command and as the program is asked for it
-    private static final List<String> WORDS = List.of("the pages", "of Confluence");
-
-    private static final String WHAT_IS_BRIEFED = String.join(" ", WORDS);
-    private static final String OURS = "our own brief\n";
-    private static final String ANOTHER = "another";
-    private static final String A_VERSION = "2.1.0 (Claude Code)";
-
-    /// how a skill opens: its name, in the header claude reads
-    private static final String OPENS = "---\nname: %s\n";
 
     @TempDir Path folder;
 
@@ -123,27 +129,24 @@ class BriefTest {
 
     @Test
     void thePromptIsTheFileTheSettingNamesBeforeTheSkillOfTheFolder() throws IOException {
-        String named = "docs/brief.md";
-        String ofTheFile = "the named brief\n";
-        theBriefsAreOn(key(Brief.AI_PROMPT), named);
+        theBriefsAreOn(key(Brief.AI_PROMPT), A_PROMPT);
         theSkillOfTheFolderIs(OURS);
-        Path file = folder.resolve(named);
+        Path file = folder.resolve(A_PROMPT);
         Files.createDirectories(file.getParent());
-        Files.writeString(file, ofTheFile);
+        Files.writeString(file, THE_NAMED_BRIEF);
 
         brief(null, null, WHAT_IS_BRIEFED);
 
-        assertEquals(ofTheFile, prompt());
+        assertEquals(THE_NAMED_BRIEF, prompt());
     }
 
     @Test
     void aPromptTheSettingNamesThatIsNotThereIsRefusedWithTheSetting() throws IOException {
-        String nowhere = "nowhere.md";
-        theBriefsAreOn(key(Brief.AI_PROMPT), nowhere);
+        theBriefsAreOn(key(Brief.AI_PROMPT), NOWHERE);
 
         Refused refused = assertThrows(Refused.class, () -> brief(null, null, WHAT_IS_BRIEFED));
 
-        String noFile = Refused.noFile(folder.resolve(nowhere)).getMessage();
+        String noFile = Refused.noFile(folder.resolve(NOWHERE)).getMessage();
         assertEquals(
                 Brief.NO_PROMPT.formatted(Init.SETTINGS, Brief.AI_PROMPT, noFile),
                 refused.getMessage());
@@ -154,9 +157,10 @@ class BriefTest {
     void thePromptTheToolBringsIsTheSkillAndNamesNobody() {
         String seed = Brief.seed();
 
-        assertTrue(seed.startsWith(OPENS.formatted(Brief.NAME)), seed.substring(0, 40));
-        assertFalse(seed.contains("themathmagician"));
-        assertFalse(seed.contains("CLAUDE.md"));
+        assertTrue(seed.startsWith(opens(Brief.NAME)), seed.substring(0, 40));
+        for (String named : OF_THIS_REPOSITORY) {
+            assertFalse(seed.contains(named), named);
+        }
     }
 
     @Test
@@ -173,7 +177,9 @@ class BriefTest {
         String size = ofTheTool(Brief.SIZE);
         String detail = ofTheTool(Brief.DETAIL);
         return Stream.of(
-                Arguments.of("huge", detail), Arguments.of(size, "6"), Arguments.of(size, "deep"));
+                Arguments.of(NO_SIZE, detail),
+                Arguments.of(size, NO_DETAIL),
+                Arguments.of(size, NOR_THIS_DETAIL));
     }
 
     @ParameterizedTest
@@ -200,7 +206,7 @@ class BriefTest {
     @Test
     void aProgramThatEndsRedIsRefusedWithItsCode() throws IOException {
         theBriefsAreOn();
-        ended = 3;
+        ended = ENDED_RED;
 
         Refused refused = assertThrows(Refused.class, () -> brief(null, null, WHAT_IS_BRIEFED));
 
@@ -211,8 +217,7 @@ class BriefTest {
 
     @Test
     void aProgramThatIsNotOnTheMachineIsRefusedWithTheSettingThatNamesIt() throws IOException {
-        String noSuchProgram = "archie-has-no-such-program";
-        theBriefsAreOn(key(Brief.PROGRAM), noSuchProgram);
+        theBriefsAreOn(key(Brief.PROGRAM), NO_SUCH_PROGRAM);
 
         Refused refused =
                 assertThrows(
@@ -226,11 +231,11 @@ class BriefTest {
                                         null,
                                         List.of(WHAT_IS_BRIEFED)));
 
-        assertEquals(Brief.notThere(noSuchProgram).getMessage(), refused.getMessage());
+        assertEquals(Brief.notThere(NO_SUCH_PROGRAM).getMessage(), refused.getMessage());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {A_VERSION + "\n", A_VERSION + "\nand a second line\n"})
+    @ValueSource(strings = {ANSWERED, ANSWERED_WITH_MORE})
     void checkSaysTheVersionTheProgramAnswersWith(String answered) throws IOException {
         theBriefsAreOn();
         String program = ofTheTool(Brief.PROGRAM);

@@ -1,166 +1,397 @@
 package dk.mathmagicians.archie;
 
+import static dk.mathmagicians.archie.AdrFixtures.path;
+import static dk.mathmagicians.archie.AdrFixtures.twoSets;
+import static dk.mathmagicians.archie.CommandFixtures.lines;
+import static dk.mathmagicians.archie.Gnomes.GUILD;
+import static dk.mathmagicians.archie.SettingsFixtures.ANOTHER_WIDTH;
+import static dk.mathmagicians.archie.SettingsFixtures.ANYTHING;
+import static dk.mathmagicians.archie.SettingsFixtures.A_FOLDER;
+import static dk.mathmagicians.archie.SettingsFixtures.A_WIDTH;
+import static dk.mathmagicians.archie.SettingsFixtures.HERE;
+import static dk.mathmagicians.archie.SettingsFixtures.NOR_THIS;
+import static dk.mathmagicians.archie.SettingsFixtures.NOWHERE;
+import static dk.mathmagicians.archie.SettingsFixtures.NO_SETTING;
+import static dk.mathmagicians.archie.SettingsFixtures.NO_SETTING_AT_THE_TOP;
+import static dk.mathmagicians.archie.SettingsFixtures.THUMB;
+import static dk.mathmagicians.archie.SettingsFixtures.aSizeOfTheTool;
+import static dk.mathmagicians.archie.SettingsFixtures.named;
+import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
+import static dk.mathmagicians.archie.SettingsFixtures.settings;
+import static dk.mathmagicians.archie.SlidevFixtures.ANOTHER_PLACE;
+import static dk.mathmagicians.archie.SourcesFixtures.A_MARK;
+import static dk.mathmagicians.archie.SourcesFixtures.A_NUMBER;
+import static dk.mathmagicians.archie.SourcesFixtures.ITS_TWO_FACTS;
+import static dk.mathmagicians.archie.SourcesFixtures.LADDER;
+import static dk.mathmagicians.archie.SourcesFixtures.NO_FACTS;
+import static dk.mathmagicians.archie.SourcesFixtures.SHOVEL;
+import static dk.mathmagicians.archie.SourcesFixtures.SOURCES;
+import static dk.mathmagicians.archie.SourcesFixtures.THE_WAY_OUT;
+import static dk.mathmagicians.archie.SourcesFixtures.naming;
+import static dk.mathmagicians.archie.SourcesFixtures.remark;
+import static dk.mathmagicians.archie.SourcesFixtures.theTwoFacts;
+import static dk.mathmagicians.archie.SourcesFixtures.twoFacts;
+import static dk.mathmagicians.archie.SourcesFixtures.typed;
+import static dk.mathmagicians.archie.SourcesFixtures.typing;
+import static dk.mathmagicians.archie.SourcesFixtures.typingABlock;
+import static dk.mathmagicians.archie.SourcesFixtures.written;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dk.mathmagicians.archie.atlassian.Anchors;
 import dk.mathmagicians.archie.atlassian.Confluence;
+import dk.mathmagicians.archie.atlassian.FileFixtures;
+import dk.mathmagicians.archie.atlassian.Jira;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class LintTest {
-
-    private static final String SETTINGS = Init.SETTINGS;
-    private static final int OK = 0;
-    private static final int REFUSED = 1;
-    private static final String NOWHERE = "pages/mirrored";
 
     @TempDir Path folder;
 
     private final Printed out = new Printed();
     private final Printed err = new Printed();
 
+    private int lint(SettingsFixtures settings) throws IOException {
+        return lint(settings.text());
+    }
+
     private int lint(String settings) throws IOException {
-        Files.writeString(folder.resolve(SETTINGS), settings);
-        return tool().run("lint");
+        Files.writeString(folder.resolve(Init.SETTINGS), settings);
+        return tool().run(Archie.LINT);
     }
 
     private Archie tool() {
         return new Archie(out.stream(), err.stream(), false, folder, AccountTest.of(folder));
     }
 
+    /// The sources of the folder are linted: the setting names their folder.
+    private int lintTheSources() throws IOException {
+        return lint(settings().with(Lint.SOURCES, SOURCES));
+    }
+
     /// A finding as it is printed: its line of the settings, the setting, and what fails.
     private static String finding(int line, String setting, String fails) {
-        return Lint.FINDING.formatted(SETTINGS, line, setting, fails) + "\n";
+        return finding(Init.SETTINGS, line, setting, fails);
+    }
+
+    /// A finding of a file: its line, what it is about, and what fails.
+    private static String finding(String file, int line, String about, String fails) {
+        return lines(Lint.FINDING.formatted(file, line, about, fails));
+    }
+
+    /// The settings with what each says, which no test reads: a setting, what it says, and the next
+    /// setting.
+    private static String[] sayingAnything(String... settings) {
+        return Stream.of(settings)
+                .flatMap(setting -> Stream.of(setting, ANYTHING))
+                .toArray(String[]::new);
     }
 
     @Test
     void theSettingsAsInitWritesThemHaveNoFinding() {
         Archie tool = tool();
-        tool.run("init");
+        tool.run(Init.COMMAND);
         out.reset();
         err.reset();
 
-        assertEquals(OK, tool.run("lint"), err.text());
+        assertEquals(Archie.OK, tool.run(Archie.LINT), err.text());
         assertEquals("", out.text() + err.text());
     }
 
+    /// The settings the template or the defaults name, a section each.
+    static Stream<String> theSettingsOfASection() {
+        return Stream.of(
+                        ofASite(),
+                        settings()
+                                .on(
+                                        Confluence.COMMAND,
+                                        Confluence.ROOT_PAGE,
+                                        ANYTHING,
+                                        Confluence.DEFAULT_STATUS,
+                                        ANYTHING,
+                                        Confluence.JIRA_SERVER,
+                                        ANYTHING,
+                                        Confluence.DRAWIO_MACRO,
+                                        ANYTHING,
+                                        Confluence.MIRRORED_FILES,
+                                        HERE),
+                        settings()
+                                .section(
+                                        Adr.COMMAND,
+                                        sayingAnything(
+                                                Adr.RECORDS,
+                                                Adr.DRAFT,
+                                                Adr.IN_REVIEW,
+                                                Adr.DECIDED)),
+                        settings()
+                                .on(
+                                        Slidev.SECTION,
+                                        sayingAnything(
+                                                Slidev.DECKS,
+                                                Slidev.PORT,
+                                                Slidev.SITE,
+                                                Slidev.BASE,
+                                                Slidev.EXPORTS)),
+                        settings()
+                                .on(
+                                        Diagrams.SECTION,
+                                        sayingAnything(
+                                                Diagrams.SOURCES,
+                                                Diagrams.DRAWINGS,
+                                                Diagrams.PORT,
+                                                Diagrams.IMAGE,
+                                                Diagrams.MERMAID_IMAGE)),
+                        settings().off(Jira.COMMAND, sayingAnything(Jira.PROJECT)),
+                        settings()
+                                .on(
+                                        Brief.SECTION,
+                                        sayingAnything(Brief.PROGRAM, Brief.SIZE, Brief.DETAIL)),
+                        settings().with(Lint.SOURCES, HERE))
+                .map(SettingsFixtures::text);
+    }
+
     @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "atlassian-host: https://trench.example\n",
-                "confluence:\n  enabled: true\n  root-page: 1\n  default-status: Draft\n"
-                        + "  jira-server: a\n  drawio-macro: b\n  mirrored-files: .\n",
-                "adr:\n  records: docs/adr\n  draft: Sketch\n  in-review: Asked\n  decided: Done\n",
-                "slidev:\n  enabled: true\n  decks: docs/slides\n  port: 4000\n  site: build/site\n"
-                        + "  base: /\n  exports: out\n",
-                "diagrams:\n  enabled: true\n  sources: docs/diagrams\n  drawings: out\n"
-                        + "  port: 4747\n  image: kroki\n  mermaid-image: mermaid\n",
-                "jira:\n  enabled: false\n  project: TRENCH\n",
-                "brief:\n  enabled: true\n  program: claude\n  size: m\n  detail: 3\n"
-            })
+    @MethodSource("theSettingsOfASection")
     void aSettingTheTemplateOrTheDefaultsNameIsKnown(String settings) throws IOException {
-        assertEquals(OK, lint(settings), err.text());
+        assertEquals(Archie.OK, lint(settings), err.text());
     }
 
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "confluence.pages",
-                "confluence.mirrored-files",
-                "jira.issues",
-                "adr.template",
-                "slidev.dockerfile",
-                "brief.ai-prompt"
+                Confluence.PAGES,
+                Confluence.MIRRORED_FILES,
+                Jira.ISSUES,
+                Adr.OWN_TEMPLATE,
+                Slidev.DOCKERFILE,
+                Brief.AI_PROMPT,
+                Lint.SOURCES
             })
     void eachSettingThatNamesAFolderOrAFileIsAFindingWhereItIsNotThere(String setting)
             throws IOException {
-        String[] named = setting.split("\\.");
+        assertEquals(Archie.REFUSED, lint(settings().with(setting, NOWHERE)));
 
-        assertEquals(REFUSED, lint(named[0] + ":\n  " + named[1] + ": nowhere\n"));
-
-        assertEquals(finding(2, setting, Lint.NOT_THERE.formatted("nowhere")), err.portable());
+        assertEquals(finding(2, setting, Lint.NOT_THERE.formatted(NOWHERE)), err.portable());
     }
 
     @Test
     void theNamesOfTheFoldersOfTheRecordsAreTheRepositorysOwnAndNoFinding() throws IOException {
-        assertEquals(
-                OK,
-                lint("adr:\n  records:\n    burrow: docs/adr\n    guild: guild/adr\n"),
-                err.text());
+        assertEquals(Archie.OK, lint(twoSets()), err.text());
+    }
+
+    /// The settings with one set of pages, the guild's, in the folder of its name.
+    private static SettingsFixtures aSetOfPages() {
+        return settings()
+                .section(Confluence.COMMAND)
+                .set(
+                        Confluence.PAGES,
+                        GUILD,
+                        Settings.FOLDER,
+                        GUILD,
+                        Confluence.ROOT_PAGE,
+                        ANYTHING);
     }
 
     @Test
     void theNamesOfTheSetsOfPagesAreTheRepositorysOwnAndNoFinding() throws IOException {
-        String guild = "guild";
-        SettingsFixtures sets =
-                SettingsFixtures.settings()
-                        .section(Confluence.COMMAND)
-                        .set(
-                                Confluence.PAGES,
-                                guild,
-                                Settings.FOLDER,
-                                guild,
-                                Confluence.ROOT_PAGE,
-                                "500");
-
-        assertEquals(OK, lint(sets.text()), err.text());
+        assertEquals(Archie.OK, lint(aSetOfPages()), err.text());
     }
 
     @Test
     void theNamesOfTheSizesOfAnImageAreTheRepositorysOwnAndNoFinding() throws IOException {
-        assertEquals(OK, lint("confluence:\n  sizes:\n    sm: 32\n    thumb: 24\n"), err.text());
+        SettingsFixtures sizes =
+                settings()
+                        .section(Confluence.COMMAND)
+                        .entries(Confluence.SIZES, aSizeOfTheTool(), A_WIDTH, THUMB, ANOTHER_WIDTH);
+
+        assertEquals(Archie.OK, lint(sizes), err.text());
+    }
+
+    @Test
+    void thePlacesADeckGetsAFolderAtAreTheRepositorysOwnAndNoFinding() throws IOException {
+        SettingsFixtures mounts =
+                settings().section(Slidev.SECTION).entries(Slidev.MOUNTS, ANOTHER_PLACE, A_FOLDER);
+
+        assertEquals(Archie.OK, lint(mounts), err.text());
     }
 
     @Test
     void theRecordsHaveNoLineThatTurnsThemOff() throws IOException {
-        assertEquals(REFUSED, lint("adr:\n  enabled: false\n"));
+        assertEquals(Archie.REFUSED, lint(settings().off(Adr.COMMAND)));
 
-        assertEquals(finding(2, "adr.enabled", Lint.UNKNOWN), err.portable());
+        assertEquals(
+                finding(2, named(Adr.COMMAND, Settings.ENABLED), Lint.UNKNOWN), err.portable());
     }
 
     @Test
     void aSettingTheToolDoesNotKnowIsAFindingWithItsLine() throws IOException {
         assertEquals(
-                REFUSED,
-                lint("atlassian-host: https://trench.example\nconfluence:\n  pagez: pages\n"));
+                Archie.REFUSED, lint(ofASite().section(Confluence.COMMAND, NO_SETTING, ANYTHING)));
 
-        assertEquals(finding(3, "confluence.pagez", Lint.UNKNOWN), err.portable());
+        assertEquals(
+                finding(3, named(Confluence.COMMAND, NO_SETTING), Lint.UNKNOWN), err.portable());
     }
 
     @Test
     void aFolderOrAFileASettingNamesThatIsNotThereIsAFinding() throws IOException {
-        Files.createDirectories(folder.resolve("pages"));
+        Files.createDirectories(folder.resolve(A_FOLDER));
+        String under = path(A_FOLDER, NOWHERE);
 
         assertEquals(
-                REFUSED,
+                Archie.REFUSED,
                 lint(
-                        "confluence:\n  pages: pages\n  mirrored-files: %s\njira:\n  issues: issues\n"
-                                .formatted(NOWHERE)));
+                        settings()
+                                .section(
+                                        Confluence.COMMAND,
+                                        Confluence.PAGES,
+                                        A_FOLDER,
+                                        Confluence.MIRRORED_FILES,
+                                        under)
+                                .section(Jira.COMMAND, Jira.ISSUES, NOWHERE)));
 
         assertEquals(
-                finding(3, "confluence.mirrored-files", Lint.NOT_THERE.formatted(NOWHERE))
-                        + finding(5, "jira.issues", Lint.NOT_THERE.formatted("issues")),
+                finding(3, Confluence.MIRRORED_FILES, Lint.NOT_THERE.formatted(under))
+                        + finding(5, Jira.ISSUES, Lint.NOT_THERE.formatted(NOWHERE)),
                 err.portable());
+    }
+
+    /// A page of the folder whose link leads to an anchor no file places: it answers the finding.
+    private String aLinkToAnAnchorNoFilePlacesIn(String pages) throws IOException {
+        String page = FileFixtures.md(GUILD);
+        String leadsTo = FileFixtures.anchorOf("", NOWHERE);
+        Files.writeString(
+                Files.createDirectories(folder.resolve(pages)).resolve(page),
+                FileFixtures.file(
+                        FileFixtures.title(GUILD), "", FileFixtures.link(ANYTHING, leadsTo)));
+        return finding(path(pages, page), 3, leadsTo, Anchors.NOT_PLACED);
+    }
+
+    @Test
+    void aLinkOfAPageToAnAnchorNoFilePlacesIsAFindingWithItsFileAndItsLine() throws IOException {
+        String finding = aLinkToAnAnchorNoFilePlacesIn(A_FOLDER);
+
+        assertEquals(
+                Archie.REFUSED,
+                lint(settings().section(Confluence.COMMAND, Confluence.PAGES, A_FOLDER)));
+
+        assertEquals(finding, err.portable());
+    }
+
+    @Test
+    void aLinkOfAPageOfASetToAnAnchorNoFilePlacesIsAFinding() throws IOException {
+        String finding = aLinkToAnAnchorNoFilePlacesIn(GUILD);
+
+        assertEquals(Archie.REFUSED, lint(aSetOfPages()));
+
+        assertEquals(finding, err.portable());
     }
 
     @Test
     void everyFindingIsPrintedInOneRun() throws IOException {
         assertEquals(
-                REFUSED, lint("hots: x\nslidev:\n  dockerfile: nowhere/Dockerfile\n  prot: 1\n"));
+                Archie.REFUSED,
+                lint(
+                        settings()
+                                .top(NO_SETTING_AT_THE_TOP, ANYTHING)
+                                .section(
+                                        Slidev.SECTION,
+                                        Slidev.DOCKERFILE,
+                                        NOWHERE,
+                                        NOR_THIS,
+                                        ANYTHING)));
 
         assertEquals(3, err.text().lines().count(), err.text());
     }
 
     @Test
-    void withoutTheFileOfSettingsTheRefusalNamesIt() {
-        int code = tool().run("lint");
+    void aTextTwoClassesTypeIsAFindingAtTheFirstThatNamesTheSecond() throws IOException {
+        String ladder = written(folder, LADDER, typing(LADDER, THE_WAY_OUT));
+        String shovel = written(folder, SHOVEL, typing(SHOVEL, A_MARK, THE_WAY_OUT));
 
-        assertEquals(REFUSED, code);
-        assertTrue(err.text().contains(SETTINGS), err.text());
+        assertEquals(Archie.REFUSED, lintTheSources());
+
+        assertEquals(
+                finding(
+                        ladder,
+                        2,
+                        typed(THE_WAY_OUT),
+                        Sources.AGAIN.formatted(Sources.PLACE.formatted(shovel, 3))),
+                err.portable());
+    }
+
+    /// What a class types that says no fact, by the class that types it: a mark, a number, a block,
+    /// and what an annotation names.
+    static Stream<UnaryOperator<String>> whatSaysNoFact() {
+        return Stream.of(
+                name -> typing(name, A_MARK),
+                name -> typing(name, A_NUMBER),
+                name -> typingABlock(name, THE_WAY_OUT),
+                name -> naming(name, THE_WAY_OUT));
+    }
+
+    @ParameterizedTest
+    @MethodSource("whatSaysNoFact")
+    void whatSaysNoFactIsNoFindingWhereTwoClassesTypeIt(UnaryOperator<String> typed)
+            throws IOException {
+        written(folder, LADDER, typed.apply(LADDER));
+        written(folder, SHOVEL, typed.apply(SHOVEL));
+
+        assertEquals(Archie.OK, lintTheSources(), err.text());
+    }
+
+    @Test
+    void aTextTheFileOfTheTwoFactsNamesIsNoFinding() throws IOException {
+        written(folder, LADDER, typing(LADDER, THE_WAY_OUT));
+        written(folder, SHOVEL, typing(SHOVEL, THE_WAY_OUT));
+        theTwoFacts(folder, remark(ANYTHING), twoFacts(THE_WAY_OUT, ITS_TWO_FACTS));
+
+        assertEquals(Archie.OK, lintTheSources(), err.text());
+    }
+
+    @Test
+    void aLineOfTheTwoFactsWhoseTextStandsInOnePlaceIsAFinding() throws IOException {
+        written(folder, LADDER, typing(LADDER, THE_WAY_OUT));
+        String twoFacts =
+                theTwoFacts(folder, remark(ANYTHING), twoFacts(THE_WAY_OUT, ITS_TWO_FACTS));
+
+        assertEquals(Archie.REFUSED, lintTheSources());
+
+        assertEquals(finding(twoFacts, 2, typed(THE_WAY_OUT), Sources.ONCE), err.portable());
+    }
+
+    @Test
+    void aLineOfTheTwoFactsThatSaysNoFactsIsAFinding() throws IOException {
+        written(folder, LADDER, typing(LADDER, THE_WAY_OUT));
+        written(folder, SHOVEL, typing(SHOVEL, THE_WAY_OUT));
+        String twoFacts = theTwoFacts(folder, twoFacts(THE_WAY_OUT, NO_FACTS));
+
+        assertEquals(Archie.REFUSED, lintTheSources());
+
+        assertEquals(finding(twoFacts, 1, typed(THE_WAY_OUT), Sources.NO_FACTS), err.portable());
+    }
+
+    @Test
+    void onAJavaWithoutACompilerTheRefusalSaysSo() {
+        Refused refused = assertThrows(Refused.class, () -> Sources.findings(folder, folder, null));
+
+        assertEquals(Sources.NO_COMPILER, refused.getMessage());
+    }
+
+    @Test
+    void withoutTheFileOfSettingsTheRefusalNamesIt() {
+        int code = tool().run(Archie.LINT);
+
+        assertEquals(Archie.REFUSED, code);
+        assertTrue(err.text().contains(Init.SETTINGS), err.text());
     }
 }

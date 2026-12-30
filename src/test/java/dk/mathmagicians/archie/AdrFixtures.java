@@ -1,6 +1,7 @@
 package dk.mathmagicians.archie;
 
-import java.nio.file.Path;
+import dk.mathmagicians.archie.atlassian.FileFixtures;
+import dk.mathmagicians.archie.atlassian.Markdown;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -8,19 +9,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.Yaml;
 
 /// The records the tests of `archie adr` play on, built from their parts in the words `Adr` reads
 /// them by: the settings that name their folders, a record with its rows, a line of its changelog,
-/// what git is asked, and what is asked of the command. The people and the records are invented.
+/// what git is asked, and what is asked of the command. The records are invented, and the people
+/// are the ones of `Gnomes`.
 final class AdrFixtures {
 
     static final LocalDate TODAY = LocalDate.of(2026, 12, 12);
-
-    /// a folder without settings: a setting has the value the tool brings
-    private static final Settings OF_THE_TOOL = Settings.ofOrDefaults(Path.of("build", "nowhere"));
 
     /// the key of the folder of an entry
     static final String FOLDER = Settings.FOLDER;
@@ -36,38 +34,59 @@ final class AdrFixtures {
 
     static final String ACCEPTED = "ACCEPTED";
 
-    /// The people who write and approve, as an approval spells them, and the user of GitHub.
-    static final String DIAGNOME = "Diagnome";
-
-    static final String ARCHIE = "@Archie." + DIAGNOME;
-    static final String GRETA = "@Greta.Gnome";
-    static final String DIGBY = "@Digby.Spade";
+    /// The user of GitHub, and the name an approval has for that user.
     static final String GITHUB_USER = "archie";
+
     static final String THE_USER = Adr.USER.formatted(GITHUB_USER);
 
-    /// The folder of the records, and the two sets: the burrow's first, and the guild's.
+    /// The folder of the records, and the one of the guild's: the burrow's set is the first.
     static final String RECORDS = "pages/adr";
 
-    static final String BURROW = "burrow";
-    static final String GUILD = "guild";
-    static final String RECORDS_OF_THE_GUILD = "guild/adr";
+    static final String RECORDS_OF_THE_GUILD = Gnomes.GUILD + "/adr";
 
     /// The records by their titles and their files: a file is named by the number of its record, as
     /// it is typed, and its title in small letters.
     static final String FIRST = "1";
 
     static final String SECOND = "2";
-    static final String HAT_TITLE = "The hat is pointed";
-    static final String HAT_NAME = "the-hat-is-pointed";
-    static final String HAT = named(1, HAT_NAME);
-    static final String BEARD_TITLE = "The beard is white";
-    static final String BEARD = named(2, "the-beard-is-white");
-    static final String PAGES_TITLE = "Archie mirrors her pages";
-    static final String PAGES = named(1, "archie-mirrors-her-pages");
-    static final String SHORT_TITLE = "Short";
-    static final String SHORT = named(1, "short");
-    static final String OLDER_TITLE = "An older one";
-    static final String OLDER_NAME = "an-older-one";
+
+    /// the number of a record no folder has
+    static final String NO_RECORD = "999";
+
+    /// What git answers when it is asked for its version, and for a difference: of a record, and of
+    /// a record of the guild.
+    static final String A_VERSION_OF_GIT = "git version 2.47.1";
+
+    static final String A_DIFFERENCE = lines("between the two");
+    static final String A_DIFFERENCE_OF_THE_GUILD = lines("of the guild");
+
+    /// the words a repository names for two statuses, in place of the tool's
+    static final String UNDER_REVIEW = "Under review";
+
+    static final String NOT_YET_ASKED = "Proposed";
+
+    /// A subcommand that is none, a set no repository names, and the day a record was decided.
+    static final String NO_SUBCOMMAND = "edit";
+
+    static final String NO_SET = "gnomes";
+    static final String A_DAY = "2026-12-01";
+
+    /// a template that is the repository's own: its file, and what it holds
+    static final String MINE = "mine.md";
+
+    static final String ITS_TEMPLATE = "mine %s";
+
+    /// the template of a folder: the line of its title, with a place for a number, a title, a day
+    static final String OF_THE_FOLDER = FileFixtures.title("%s %s, %s");
+
+    static final Decision HAT = aDecision(1, "The hat is pointed", "the-hat-is-pointed");
+    static final Decision BEARD = aDecision(2, "The beard is white", "the-beard-is-white");
+    static final Decision PAGES =
+            aDecision(1, "Archie mirrors her pages", "archie-mirrors-her-pages");
+    static final Decision SHORT = aDecision(1, "Short", "short");
+
+    /// a record a folder holds already, with a number above the others
+    static final Decision OLDER = aDecision(12, "An older one", "an-older-one");
 
     /// The history git has of a record: the commit of its decision under a newer one, two commits a
     /// test names, what changed since, and the code of a command no test named.
@@ -76,7 +95,7 @@ final class AdrFixtures {
     static final String NEWER = "9d0e1f2";
     static final String A_COMMIT = "aaa1111";
     static final String ANOTHER_COMMIT = "bbb2222";
-    static final String WHAT_CHANGED = "-three stages\n+four stages\n";
+    static final String WHAT_CHANGED = lines("-three stages", "+four stages");
     static final int RED = 1;
 
     /// what the author says changed, and what claude says
@@ -85,10 +104,10 @@ final class AdrFixtures {
     static final String SUMMARY_OF_CLAUDE = "a release candidate passes four stages";
 
     /// the heading of the template of the tool that follows the table, and the changelog
-    static final String IMPACT = heading("Impact");
+    static final String IMPACT = FileFixtures.heading("Impact");
 
     /// how the template of the tool, `adr-template.md`, titles a record
-    private static final String TITLED = Adr.TITLE + "ADR%s: %s";
+    private static final String TITLED = FileFixtures.title("ADR%s: %s");
 
     /// the two lines a table of Markdown opens with, which the tool does not read
     private static final List<String> TABLE = List.of("| | |", "|---|---|");
@@ -102,7 +121,7 @@ final class AdrFixtures {
 
     /// What the tool brings for a setting.
     static String ofTheTool(String setting) {
-        return OF_THE_TOOL.value(setting);
+        return SettingsFixtures.OF_THE_TOOL.value(setting);
     }
 
     /// What is said of a setting without a value: the names it is found under, the section first.
@@ -129,7 +148,7 @@ final class AdrFixtures {
 
     /// The two sets, each a name and a folder.
     static String twoSets() {
-        return sets(BURROW, RECORDS, GUILD, RECORDS_OF_THE_GUILD);
+        return sets(Gnomes.BURROW, RECORDS, Gnomes.GUILD, RECORDS_OF_THE_GUILD);
     }
 
     /// The entries of a setting, in that order: a key and what it says, and the next key.
@@ -148,11 +167,7 @@ final class AdrFixtures {
 
     /// The lines as a text, each line closed: a file, and what a command printed.
     static String lines(Object... lines) {
-        return text(List.of(lines));
-    }
-
-    private static String text(List<?> lines) {
-        return lines.stream().map(Object::toString).collect(Collectors.joining("\n", "", "\n"));
+        return FileFixtures.file(lines);
     }
 
     /// The words of a command as a terminal gives them: a part of several words is several.
@@ -163,6 +178,18 @@ final class AdrFixtures {
     /// A summary as a sentence, with the full stop the changelog leaves out.
     static String sentence(String summary) {
         return summary + ".";
+    }
+
+    /// A record of the team: the number `add` gives it, its title, the title in small letters its
+    /// file is named by, and that file.
+    record Decision(int number, String title, String name) {
+        String file() {
+            return named(number, name);
+        }
+    }
+
+    static Decision aDecision(int number, String title, String inSmallLetters) {
+        return new Decision(number, title, inSmallLetters);
     }
 
     /// The file of a record: its number, and its title in small letters.
@@ -187,12 +214,7 @@ final class AdrFixtures {
 
     /// A row whose first cell is empty, as the template of the tool heads its qualities.
     static String headed(String... cells) {
-        String between = " %s ".formatted(Adr.BAR);
-        return "%1$s %1$s %2$s %1$s".formatted(Adr.BAR, String.join(between, cells));
-    }
-
-    static String heading(String says) {
-        return Adr.HEADING + says;
+        return String.join(" ", Markdown.BAR, FileFixtures.row(cells));
     }
 
     /// A record as its file holds it: its title, and the rows of the table it opens with.
@@ -203,7 +225,7 @@ final class AdrFixtures {
             lines.addAll(TABLE);
             lines.addAll(List.of(rows));
         }
-        return text(lines);
+        return FileFixtures.file(lines);
     }
 
     /// The row of that name as the tool signs it today: the day, and who writes.
@@ -237,7 +259,7 @@ final class AdrFixtures {
         List<String> lines = new ArrayList<>(List.of(Adr.CHANGELOG, ""));
         lines.addAll(List.of(entries));
         lines.addAll(List.of("", Adr.LABEL, ""));
-        return text(lines);
+        return FileFixtures.file(lines);
     }
 
     /// The line of a decision of today, and who approved.

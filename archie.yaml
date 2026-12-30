@@ -9,6 +9,15 @@
 # machine alone, and wins over this file: archie init <section> --off --local writes it for this repository,
 # and --global, into ~/.archie, for every repository.
 
+# The sources, for archie lint, which holds them to one home per fact. It needs the compiler of a JDK, which
+# the download for Linux brings, and reads the sources once the line below names their folder
+lint:
+  # The folder of the Java sources, from this file. A text a class types that stands in two places is a
+  # finding, with both places. A text two facts spell alike has a line in the file two-facts.txt of that
+  # folder, the text as it is typed and what the facts are, as
+  #   "status"   the subcommand, and a name of the JSON of Jira
+  sources: src
+
 # The architecture decision records, for archie adr. It needs nothing outside the tool, and is always on
 adr:
   # The folder of the architecture decision records, from this file: archie adr add writes a record there.
@@ -50,8 +59,6 @@ confluence:
   root-page:
   # The folder of the pages, from this file: a .md file is a page, a folder a page with children
   pages:
-  # The file of the people a page mentions, a line per person: @First.Last, a tab, the account id of Atlassian
-  people:
   # The status a page gets when its file names none
   default-status: Draft
   # For a page with a fence jira, and no other: the id Confluence has for the Jira of your site, the parameter
@@ -89,6 +96,11 @@ slidev:
   dockerfile: docs/slides/Dockerfile
   # The one port archie slidev up plays a deck on: one deck plays at a time
   # port: 3333
+  # What a deck gets beside its decks: a place in the folder of the decks, and the folder it gets there, from
+  # this file. Leave it out for the drawings, the folder of diagrams.drawings, at public/diagrams. Lines of
+  # your own give a deck those folders and no other, and {} gives it none
+  # mounts:
+  #   public/diagrams: docs/generated/diagrams
 
 # The drawings, for archie diagrams, which draws a diagram written as text with Kroki. It needs Docker on
 # this machine, which pulls the two images below
@@ -106,8 +118,8 @@ diagrams:
   # port: 4747
   # The images of Kroki, the one that draws PlantUML, and the one beside it for Mermaid. Each is named by its
   # tag and the digest of that tag, <tag>@sha256:<digest>: the tag says the version, and Docker pulls the digest
-  # image: yuzutech/kroki:0.38.0@sha256:9aba2e09c41bffffe211550d361f94f8e040ed0bfdb39e23658a079ded563fc8
-  # mermaid-image: yuzutech/kroki-mermaid:0.38.0@sha256:138a25b34406ff50f26499027c0215fec722ff0c65e59aa8d9c820bfe38b2b76
+  # image: yuzutech/kroki:0.39.0@sha256:e60f29057e7446c709c200671b324903ea042bad8c0603580e7b546d18062a3e
+  # mermaid-image: yuzutech/kroki-mermaid:0.39.0@sha256:132865a2e02473b6055ffe9e5d9e321dbe28cb06afd5fced43f55a8fd68c3179
 
 # The briefs, for archie brief, which asks for an architecture brief of what you name. It needs claude, the
 # command line of Claude Code, on this machine and logged in: archie passes it no token. archie init brief

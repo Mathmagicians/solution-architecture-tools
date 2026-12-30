@@ -17,6 +17,9 @@ public final class Refused extends RuntimeException {
     private static final String IT_HAS = "; it has: %s";
     private static final String ENDED_WITH = "%s ended with %d";
 
+    /// what a refusal says of a wait that was cut short
+    public static final String INTERRUPTED = "interrupted";
+
     public Refused(String message) {
         super(message);
     }
@@ -49,6 +52,11 @@ public final class Refused extends RuntimeException {
     /// What ends a refusal of a name that is not there: the names that are, or nothing where none
     /// is.
     static String itHas(Collection<String> names) {
-        return names.isEmpty() ? "" : IT_HAS.formatted(String.join(", ", names));
+        return names.isEmpty() ? "" : IT_HAS.formatted(listed(names));
+    }
+
+    /// The names as a refusal lists them.
+    public static String listed(Collection<String> names) {
+        return String.join(Archie.BETWEEN, names);
     }
 }

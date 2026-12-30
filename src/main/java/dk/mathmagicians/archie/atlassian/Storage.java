@@ -6,6 +6,7 @@ import static dk.mathmagicians.archie.atlassian.Markdown.HEADING;
 import static dk.mathmagicians.archie.atlassian.Markdown.ITEM;
 import static dk.mathmagicians.archie.atlassian.Markdown.LINK;
 
+import dk.mathmagicians.archie.Archie;
 import dk.mathmagicians.archie.Refused;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -16,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -38,9 +40,6 @@ final class Storage {
     static final String NO_IMAGE = "%s: the image %s is no file";
     static final String NO_SIZE = "%s: the image %s names the size %s, which is none of %s: %s";
     static final String NO_WIDTH = "%s.%s is %s, and a width is a whole number";
-
-    /// between the sizes a refusal lists
-    static final String LISTED = ", ";
 
     private static final String SEVERAL_FILES = "%s: %s names %s files under %s";
     private static final String NO_MIRRORED_FILE =
@@ -81,6 +80,10 @@ final class Storage {
     private static final Pattern MENTION =
             Pattern.compile("@([A-Za-z]+\\.[A-Za-z]+|[0-9A-Za-z]+:[0-9a-f-]+)");
     private static final Pattern NAMED_IN_BRACKETS = Pattern.compile("\\[\\[[^\\]]+\\]\\]");
+
+    /// an anchor as a line holds it once its marks are escaped; group 1 is its name
+    private static final Pattern ANCHOR = Markdown.anchor(escape(Markdown.ANCHOR));
+
     private static final Pattern DRAWING =
             Pattern.compile("^```mermaid [A-Za-z0-9][A-Za-z0-9._-]*\\.drawio$");
     private static final Pattern MIRRORED = Pattern.compile(" [A-Za-z0-9][A-Za-z0-9._-]*\\.ya?ml$");
@@ -89,12 +92,18 @@ final class Storage {
     private static final Pattern GEOMETRY = Pattern.compile("<mx(Geometry|Point) ");
 
     /// the last part of a title, `Team | Topic | Page`, the name a text links the page by
-    private static final Pattern BEFORE_THE_LAST_PART = Pattern.compile("^.* \\| ");
+    static final Pattern BEFORE_THE_LAST_PART = Pattern.compile("^.* \\| ");
 
     /// The names the storage format has: of its macros, of their parameters, and of its tags.
     interface Name {
         /// the attribute a macro and a parameter are named by
         String AC_NAME = "ac:name";
+
+        /// the attributes of a link to an anchor: its anchor, and the title of the page it is on
+        String AC_ANCHOR = "ac:anchor";
+
+        String CONTENT_TITLE = "ri:content-title";
+        String SPACE_KEY = "ri:space-key";
 
         /// of a macro
         String CODE = "code";
@@ -105,6 +114,7 @@ final class Storage {
         String STATUS = "status";
         String JIRA = "jira";
         String CHILDREN = "children";
+        String ANCHOR = "anchor";
 
         /// of a parameter of a macro
         String TITLE = "title";
@@ -126,17 +136,82 @@ final class Storage {
         String UL = "ul";
     }
 
-    private static final String MACRO = "<ac:structured-macro " + Name.AC_NAME + "=\"%s\">";
-    private static final String MACRO_END = "</ac:structured-macro>";
+    /// how a macro opens, before its name, and how it closes
+    static final String MACRO_OPENS = "<ac:structured-macro";
+
+    static final String MACRO_END = "</ac:structured-macro>";
+    private static final String MACRO = MACRO_OPENS + " " + Name.AC_NAME + "=\"%s\">";
+
+    /// how a parameter of a macro opens, before its name, and how it closes
+    static final String PARAMETER_OPENS = "<ac:parameter";
+
+    static final String PARAMETER_END = "</ac:parameter>";
+
+    /// after the name of an attribute: what it says, the end of its tag, and what the tag holds
+    private static final String SAYS_AND_HOLDS = "=\"%s\">%s";
+
     private static final String PARAMETER =
-            "<ac:parameter " + Name.AC_NAME + "=\"%s\">%s</ac:parameter>";
+            PARAMETER_OPENS + " " + Name.AC_NAME + SAYS_AND_HOLDS + PARAMETER_END;
     private static final String LINK_TO = "<a href=\"%s\"%s>%s</a>";
 
-    /// an element, by its tag and what it holds, and the two tags of one that holds lines
-    private static final String ELEMENT = "<%1$s>%2$s</%1$s>";
+    /// how a link of Confluence opens, how it closes, and the two ends of the words it shows
+    static final String LINK_OPENS = "<ac:link";
 
-    private static final String TAG = "<%s>";
+    static final String LINK_END = "</ac:link>";
+    static final String LINK_BODY = "<ac:link-body>";
+    static final String LINK_BODY_END = "</ac:link-body>";
+
+    /// how a row of a table closes
+    static final String ROW_END = "</tr>";
+
+    /// the words of a link as plain text: how they open, and how they close
+    static final String PLAIN_BODY = "<ac:plain-text-link-body><![CDATA[";
+
+    static final String PLAIN_BODY_END = "]]></ac:plain-text-link-body>";
+
+    /// a link to an anchor, as a site holds one: the anchor, the page it is on, none for the page
+    /// that links, and the words of the link
+    private static final String TO_AN_ANCHOR =
+            LINK_OPENS
+                    + " "
+                    + Name.AC_ANCHOR
+                    + SAYS_AND_HOLDS
+                    + LINK_BODY
+                    + "%s"
+                    + LINK_BODY_END
+                    + LINK_END;
+
+    private static final String ON_THE_PAGE = "<ri:page " + Name.CONTENT_TITLE + "=\"%s\"/>";
+
+    /// an element, by its tag and what it holds, and the two tags of one that holds lines
+    static final String ELEMENT = "<%1$s>%2$s</%1$s>";
+
+    static final String TAG = "<%s>";
     private static final String TAG_END = "</%s>";
+
+    /// an item of a list, which holds the lists under it
+    static final String LI = "<li>";
+
+    static final String LI_END = "</li>";
+
+    /// small text, as a file writes it and as a page holds it
+    static final String SUB = "<sub>";
+
+    static final String SUB_END = "</sub>";
+
+    /// the marks of the format, as a text holds them
+    static final String AMP = "&amp;";
+
+    static final String LT = "&lt;";
+    static final String GT = "&gt;";
+
+    /// what an attribute says, in its quotes, as a pattern after its name
+    static final String IN_QUOTES = "=\"([^\"]*)\"";
+
+    /// an image of the web, and one attached to the page
+    private static final String OF_THE_WEB = "<ri:url ri:value=\"%s\"/>";
+
+    private static final String ATTACHED = "<ri:attachment ri:filename=\"%s\"/>";
 
     /// the attribute of an image that says how wide it is shown
     private static final String WIDTH = " ac:width=\"%s\"";
@@ -161,7 +236,7 @@ final class Storage {
 
     /// A line of a code macro: what would end its CDATA is split over two.
     private static String inCdata(String line) {
-        return line.replace("]]>", "]]]]><![CDATA[>");
+        return line.replace(Kept.CDATA_END, "]]]]><![CDATA[>");
     }
 
     private final Map<String, String> people = new HashMap<>();
@@ -172,10 +247,14 @@ final class Storage {
     /// How wide an image is shown, by the name its line gives the size.
     private final Map<String, Integer> sizes;
 
+    /// The whole title of each page, by its file.
+    private final Map<Path, String> titles;
+
     /// The title a page is named by in the text, and its whole title.
     private final Map<String, String> pages = new HashMap<>();
 
-    /// The titles of several words, the longest first: each is a link where the text names it.
+    /// The names of several words a text links a page by, its whole title and the last part of
+    /// that, the longest first: each is a link where the text names it.
     private final List<String> named = new ArrayList<>();
 
     /// `pagesFolder` holds the pages, each a `.md` file whose first `# ` line is its title.
@@ -193,20 +272,19 @@ final class Storage {
         this.sizes = sizes;
         this.fileOfThePeople = people;
         this.people.putAll(People.of(people));
-        for (String full : titles(pagesFolder)) {
-            String name = lastPart(full);
-            pages.put(name, full);
-            // a title whose last part is one word is named in the text by the whole title
-            if (!name.contains(" ") && !name.equals(full)) {
-                name = full;
-                pages.put(name, full);
-            }
-            if (name.contains(" ")) {
-                int at = named.size();
-                while (at > 0 && named.get(at - 1).length() < name.length()) {
-                    at--;
+        this.titles = titles(pagesFolder);
+        for (String full : titles.values()) {
+            pages.put(lastPart(full), full);
+            pages.put(full, full);
+            // a whole title is one link, and so is its last part where that is several words
+            for (String name : new LinkedHashSet<>(List.of(lastPart(full), full))) {
+                if (name.contains(" ")) {
+                    int at = named.size();
+                    while (at > 0 && named.get(at - 1).length() < name.length()) {
+                        at--;
+                    }
+                    named.add(at, name);
                 }
-                named.add(at, name);
             }
         }
     }
@@ -249,8 +327,16 @@ final class Storage {
         return sizes;
     }
 
-    private static List<String> titles(Path pagesFolder) {
-        List<String> titles = new ArrayList<>();
+    /// The file of each page by its whole title, as the file names it: from its own folder.
+    Map<String, String> files(Path file) {
+        Path folder = file.toAbsolutePath().normalize().getParent();
+        Map<String, String> files = new HashMap<>();
+        titles.forEach((page, title) -> files.putIfAbsent(title, Archie.path(folder, page)));
+        return files;
+    }
+
+    private static Map<Path, String> titles(Path pagesFolder) {
+        Map<Path, String> titles = new LinkedHashMap<>();
         try (Stream<Path> files = Files.walk(pagesFolder)) {
             for (Path file :
                     files.filter(f -> f.toString().endsWith(Pages.MD) && Files.isRegularFile(f))
@@ -259,7 +345,11 @@ final class Storage {
                 Text.lines(file).stream()
                         .filter(line -> line.startsWith(Pages.TITLE))
                         .findFirst()
-                        .ifPresent(line -> titles.add(line.substring(Pages.TITLE.length())));
+                        .ifPresent(
+                                line ->
+                                        titles.put(
+                                                file.toAbsolutePath().normalize(),
+                                                line.substring(Pages.TITLE.length())));
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -290,9 +380,9 @@ final class Storage {
     }
 
     /// What a push writes of a page: the storage format of its file, with each element the page
-    /// holds that says the same left as Confluence holds it.
-    String kept(String held, String rendered) {
-        return Kept.of(held, rendered, sizes);
+    /// holds that says the same left as Confluence holds it, and what it loses.
+    Kept.Written kept(String held, String rendered) {
+        return Kept.of(held, rendered, sizes, pages);
     }
 
     /// The paths the page names its images by, as written; an image named by its URL is none.
@@ -347,15 +437,25 @@ final class Storage {
         private String ownFull = "";
         private boolean noLink;
         private String paragraph = "";
-        private boolean inQuote;
-        private String quote = "";
+
+        /// the lines of the quote that is open, without their marks
+        private final List<String> quote = new ArrayList<>();
+
+        /// what a quote holds is a page within its page: it has no header and no title of its own
+        private final boolean within;
+
         private final List<String> lists = new ArrayList<>();
         private boolean inTable;
         private boolean headerColumn;
 
         Page(Path file) {
+            this(file, false);
+        }
+
+        private Page(Path file, boolean within) {
             this.file = file;
             this.folder = file.toAbsolutePath().getParent();
+            this.within = within;
             begin(Kind.TEXT);
         }
 
@@ -412,7 +512,7 @@ final class Storage {
 
         void render(List<String> lines) {
             boolean header = false;
-            boolean titled = false;
+            boolean titled = within;
             boolean inCode = false;
             boolean mirrored = false;
             boolean inJira = false;
@@ -429,12 +529,12 @@ final class Storage {
                     print(
                             macro(Name.EXPAND)
                                     + (named ? parameter(Name.TITLE, escape(summary.group(1))) : "")
-                                    + "<ac:rich-text-body>");
+                                    + Kept.BODY);
                     if (named) {
                         continue;
                     }
                 }
-                if (number == 1 && line.equals(Pages.HEADER)) {
+                if (number == 1 && !within && line.equals(Pages.HEADER)) {
                     header = true;
                 } else if (header) {
                     header = !line.equals(Pages.HEADER);
@@ -480,7 +580,7 @@ final class Storage {
                     opening = true;
                 } else if (line.equals(Markdown.FOLD_END)) {
                     closeAll();
-                    print("</ac:rich-text-body>" + MACRO_END);
+                    print(Kept.BODY_END + MACRO_END);
                 } else if (line.startsWith(Pages.TITLE) && !titled) {
                     titled = true;
                     ownFull = line.substring(Pages.TITLE.length());
@@ -493,8 +593,11 @@ final class Storage {
                     print(ELEMENT.formatted("h" + level, inline(line.substring(level + 1))));
                     noLink = false;
                     begin(Kind.TEXT);
-                    if (line.matches("^#+ Pages$")) {
-                        print(macro(Name.CHILDREN) + parameter("all", "true") + MACRO_END);
+                    if (Markdown.PLACED.matcher(line).replaceAll("").matches("^#+ Pages$")) {
+                        print(
+                                macro(Name.CHILDREN)
+                                        + parameter("all", String.valueOf(true))
+                                        + MACRO_END);
                     }
                 } else if (line.startsWith(Markdown.BAR)) {
                     flushParagraph();
@@ -506,21 +609,19 @@ final class Storage {
                     item(line);
                 } else if (Markdown.blank(line)) {
                     closeAll();
-                } else if (line.startsWith("> ")) {
-                    if (!inQuote) {
+                } else if (Markdown.quoted(line)) {
+                    if (quote.isEmpty()) {
                         closeAll();
-                        inQuote = true;
-                        quote = "";
                     }
-                    String text = line.replaceFirst("^> +", "");
-                    quote = quote.isEmpty() ? text : quote + " " + text;
+                    quote.add(Markdown.unquoted(line));
                 } else if (!lists.isEmpty() && line.startsWith(" ")) {
                     print(" " + inline(line.replaceFirst("^ +", "")));
                 } else {
                     closeQuote();
                     closeLists();
                     closeTable();
-                    paragraph = paragraph.isEmpty() ? line : paragraph + " " + line;
+                    String shown = Markdown.shown(line);
+                    paragraph = paragraph.isEmpty() ? shown : paragraph + " " + shown;
                 }
             }
             closeAll();
@@ -556,7 +657,7 @@ final class Storage {
             language = Markdown.language(language);
             List<String> content = path.isEmpty() ? List.of() : mirror(path);
             out.append(macro(Name.CODE));
-            if (language.equals("mermaid")) {
+            if (language.equals(Markdown.MERMAID)) {
                 out.append(parameter(Name.TITLE, language));
             } else if (language.matches("^(bash|java|json|xml|yaml|sql)$")) {
                 out.append(parameter(Name.LANGUAGE, language));
@@ -660,7 +761,7 @@ final class Storage {
         }
 
         private static String attribute(String line, String name) {
-            Matcher attribute = Pattern.compile(" " + name + "=\"([^\"]*)\"").matcher(line);
+            Matcher attribute = Pattern.compile(" " + name + IN_QUOTES).matcher(line);
             return attribute.find() ? attribute.group(1) : "";
         }
 
@@ -669,15 +770,21 @@ final class Storage {
             return number.find() ? Double.parseDouble(number.group().strip()) : 0;
         }
 
+        /// The quote that is open, as one info panel: its lines are rendered as a page is, so it
+        /// holds its paragraphs, its lists, and its code blocks.
         private void closeQuote() {
-            if (inQuote) {
+            if (!quote.isEmpty()) {
+                Page held = new Page(file, true);
+                held.own = own;
+                held.ownFull = ownFull;
+                held.render(quote);
+                quote.clear();
                 print(
                         macro(Name.INFO)
-                                + "<ac:rich-text-body><p>"
-                                + inline(quote)
-                                + "</p></ac:rich-text-body>"
+                                + Kept.BODY
+                                + held.topToBottom().stripTrailing()
+                                + Kept.BODY_END
                                 + MACRO_END);
-                inQuote = false;
             }
         }
 
@@ -695,7 +802,7 @@ final class Storage {
 
         private void closeListsDeeperThan(int level) {
             while (lists.size() > level) {
-                print("</li>" + TAG_END.formatted(lists.remove(lists.size() - 1)));
+                print(LI_END + TAG_END.formatted(lists.remove(lists.size() - 1)));
             }
         }
 
@@ -738,7 +845,7 @@ final class Storage {
                 }
                 out.append(ELEMENT.formatted(tag, inline(cell)));
             }
-            print("</tr>");
+            print(ROW_END);
         }
 
         private void item(String written) {
@@ -758,13 +865,13 @@ final class Storage {
             int level = indent / 2 + 1;
             closeListsDeeperThan(level);
             if (lists.size() == level) {
-                print("</li>");
+                print(LI_END);
             }
             while (lists.size() < level) {
                 lists.add(type);
                 print(TAG.formatted(type));
             }
-            print("<li>" + inline(line));
+            print(LI + inline(line));
         }
 
         /// A line of text: `code` as it stands, the rest with its images, links, and marks.
@@ -790,11 +897,9 @@ final class Storage {
                 String path = image.group(2);
                 String shown =
                         Markdown.web(path)
-                                ? "<ri:url ri:value=\"" + path + "\"/>"
-                                : "<ri:attachment ri:filename=\""
-                                        + path.substring(path.lastIndexOf('/') + 1)
-                                        + "\"/>";
-                span.append(words(rest.substring(0, image.start())))
+                                ? OF_THE_WEB.formatted(path)
+                                : ATTACHED.formatted(path.substring(path.lastIndexOf('/') + 1));
+                span.append(anchored(rest.substring(0, image.start())))
                         .append("<ac:image ac:alt=\"")
                         .append(alt)
                         .append("\"")
@@ -805,7 +910,23 @@ final class Storage {
                 rest = rest.substring(image.end());
                 image = IMAGE.matcher(rest);
             }
-            return span.append(words(rest)).toString();
+            return span.append(anchored(rest)).toString();
+        }
+
+        /// The text with its anchors: an anchor is the macro in its place, the text between as
+        /// words. The name is the one parameter of the macro, which has no name of its own.
+        private String anchored(String text) {
+            StringBuilder anchored = new StringBuilder();
+            Matcher anchor = ANCHOR.matcher(text);
+            int from = 0;
+            while (anchor.find()) {
+                anchored.append(words(text.substring(from, anchor.start())))
+                        .append(macro(Name.ANCHOR))
+                        .append(parameter("", anchor.group(1)))
+                        .append(MACRO_END);
+                from = anchor.end();
+            }
+            return anchored.append(words(text.substring(from))).toString();
         }
 
         /// The width of the size an image names, as the attribute of its tag, and nothing where it
@@ -821,7 +942,7 @@ final class Storage {
                         path,
                         size,
                         Confluence.SIZES,
-                        String.join(LISTED, sizes.keySet()));
+                        Refused.listed(sizes.keySet()));
             }
             return WIDTH.formatted(sizes.get(size));
         }
@@ -833,7 +954,7 @@ final class Storage {
             while (link.find()) {
                 String written = link.group();
                 int middle = written.indexOf("](");
-                String url = written.substring(middle + 2, written.length() - 1);
+                String url = Markdown.leadsTo(written);
                 String label = written.substring(1, middle);
                 linked.append(linkPages(rest.substring(0, link.start())));
                 // a link to Jira, an issue or a board, is a smart link: Confluence shows what it
@@ -841,15 +962,15 @@ final class Storage {
                 linked.append(
                         TO_JIRA.matcher(url).find()
                                 ? LINK_TO.formatted(url, " data-card-appearance=\"inline\"", url)
-                                : LINK_TO.formatted(url, "", label));
+                                : link(url, label));
                 rest = rest.substring(link.end());
                 link = LINK.matcher(rest);
             }
             String words =
                     linked.append(linkPages(rest))
                             .toString()
-                            .replace("&lt;sub&gt;", "<sub>")
-                            .replace("&lt;/sub&gt;", "</sub>");
+                            .replace(escape(SUB), SUB)
+                            .replace(escape(SUB_END), SUB_END);
             Matcher status = STATUS.matcher(words);
             while (status.find()) {
                 String label = words.substring(status.start() + 8, status.end() - 1);
@@ -879,6 +1000,37 @@ final class Storage {
                 bold = BOLD.matcher(words);
             }
             return mentions(words);
+        }
+
+        /// A link with its words: to an anchor of this page, or of another page, a link to that
+        /// anchor; any other as it is typed.
+        private String link(String url, String label) {
+            String names = Markdown.namedIn(url);
+            String title = names == null ? null : titled(unescape(names));
+            if (title == null) {
+                return LINK_TO.formatted(url, "", label);
+            }
+            String page = title.isEmpty() ? "" : ON_THE_PAGE.formatted(escape(title));
+            return TO_AN_ANCHOR.formatted(Markdown.anchorIn(url), page, label);
+        }
+
+        /// The whole title of the page a link to an anchor names, empty for this page: the title of
+        /// the file it names from the folder of this one, or what it names where that is no file,
+        /// as a pull names a page no file holds. null for a file that is no page, and for an
+        /// address: of the web, or a path, which is what holds a slash.
+        private String titled(String names) {
+            if (names.isEmpty()) {
+                return "";
+            }
+            Path named = Anchors.named(file, names);
+            String title = named == null ? null : titles.get(named);
+            if (title != null
+                    || Markdown.web(names)
+                    || names.endsWith(Pages.MD)
+                    || names.indexOf('/') >= 0) {
+                return title;
+            }
+            return named != null && Files.exists(named) ? null : Markdown.asThePageHasIt(names);
         }
 
         /// A page of the mirror named in the text is a link to it: `[[Title]]` always, and a title
@@ -942,11 +1094,13 @@ final class Storage {
         }
 
         private String pageLink(String name) {
-            return "<ac:link><ri:page ri:content-title=\""
-                    + pages.get(name)
-                    + "\"/><ac:plain-text-link-body><![CDATA["
+            return LINK_OPENS
+                    + ">"
+                    + ON_THE_PAGE.formatted(pages.get(name))
+                    + PLAIN_BODY
                     + name
-                    + "]]></ac:plain-text-link-body></ac:link>";
+                    + PLAIN_BODY_END
+                    + LINK_END;
         }
 
         /// `@First.Last` is a mention of the person the file of the people names, and `@<account
@@ -975,6 +1129,11 @@ final class Storage {
     }
 
     static String escape(String text) {
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return text.replace("&", AMP).replace("<", LT).replace(">", GT);
+    }
+
+    /// The text as it is typed, of what `escape` made of it.
+    private static String unescape(String text) {
+        return text.replace(LT, "<").replace(GT, ">").replace(AMP, "&");
     }
 }

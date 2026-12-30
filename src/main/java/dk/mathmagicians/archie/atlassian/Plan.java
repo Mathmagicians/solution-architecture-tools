@@ -1,14 +1,14 @@
 package dk.mathmagicians.archie.atlassian;
 
+import dk.mathmagicians.archie.Archie;
 import dk.mathmagicians.archie.Refused;
+import dk.mathmagicians.archie.Sha256;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
@@ -17,7 +17,6 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,8 +26,8 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.MissingNode;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /// The plan of the pages of a folder against the pages under the root page in Confluence: a line
 /// per page with a sign, and nothing written. A page is the same when the property the last push
@@ -44,24 +43,39 @@ final class Plan {
     /// how the message of a version a push wrote starts
     static final String MIRRORED = "mirrored from ";
 
-    /// The signs a line of the plan starts with.
+    /// The signs a line of the plan starts with, and what each says of its page.
     enum Sign {
-        SAME(' '),
-        CREATE('A'),
-        UPDATE('M'),
-        MOVE('R'),
-        STATUS('T'),
-        EDITED('U'),
-        PULLED('<'),
-        ATTACH('+'),
-        NOT_OURS('?');
+        SAME(' ', ""),
+        CREATE('A', "is created"),
+        UPDATE('M', "is updated"),
+        MOVE('R', "is moved"),
+        STATUS('T', "gets another status"),
+        EDITED('U', "was edited in Confluence since the last push"),
+        LOSES('!', "loses what its file cannot hold, which stops a push"),
+        PULLED('<', "was pulled into its file, a line of pull"),
+        ATTACH('+', "gets an image attached"),
+        NOT_OURS('?', "is in Confluence under your pages, and no file names it, a line of list");
 
         final char sign;
+        final String says;
 
-        Sign(char sign) {
+        Sign(char sign, String says) {
             this.sign = sign;
+            this.says = says;
+        }
+
+        /// The signs as a help explains them, a line each under its heading: a page that is the
+        /// same has no line, and no sign to explain.
+        static String explained(Sign... signs) {
+            return Stream.of(signs)
+                    .filter(sign -> sign != SAME)
+                    .map(sign -> EXPLAINED.formatted(sign.sign, sign.says))
+                    .collect(Collectors.joining(Archie.A_LINE_EACH));
         }
     }
+
+    /// a line of a help that explains a sign: the sign, and what it says
+    private static final String EXPLAINED = "%s   %s";
 
     static final String LINE = "%s %s";
     static final String OF_A_PAGE = "%s: %s";
@@ -101,7 +115,9 @@ final class Plan {
 
     static final String STATE = "/wiki/rest/api/content/%s/state";
 
-    static final String TABLE = "<table><tbody>";
+    static final String TABLE_OPENS = "<table";
+    static final String TABLE_BODY = "<tbody>";
+    static final String TABLE = TABLE_OPENS + ">" + TABLE_BODY;
     static final String TABLE_END = "</tbody></table>";
     private static final Pattern HEADED = Pattern.compile("^<tr><th>.*<td>.*");
     static final String UPDATED_LINE = "<p>Updated: %s</p>";
@@ -111,8 +127,17 @@ final class Plan {
     private static final Pattern STATUS_ROW =
             Pattern.compile("^\\| *status *\\|([^|]*)", Pattern.CASE_INSENSITIVE);
     private static final Pattern LABEL = Pattern.compile("^\\{status:(.*?)(:[^:}]*)?\\}$");
+
+    /// The statuses the tool knows, as a page says them.
+    static final String DRAFT = "Draft";
+
+    static final String READY_FOR_REVIEW = "Ready for review";
+    static final String IN_REVIEW = "In review";
+    static final String IN_PROGRESS = "In progress";
+    static final String APPROVED = "Approved";
+    static final String DECIDED = "Decided";
     private static final List<String> STATUSES =
-            List.of("Draft", "Ready for review", "In review", "In progress", "Approved", "Decided");
+            List.of(DRAFT, READY_FOR_REVIEW, IN_REVIEW, IN_PROGRESS, APPROVED, DECIDED);
 
     /// A page as Confluence has it: its id, the id of its parent, and its title.
     private record Remote(String id, String parent, String title) {}
@@ -130,6 +155,7 @@ final class Plan {
     private int said;
     private final Map<Path, String> ids = new HashMap<>();
     private final List<String> edited = new ArrayList<>();
+    private final List<String> lost = new ArrayList<>();
     private final Set<Path> marked = new LinkedHashSet<>();
     private final Push push;
     private final boolean force;
@@ -168,7 +194,7 @@ final class Plan {
     void diff(Pull pull, Path only) {
         this.pull = pull.of(storage);
         try {
-            sideBySide = Files.createTempDirectory("archie");
+            sideBySide = Files.createTempDirectory(Archie.NAME);
             print(only);
             Pull.difference(sideBySide, out);
         } catch (IOException e) {
@@ -182,7 +208,7 @@ final class Plan {
         String id = theIdOf(only);
         Path name = folder.toAbsolutePath().relativize(only.toAbsolutePath());
         try {
-            Path sides = Files.createTempDirectory("archie");
+            Path sides = Files.createTempDirectory(Archie.NAME);
             List<String> named = pull.of(storage).sideBySide(id, only, name, sides, version, later);
             Pull.difference(sides, named.get(0), named.get(1), out);
         } catch (IOException e) {
@@ -194,24 +220,14 @@ final class Plan {
     /// each, when it was written, who wrote it, and its message. It reads, and no page is written.
     void log(Path only) {
         String id = theIdOf(only);
-        List<JsonNode> versions = new ArrayList<>();
-        String next = VERSIONS.formatted(id);
-        while (!next.isEmpty()) {
-            JsonNode some = site.get(next);
-            some.path("results").forEach(versions::add);
-            next = Site.text(some.path("_links").path("next"));
-        }
-        versions.sort(
-                Comparator.comparingLong((JsonNode version) -> version.path("number").asLong())
-                        .reversed());
-        for (JsonNode version : versions) {
-            String at = Site.text(version.path("createdAt"));
+        List<InConfluence.Version> versions = InConfluence.versions(site, VERSIONS.formatted(id));
+        versions.sort(Comparator.comparingLong(InConfluence.Version::count).reversed());
+        for (InConfluence.Version version : versions) {
+            String at = version.at();
             String when = at.length() < 16 ? at : WHEN.formatted(day(at), at.substring(11, 16));
-            String who = storage.who(site, Site.text(version.path("authorId")));
-            String message = Site.text(version.path("message"));
-            out.println(
-                    VERSION.formatted(Site.text(version.path("number")), when, who, message)
-                            .stripTrailing());
+            String who = storage.who(site, version.author());
+            String message = version.message();
+            out.println(VERSION.formatted(version.number(), when, who, message).stripTrailing());
         }
     }
 
@@ -337,9 +353,9 @@ final class Plan {
 
     /// The pages under the root in Confluence, and under each page a tree hangs on.
     private void readRemote(List<Pages.Page> pages) {
-        JsonNode root = site.get(PAGE.formatted(rootId));
-        spaceId = Site.text(root.path("spaceId"));
-        remote.put(rootId, new Remote(rootId, "", Site.text(root.path("title"))));
+        InConfluence.Page root = InConfluence.page(site, PAGE.formatted(rootId));
+        spaceId = root.space();
+        remote.put(rootId, new Remote(rootId, "", root.title()));
         Deque<String> queue = new ArrayDeque<>(List.of(rootId));
         for (Pages.Page page : pages) {
             if (page.hangs()) {
@@ -359,27 +375,19 @@ final class Plan {
             if (!visited.add(parent)) {
                 continue;
             }
-            String next = CHILDREN.formatted(parent);
-            while (!next.isEmpty()) {
-                JsonNode children = site.get(next);
-                for (JsonNode child : children.path("results")) {
-                    if (!Site.text(child.path("type")).equals("page")) {
-                        continue;
-                    }
-                    String id = Site.text(child.path("id"));
-                    queue.add(id);
-                    if (hung.contains(parent)) {
-                        hung.add(id);
-                    }
-                    remote.putIfAbsent(id, new Remote(id, parent, Site.text(child.path("title"))));
+            for (InConfluence.Page child : InConfluence.pages(site, CHILDREN.formatted(parent))) {
+                String id = child.id();
+                queue.add(id);
+                if (hung.contains(parent)) {
+                    hung.add(id);
                 }
-                next = Site.text(children.path("_links").path("next"));
+                remote.putIfAbsent(id, new Remote(id, parent, child.title()));
             }
         }
     }
 
     private String titleOf(String id) {
-        return Site.text(site.get(PAGE.formatted(id)).path("title"));
+        return InConfluence.page(site, PAGE.formatted(id)).title();
     }
 
     /// The id of the page of a file in Confluence: the one its header names, or the one with its
@@ -411,8 +419,8 @@ final class Plan {
 
         String id = page.isRoot() ? rootId : pageOf(file, title);
         String state = "";
-        JsonNode hashed = MissingNode.getInstance();
-        JsonNode writtenAs = MissingNode.getInstance();
+        InConfluence.Property hashed = InConfluence.Property.none();
+        InConfluence.Property writtenAs = InConfluence.Property.none();
         if (pull != null && (id.isEmpty() || sideBySide != null)) {
             // a page Confluence does not have is not pulled, and has no difference to show
             if (!id.isEmpty()) {
@@ -437,21 +445,21 @@ final class Plan {
         } else {
             kept.add(id);
             Remote there = remote.get(id);
-            hashed = site.get(PROPERTY.formatted(id, HASH)).path("results").path(0);
-            writtenAs = site.get(PROPERTY.formatted(id, WRITTEN)).path("results").path(0);
-            JsonNode asItIs = site.get(PAGE.formatted(id)).path("version");
-            String version = Site.text(asItIs.path("number"));
-            String written = Site.text(writtenAs.path("value"));
+            hashed = InConfluence.property(site, PROPERTY.formatted(id, HASH));
+            writtenAs = InConfluence.property(site, PROPERTY.formatted(id, WRITTEN));
+            InConfluence.Version asItIs = InConfluence.page(site, PAGE.formatted(id)).version();
+            String version = asItIs.number();
+            String written = writtenAs.value();
             // a page of a push that kept the hash only: the push wrote its version when it
             // created it, or left its message
-            if (written.isEmpty() && !Site.text(hashed.path("id")).isEmpty()) {
-                if (Site.text(asItIs.path("message")).startsWith(MIRRORED) || version.equals("1")) {
+            if (written.isEmpty() && !hashed.id().isEmpty()) {
+                if (asItIs.message().startsWith(MIRRORED) || version.equals("1")) {
                     written = version;
                 }
             }
             boolean editedThere = !version.equals(written);
             if (editedThere && !force) {
-                String day = day(Site.text(asItIs.path("createdAt")));
+                String day = day(asItIs.at());
                 String seen = SEEN.formatted(title, version, day, id);
                 if (pull == null) {
                     say(Sign.EDITED, seen);
@@ -473,29 +481,30 @@ final class Plan {
                 ids.put(file, id);
                 return;
             }
-            state = Site.text(site.get(STATE.formatted(id)).path("contentState").path("name"));
+            state = InConfluence.state(site, STATE.formatted(id));
 
             // the hash says the file changed since the last push, and the page whether a push
             // writes; forced, a page that was edited in Confluence is held to its file too
-            boolean differs = editedThere || !Site.text(hashed.path("value")).equals(hash);
+            boolean differs = editedThere || !hashed.value().equals(hash);
             boolean named = !there.title().equals(title);
             boolean moved = !there.parent().equals(parentId);
             String held = "";
             String body = "";
+            List<String> loses = List.of();
             List<Path> unsent = List.of();
             if (differs || named || moved) {
-                held =
-                        Site.text(
-                                site.get(STORAGE_OF.formatted(id))
-                                        .path("body")
-                                        .path("storage")
-                                        .path("value"));
+                held = InConfluence.page(site, STORAGE_OF.formatted(id)).storage();
                 // a file that names a person the page mentions says what the page says
                 if (storage.learn(site, held)) {
                     hash = hash(file, images);
-                    differs = editedThere || !Site.text(hashed.path("value")).equals(hash);
+                    differs = editedThere || !hashed.value().equals(hash);
                 }
-                body = differs ? storage.kept(held, dated(file)) : held;
+                body = held;
+                if (differs) {
+                    Kept.Written kept = storage.kept(held, dated(file));
+                    body = kept.storage();
+                    loses = kept.lost();
+                }
                 Push.drawable(file, body);
                 unsent = differs ? Push.unsent(site, id, images) : unsent;
             }
@@ -506,6 +515,11 @@ final class Plan {
             }
             say(change, title);
             attached(title, unsent);
+            for (String what : loses) {
+                String line = OF_A_PAGE.formatted(file, what);
+                say(Sign.LOSES, line);
+                lost.add(line);
+            }
             if (push != null && rewritten) {
                 push.update(id, parentId, title, file, body, unsent, Long.parseLong(version));
             } else if (push != null) {
@@ -537,6 +551,12 @@ final class Plan {
     /// The pages that were edited in Confluence since the last push, a line each.
     List<String> edited() {
         return edited;
+    }
+
+    /// What a push loses with an element it writes, a line each: the file, what its page holds that
+    /// no file holds, and the line it stands in.
+    List<String> lost() {
+        return lost;
     }
 
     /// The files a pull left a mark in: a block of each is edited in both places, and not settled.
@@ -573,27 +593,19 @@ final class Plan {
     /// images where it has some, so a page with images is the same when its images are.
     String hash(Path file, List<Path> images) {
         String undated = stamped(storage.render(file), "");
-        String hash = sha256(undated.getBytes(StandardCharsets.UTF_8));
+        String hash = Sha256.of(undated.getBytes(StandardCharsets.UTF_8));
         if (images.isEmpty()) {
             return hash;
         }
         StringBuilder hashed = new StringBuilder(undated);
         for (Path image : images) {
             try {
-                hashed.append(sha256(Files.readAllBytes(image))).append('\n');
+                hashed.append(Sha256.of(Files.readAllBytes(image))).append('\n');
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
         }
-        return sha256(hashed.toString().getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static String sha256(byte[] bytes) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return Sha256.of(hashed.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     /// The storage format with the day it is written: the last row of the table a page opens with,

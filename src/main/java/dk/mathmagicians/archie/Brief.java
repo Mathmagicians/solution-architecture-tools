@@ -71,7 +71,7 @@ final class Brief {
     static final String ASKED = NAME + " --size %s --detail %s %s";
 
     static final String ANSWERS = "%s answers: %s";
-    static final String NO_PROMPT = "%s: %s: %s";
+    static final String NO_PROMPT = Settings.NAMES_NO_FILE;
     private static final String NOT_THERE =
             "%1$s is not on this machine, and archie brief asks it for the brief: the setting "
                     + PROGRAM

@@ -76,6 +76,9 @@ The `dry` skill holds the homes. A fact that stands twice is looked for, whereve
 - A row that says more than the code is set back, and a row that says less is moved on, with the date of the run
   that shows it.
 - What the code does and no row names is a finding, with its file: it gets its entry the same day.
+- A row, a map, or a line of Parked that describes a gap against a ground rule of the design, `CLAUDE.md`, The
+  ground rules of the design, is a defect of the release it is found in. It is fixed there, test first, and is
+  never filed as a feature of a later release.
 - A scenario's title, tags, and line in the plan are the feature's today.
 - When a feature's Rule goes green, the same pass closes every plan row that names that Rule or its slice, each
   read against the feature file and the code, with file and line; what the Rule leaves unbuilt stays as its own
@@ -117,7 +120,8 @@ Before the pull request:
    the work went, no list of commits, and no line that names who or what wrote it.
 5. What is in flight is finished in the release, and what is not started is parked in the next: a row is in
    flight when code or a signed scenario exists for it, read in the tree. A parked row moves with its detail, and
-   the release it left says in one line what moved.
+   the release it left says in one line what moved. A gap against a ground rule of the design is never parked:
+   the pull request waits for its fix.
 
 After the merge, on the yes that the release is in production:
 

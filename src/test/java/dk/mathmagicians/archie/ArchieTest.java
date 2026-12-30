@@ -1,7 +1,29 @@
 package dk.mathmagicians.archie;
 
+import static dk.mathmagicians.archie.AccountFixtures.AN_ACCOUNT;
+import static dk.mathmagicians.archie.AccountFixtures.THE_DECKS_OFF;
+import static dk.mathmagicians.archie.AdrFixtures.A_COMMIT;
+import static dk.mathmagicians.archie.AdrFixtures.NO_RECORD;
+import static dk.mathmagicians.archie.BriefFixtures.ANOTHER;
+import static dk.mathmagicians.archie.BriefFixtures.WHAT_IS_BRIEFED;
+import static dk.mathmagicians.archie.CommandFixtures.AN_ISSUE_FILE;
+import static dk.mathmagicians.archie.CommandFixtures.A_PAGE;
+import static dk.mathmagicians.archie.CommandFixtures.A_VERSION;
+import static dk.mathmagicians.archie.CommandFixtures.A_WORD;
+import static dk.mathmagicians.archie.CommandFixtures.ITS_TEXT;
+import static dk.mathmagicians.archie.CommandFixtures.ITS_TITLE;
+import static dk.mathmagicians.archie.CommandFixtures.MISSING;
+import static dk.mathmagicians.archie.CommandFixtures.NOR_THIS_COMMAND;
+import static dk.mathmagicians.archie.CommandFixtures.NOTHING;
+import static dk.mathmagicians.archie.CommandFixtures.NO_COMMAND;
+import static dk.mathmagicians.archie.CommandFixtures.NO_FLAG;
+import static dk.mathmagicians.archie.CommandFixtures.ONE;
+import static dk.mathmagicians.archie.CommandFixtures.TWO;
+import static dk.mathmagicians.archie.CommandFixtures.VERSION_12;
+import static dk.mathmagicians.archie.CommandFixtures.WITH_A_DASH;
 import static dk.mathmagicians.archie.CommandFixtures.adrIsOn;
 import static dk.mathmagicians.archie.CommandFixtures.answers;
+import static dk.mathmagicians.archie.CommandFixtures.inTheUsage;
 import static dk.mathmagicians.archie.CommandFixtures.issue;
 import static dk.mathmagicians.archie.CommandFixtures.line;
 import static dk.mathmagicians.archie.CommandFixtures.lines;
@@ -15,6 +37,14 @@ import static dk.mathmagicians.archie.CommandFixtures.said;
 import static dk.mathmagicians.archie.CommandFixtures.valued;
 import static dk.mathmagicians.archie.CommandFixtures.version;
 import static dk.mathmagicians.archie.CommandFixtures.words;
+import static dk.mathmagicians.archie.Gnomes.AN_ISSUE;
+import static dk.mathmagicians.archie.Gnomes.ARCHIE;
+import static dk.mathmagicians.archie.Gnomes.GUILD;
+import static dk.mathmagicians.archie.Gnomes.PROJECT;
+import static dk.mathmagicians.archie.SettingsFixtures.A_FOLDER;
+import static dk.mathmagicians.archie.SettingsFixtures.A_ROOT_PAGE;
+import static dk.mathmagicians.archie.SettingsFixtures.ISSUES;
+import static dk.mathmagicians.archie.SettingsFixtures.NOWHERE;
 import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
 import static dk.mathmagicians.archie.SettingsFixtures.settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -28,7 +58,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -40,32 +69,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 /// The command line as a user runs it: what it prints, where, and the code it ends with.
 class ArchieTest {
 
-    /// how the usage lists a command, and how the help of a command with subcommands opens its own
-    private static final String IN_THE_USAGE = "  %s:  ";
-
-    private static final String USAGE_OF = "%s %s <subcommand> [flags] [--] ";
-
-    /// the version of a build: three numbers, and the mark of a build between two releases
-    private static final String A_VERSION = "\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?";
-
-    /// a record no folder has, a set of records, a commit, the one who approves, and a size
-    private static final String NO_RECORD = "999";
-
-    private static final String GUILD = "guild";
-
-    /// a version of a page of Confluence, and the file of a page
-    private static final String VERSION_12 = "12";
-
-    private static final String A_PAGE = "ladder.md";
-    private static final String A_COMMIT = "cb45b6a";
-    private static final String ARCHIE = "@Archie.Diagnome";
-    private static final String A_SIZE = "xs";
-
-    /// a program in place of claude, and what it and the faked Docker answer
-    private static final String A_PROGRAM = "another";
-
-    private static final String NOTHING = "";
-
     @TempDir Path folder;
 
     private final Printed out = new Printed();
@@ -76,12 +79,14 @@ class ArchieTest {
 
     private final Archie tool = tool(true);
 
-    /// a folder that is not there: the person of these tests has no file of their own
-    private static final Path NOWHERE = Path.of("build", "nowhere");
-
+    /// The tool of a person without a file of their own: their folder is not there.
     private Archie tool(boolean onATerminal) {
         return new Archie(
-                out.stream(), err.stream(), onATerminal, Path.of(""), AccountTest.of(NOWHERE));
+                out.stream(),
+                err.stream(),
+                onATerminal,
+                Path.of(""),
+                AccountTest.of(Path.of(NOWHERE)));
     }
 
     /// The line the tool says its version with.
@@ -109,17 +114,18 @@ class ArchieTest {
     @Test
     void manPrintsTheReadmeOfTheBuildAsAReaderSeesItWithoutTheMarkersOfItsNuggets()
             throws IOException {
-        String marker = Nugget.COMMENTS.get(0).opens() + " ";
-        String example = "   " + NuggetFixtures.opens("the-decision") + "\n";
+        String marker = CommandFixtures.goingOn(Nugget.COMMENTS.get(0).opens());
+        String example = NuggetFixtures.underAnItem(lines(NuggetFixtures.opens(Burrow.DECISION)));
 
         int code = tool.run(Archie.MAN_COMMAND);
 
         assertEquals(Archie.OK, code);
         // a marker of the README stands at the start of its line; an example of one is indented
         assertEquals(
-                Files.readAllLines(Path.of(Archie.MANUAL)).stream()
-                        .filter(line -> !line.startsWith(marker))
-                        .collect(Collectors.joining("\n", "", "\n")),
+                lines(
+                        Files.readAllLines(Path.of(Archie.MANUAL)).stream()
+                                .filter(line -> !line.startsWith(marker))
+                                .toArray(String[]::new)),
                 out.text());
         assertTrue(out.text().contains(example), out.text());
         assertEquals("", printed(err));
@@ -129,7 +135,7 @@ class ArchieTest {
     void theHelpNamesTheManual() {
         tool.run(Archie.HELP_COMMAND);
 
-        assertTrue(printed(out).contains(IN_THE_USAGE.formatted(Archie.MAN_COMMAND)), printed(out));
+        assertTrue(printed(out).contains(inTheUsage(Archie.MAN_COMMAND)), printed(out));
     }
 
     static Stream<String> aLineThatAsksForTheHelpOfACommand() {
@@ -145,24 +151,22 @@ class ArchieTest {
     @ParameterizedTest
     @MethodSource("aLineThatAsksForTheHelpOfACommand")
     void theHelpOfACommandSaysItsUsageAndRunsNothing(String line) {
-        String command = line.contains(Jira.COMMAND) ? Jira.COMMAND : Confluence.COMMAND;
+        String help = line.contains(Jira.COMMAND) ? Jira.HELP : Confluence.HELP;
 
         int code = tool.run(words(line));
 
         assertEquals(Archie.OK, code);
-        assertTrue(printed(out).contains(USAGE_OF.formatted(Archie.NAME, command)), printed(out));
+        assertEquals(help, printed(out));
         assertEquals("", printed(err));
     }
 
     @Test
     void aFlagTheToolDoesNotKnowPrintsTheUsageAsAnErrorAndEndsRed() {
-        String unknown = "--fly";
-
-        int code = tool.run(Confluence.COMMAND, Confluence.RENDER, unknown, "page.md");
+        int code = tool.run(Confluence.COMMAND, Confluence.RENDER, NO_FLAG, A_PAGE);
 
         assertEquals(Archie.UNKNOWN_COMMAND, code);
         assertTrue(
-                printed(err).startsWith(Archie.said(Archie.UNKNOWN_FLAG.formatted(unknown))),
+                printed(err).startsWith(Archie.said(Archie.UNKNOWN_FLAG.formatted(NO_FLAG))),
                 printed(err));
         assertEquals("", printed(out));
     }
@@ -174,7 +178,9 @@ class ArchieTest {
                 Arguments.of(
                         line(Archie.NUGGET, Archie.MANUAL, valued(Archie.RECORDS, GUILD)),
                         Archie.RECORDS),
-                Arguments.of(line(Archie.LINT, Archie.SIZE_SHORT, A_SIZE), Archie.SIZE_SHORT));
+                Arguments.of(
+                        line(Archie.LINT, Archie.SIZE_SHORT, Brief.SIZES.getFirst()),
+                        Archie.SIZE_SHORT));
     }
 
     /// A flag of another command fails as one the tool does not know: a forced push of issues, a
@@ -191,8 +197,12 @@ class ArchieTest {
 
     static Stream<String> aLineWithTheFlagThatFixesAnApprover() {
         return Stream.of(
-                line(Adr.COMMAND, Adr.DECIDE, NO_RECORD, Archie.FIX_APPROVER, ARCHIE),
-                line(Adr.COMMAND, Adr.DECIDE, valued(Archie.FIX_APPROVER, ARCHIE), NO_RECORD));
+                line(Adr.COMMAND, Adr.DECIDE, NO_RECORD, Archie.FIX_APPROVER, ARCHIE.name()),
+                line(
+                        Adr.COMMAND,
+                        Adr.DECIDE,
+                        valued(Archie.FIX_APPROVER, ARCHIE.name()),
+                        NO_RECORD));
     }
 
     @ParameterizedTest
@@ -255,9 +265,9 @@ class ArchieTest {
         int code = tool.run(Slidev.SECTION, Archie.HELP_FLAG);
 
         assertEquals(Archie.OK, code);
-        assertTrue(printed(out).contains("you need Docker installed"), printed(out));
+        assertTrue(printed(out).contains(CommandFixtures.NEEDS_DOCKER), printed(out));
         assertTrue(printed(out).contains(Slidev.DOCKERFILE), printed(out));
-        assertTrue(printed(out).contains("up <deck>:"), printed(out));
+        assertTrue(printed(out).contains(CommandFixtures.PLAYS_A_DECK), printed(out));
     }
 
     @Test
@@ -268,6 +278,7 @@ class ArchieTest {
         assertEquals(said(Refused.NO_FILE.formatted(Archie.HELP_FLAG)), printed(err));
     }
 
+    /// The lines of the greeting, typed here: that the logo holds them is what the test proves.
     @ParameterizedTest
     @ValueSource(
             strings = {
@@ -311,7 +322,8 @@ class ArchieTest {
     @ParameterizedTest
     @MethodSource("theSpellingsOfVersion")
     void versionPrintsTheNameAndTheVersionOfTheBuild(String spelling) {
-        String pattern = Archie.VERSIONED.formatted(Archie.NAME, A_VERSION) + "\\R";
+        String pattern =
+                Archie.VERSIONED.formatted(Archie.NAME, A_VERSION) + CommandFixtures.A_LINE_BREAK;
 
         int code = tool.run(spelling);
 
@@ -320,7 +332,7 @@ class ArchieTest {
     }
 
     static Stream<String> aLineWhoseFirstWordIsNoCommand() {
-        return Stream.of("fly", line("atlassian", Confluence.COMMAND, Confluence.STATUS));
+        return Stream.of(NO_COMMAND, line(NOR_THIS_COMMAND, Confluence.COMMAND, Confluence.STATUS));
     }
 
     @ParameterizedTest
@@ -363,12 +375,8 @@ class ArchieTest {
 
     /// The decks and the briefs on, the briefs asked of another program than claude.
     private static SettingsFixtures theDecksAndTheBriefs() {
-        return settings().on(Slidev.SECTION).on(Brief.SECTION, Brief.PROGRAM, A_PROGRAM);
+        return settings().on(Slidev.SECTION).on(Brief.SECTION, Brief.PROGRAM, ANOTHER);
     }
-
-    /// the person turns the decks off, by a variable of the environment
-    private static final Map<String, String> THE_DECKS_OFF =
-            Map.of(Settings.line(Slidev.SECTION), String.valueOf(false));
 
     @Test
     void checkSaysASectionThePersonTurnedOffAndChecksTheOthers() throws IOException {
@@ -377,7 +385,7 @@ class ArchieTest {
         int code = in(folder, THE_DECKS_OFF).run(Archie.CHECK);
 
         assertEquals(Archie.OK, code, printed(err));
-        assertEquals(List.of(version(Adr.GIT), version(A_PROGRAM)), asked);
+        assertEquals(List.of(version(Adr.GIT), version(ANOTHER)), asked);
         assertEquals(said(offInTheEnvironment(Slidev.SECTION)), printed(err));
     }
 
@@ -397,7 +405,7 @@ class ArchieTest {
                 line(Slidev.SECTION, Archie.UP),
                 line(Slidev.SECTION, Slidev.BUILD),
                 line(Diagrams.SECTION, Diagrams.GENERATE),
-                line(Brief.SECTION, "how a page is pushed"),
+                line(Brief.SECTION, WHAT_IS_BRIEFED),
                 line(Confluence.COMMAND, Confluence.STATUS),
                 line(Jira.COMMAND, Jira.LIST));
     }
@@ -417,64 +425,59 @@ class ArchieTest {
         assertEquals(List.of(), asked);
     }
 
-    private static final String A_PROJECT = "TRENCH";
-    private static final String AN_ISSUE = A_PROJECT + "-1";
-
     /// The settings of a site, with its pages and its issues on.
     private static SettingsFixtures aSite() {
         return ofASite()
-                .on(Confluence.COMMAND, Confluence.PAGES, "pages", Confluence.ROOT_PAGE, "100")
-                .on(Jira.COMMAND, Jira.PROJECT, A_PROJECT, Jira.ISSUES, "issues");
+                .on(
+                        Confluence.COMMAND,
+                        Confluence.PAGES,
+                        A_FOLDER,
+                        Confluence.ROOT_PAGE,
+                        A_ROOT_PAGE)
+                .on(Jira.COMMAND, Jira.PROJECT, PROJECT, Jira.ISSUES, ISSUES);
     }
-
-    /// the account of Confluence is the one of Jira, where none is named for Jira
-    private static final Map<String, String> AN_ACCOUNT =
-            Map.of(Confluence.USER, "greta@example.org", Jira.TOKEN, "no-token");
 
     @Test
     void afterTwoDashesTheCommentIsAFileAndOneThatIsMissingIsRefusedBeforeTheSiteIsAsked()
             throws IOException {
         write(aSite());
-        String missing = "no-such.txt";
 
         int code =
                 in(folder, AN_ACCOUNT)
-                        .run(Jira.COMMAND, Jira.COMMENT, AN_ISSUE, Archie.FILES_FOLLOW, missing);
+                        .run(Jira.COMMAND, Jira.COMMENT, AN_ISSUE, Archie.FILES_FOLLOW, MISSING);
 
         assertEquals(Archie.REFUSED, code);
-        String refusal = Refused.NO_FILE.formatted(folder.resolve(missing));
+        String refusal = Refused.NO_FILE.formatted(folder.resolve(MISSING));
         assertTrue(printed(err).strip().endsWith(refusal), printed(err));
     }
 
     static Stream<String> aFormACommandOfTheSiteDoesNotTake() {
-        String one = "one.md";
-        String two = "two.md";
         return Stream.of(
-                line(Confluence.COMMAND, Confluence.STATUS, one, two),
+                line(Confluence.COMMAND, Confluence.STATUS, ONE, TWO),
                 line(Confluence.COMMAND, Confluence.STATUS, Archie.FORCE),
                 line(Confluence.COMMAND, Confluence.LIST, Archie.FORCE),
-                line(Confluence.COMMAND, Confluence.LIST, one, two),
+                line(Confluence.COMMAND, Confluence.LIST, ONE, TWO),
                 line(Confluence.COMMAND, Confluence.LOG),
-                line(Confluence.COMMAND, Confluence.LOG, one, two),
+                line(Confluence.COMMAND, Confluence.LOG, ONE, TWO),
                 line(Confluence.COMMAND, Confluence.LOG, Confluence.PAGES_FLAG, GUILD),
-                line(Confluence.COMMAND, Confluence.DIFF, one, two),
-                line(Confluence.COMMAND, Confluence.DIFF, VERSION_12, VERSION_12, VERSION_12, one),
-                line(Confluence.COMMAND, Confluence.PULL, VERSION_12, one),
+                line(Confluence.COMMAND, Confluence.DIFF, ONE, TWO),
+                line(Confluence.COMMAND, Confluence.DIFF, VERSION_12, VERSION_12, VERSION_12, ONE),
+                line(Confluence.COMMAND, Confluence.PULL, VERSION_12, ONE),
                 line(
                         Confluence.COMMAND,
                         Confluence.STATUS,
                         Confluence.PAGES_FLAG,
                         GUILD,
                         Archie.FILES_FOLLOW,
-                        one),
-                line(Jira.COMMAND, Jira.STATUS, one, two),
+                        ONE),
+                line(Jira.COMMAND, Jira.STATUS, ONE, TWO),
                 line(Jira.COMMAND, Jira.SHOW),
-                line(Jira.COMMAND, Jira.LIST, "one", "two"),
-                line(Jira.COMMAND, Jira.TYPES, "now"),
+                line(Jira.COMMAND, Jira.LIST, ONE, TWO),
+                line(Jira.COMMAND, Jira.TYPES, A_WORD),
                 line(Jira.COMMAND, Jira.MOVE, AN_ISSUE),
                 line(Jira.COMMAND, Jira.RETYPE, AN_ISSUE),
                 line(Jira.COMMAND, Jira.APPEND, AN_ISSUE),
-                line(Jira.COMMAND, Jira.REPLACE, AN_ISSUE, "five"),
+                line(Jira.COMMAND, Jira.REPLACE, AN_ISSUE, A_WORD),
                 line(Jira.COMMAND, Jira.COMMENT, AN_ISSUE));
     }
 
@@ -484,13 +487,63 @@ class ArchieTest {
             throws IOException {
         write(aSite());
         String[] typed = words(line);
-        String usage = Archie.said(Refused.USAGE.formatted(line(Archie.NAME, typed[0]))) + " ";
 
         int code = in(folder, AN_ACCOUNT).run(typed);
 
         assertEquals(Archie.REFUSED, code);
-        assertTrue(printed(err).startsWith(usage), printed(err));
+        assertTrue(printed(err).startsWith(CommandFixtures.theUsageOf(typed[0])), printed(err));
         assertEquals("", printed(out));
+    }
+
+    static Stream<String> aLineWithNoFileAfterItsTwoDashes() {
+        return Stream.of(
+                line(Confluence.COMMAND, Confluence.PUSH, Archie.FILES_FOLLOW),
+                line(Confluence.COMMAND, Confluence.PUSH, Archie.FORCE, Archie.FILES_FOLLOW),
+                line(Confluence.COMMAND, Confluence.STATUS, Archie.FILES_FOLLOW),
+                line(Confluence.COMMAND, Confluence.PULL, Archie.FILES_FOLLOW),
+                line(Jira.COMMAND, Jira.PUSH, Archie.FILES_FOLLOW),
+                line(Jira.COMMAND, Jira.STATUS, Archie.FILES_FOLLOW));
+    }
+
+    /// A variable of a shell that is empty makes such a line of `push -- $file`: it names no page,
+    /// and is never taken as every page.
+    @ParameterizedTest
+    @MethodSource("aLineWithNoFileAfterItsTwoDashes")
+    void twoDashesWithNoFileAfterThemAreAnsweredWithTheUsageBeforeTheAccountIsAsked(String line)
+            throws IOException {
+        write(aSite());
+        String[] typed = words(line);
+
+        int code = in(folder).run(typed);
+
+        assertEquals(Archie.REFUSED, code);
+        assertTrue(printed(err).startsWith(CommandFixtures.theUsageOf(typed[0])), printed(err));
+        assertEquals("", printed(out));
+    }
+
+    static Stream<String> aLineACommandOfTheSiteAnswersWithItsUsage() {
+        return Stream.of(
+                line(Confluence.COMMAND, Confluence.RENDER),
+                line(Confluence.COMMAND, Confluence.LOG),
+                line(Confluence.COMMAND, NO_COMMAND),
+                line(Jira.COMMAND, Jira.RENDER),
+                line(Jira.COMMAND, Jira.SHOW),
+                line(Jira.COMMAND, NO_COMMAND));
+    }
+
+    /// A render without a file, a form of the site the command does not take, and a word that is no
+    /// subcommand of it.
+    @ParameterizedTest
+    @MethodSource("aLineACommandOfTheSiteAnswersWithItsUsage")
+    void theUsageACommandAnswersWithIsTheFormsItsHelpLists(String line) throws IOException {
+        write(aSite());
+        String command = words(line)[0];
+        in(folder, AN_ACCOUNT).run(words(line));
+        List<String> answered = CommandFixtures.theFormsOf(command, printed(err));
+
+        tool.run(command, Archie.HELP_FLAG);
+
+        assertEquals(CommandFixtures.theFormsOf(command, printed(out)), answered);
     }
 
     static Stream<Arguments> aFormACommandOfTheSiteTakes() {
@@ -521,7 +574,7 @@ class ArchieTest {
                                 Confluence.COMMAND,
                                 Confluence.STATUS,
                                 Archie.FILES_FOLLOW,
-                                "-ladder.md"),
+                                WITH_A_DASH),
                         ofConfluence),
                 Arguments.of(line(Jira.COMMAND, Jira.LIST), ofJira));
     }
@@ -542,14 +595,12 @@ class ArchieTest {
 
     @Test
     void anIssueIsRenderedWhereJiraIsOff() throws IOException {
-        String file = "issue.md";
-        String text = "Its text.";
-        Files.writeString(folder.resolve(file), issue("An issue", text));
+        Files.writeString(folder.resolve(AN_ISSUE_FILE), issue(ITS_TITLE, ITS_TEXT));
 
-        int code = in(folder).run(Jira.COMMAND, Jira.RENDER, file);
+        int code = in(folder).run(Jira.COMMAND, Jira.RENDER, AN_ISSUE_FILE);
 
         assertEquals(Archie.OK, code, printed(err));
-        assertTrue(printed(out).contains(text), printed(out));
+        assertTrue(printed(out).contains(ITS_TEXT), printed(out));
     }
 
     @Test
@@ -608,11 +659,12 @@ class ArchieTest {
         assertEquals(Archie.OK, code, printed(err));
         assertEquals(3, asked.size(), asked.toString());
         assertEquals(version(Adr.GIT), asked.get(0));
-        assertTrue(asked.get(1).startsWith(line(Archie.DOCKER, Slidev.PS) + " "), asked.toString());
-        assertEquals(version(A_PROGRAM), asked.get(2));
+        assertTrue(
+                asked.get(1).startsWith(CommandFixtures.goingOn(line(Archie.DOCKER, Slidev.PS))),
+                asked.toString());
+        assertEquals(version(ANOTHER), asked.get(2));
         assertEquals(
-                lines(adrIsOn(NOTHING), Slidev.NONE_UP, answers(A_PROGRAM, NOTHING)),
-                out.portable());
+                lines(adrIsOn(NOTHING), Slidev.NONE_UP, answers(ANOTHER, NOTHING)), out.portable());
     }
 
     @Test

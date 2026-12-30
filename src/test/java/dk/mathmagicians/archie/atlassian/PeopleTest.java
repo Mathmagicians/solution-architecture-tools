@@ -1,7 +1,6 @@
 package dk.mathmagicians.archie.atlassian;
 
-import static dk.mathmagicians.archie.atlassian.Trench.GRETA;
-import static dk.mathmagicians.archie.atlassian.Trench.GRETAS_ACCOUNT;
+import static dk.mathmagicians.archie.Gnomes.GRETA;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
@@ -20,6 +19,6 @@ class PeopleTest {
     void aPersonOfTheCacheIsNamedAsAPageWritesTheName() throws IOException {
         Path people = Files.writeString(folder.resolve(People.FILE), Trench.people());
 
-        assertEquals(Map.of(GRETA, GRETAS_ACCOUNT), People.of(people));
+        assertEquals(Map.of(GRETA.name(), GRETA.account()), People.of(people));
     }
 }

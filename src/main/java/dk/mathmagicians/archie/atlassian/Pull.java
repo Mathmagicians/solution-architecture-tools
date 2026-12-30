@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie.atlassian;
 
+import dk.mathmagicians.archie.Archie;
 import dk.mathmagicians.archie.Refused;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -15,7 +16,6 @@ import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import tools.jackson.databind.JsonNode;
 
 /// What a pull reads: a page of Confluence as the Markdown its file holds, and the difference of
 /// the two as git shows one.
@@ -31,7 +31,7 @@ final class Pull {
     private static final Pattern DRAWING_FENCE = Pattern.compile("^```mermaid ([^ ]+\\.drawio)$");
 
     /// how the fence of a drawing opens where the file has its Mermaid
-    private static final String OF_MERMAID = Markdown.FENCE + "mermaid ";
+    static final String OF_MERMAID = Markdown.FENCE + "mermaid ";
 
     private static final String NOT_LETTERS = "[^A-Za-z]";
 
@@ -62,7 +62,7 @@ final class Pull {
     private Pull(Site site, Path people, String host, Map<String, Integer> sizes, Storage storage) {
         this.site = site;
         this.people = people;
-        this.host = host.replaceAll("/+$", "");
+        this.host = Site.bare(host);
         this.sizes = sizes;
         this.storage = storage;
     }
@@ -78,28 +78,42 @@ final class Pull {
     /// Confluence holds the drawing only. A drawing the file has no Mermaid of is a fence of
     /// draw.io, and no Mermaid is made of it. A comment of the file stays, since a page holds none.
     String markdown(String id, Path file) {
-        return read(PAGE.formatted(id), file);
+        return read(PAGE.formatted(id), file, true);
     }
 
     /// The page as it was at a version, as the same Markdown.
     String markdown(String id, Path file, String version) {
-        return read(VERSION_OF.formatted(id, version), file);
+        return read(VERSION_OF.formatted(id, version), file, true);
     }
 
-    private String read(String path, Path file) {
+    /// The page as a push of the file leaves it: an anchor the file does not hold stays on the
+    /// page, so a block that differs by one is as the file writes it.
+    private String asAPushLeavesIt(String path, Path file) {
+        return read(path, file, false);
+    }
+
+    private String read(String path, Path file, boolean anchored) {
         List<String> lines = Text.lines(file);
-        List<String> kept = page(path, lines);
+        List<String> kept = page(path, file, lines);
         if (storage != null) {
-            kept = Markdown.withTheBlocksOf(ours(lines), kept, says(file, lines));
+            Function<List<String>, String> unanchored =
+                    anchored ? block -> null : says(file, lines, false);
+            kept = Markdown.withTheBlocksOf(ours(lines), kept, says(file, lines, true), unanchored);
         }
         return String.join("\n", kept) + "\n";
     }
 
+    /// The file of each page of the set by its whole title, as the file names it: none where no set
+    /// is named.
+    private Map<String, String> pages(Path file) {
+        return storage == null ? Map.of() : storage.files(file);
+    }
+
     /// The page the site has at the path as lines of Markdown, with the comments and the fences of
     /// the lines of its file.
-    private List<String> page(String path, List<String> lines) {
-        JsonNode page = site.get(path);
-        String storage = Site.text(page.path("body").path("storage").path("value"));
+    private List<String> page(String path, Path file, List<String> lines) {
+        InConfluence.Page page = InConfluence.page(site, path);
+        String storage = page.storage();
         learn(site, people, storage);
         Map<String, StringBuilder> fences = new HashMap<>();
         String name = "";
@@ -114,13 +128,13 @@ final class Pull {
                 fences.put(name, new StringBuilder());
             }
         }
-        StringBuilder markdown =
-                new StringBuilder(Pages.TITLE + Site.text(page.path("title")) + "\n\n");
+        StringBuilder markdown = new StringBuilder(Pages.TITLE + page.title() + "\n\n");
         String pulled =
                 FromStorage.of(
                         storage,
                         who(),
                         List.copyOf(new TreeSet<>(Storage.namedImages(lines))),
+                        pages(file),
                         host,
                         sizes);
         for (String line : pulled.lines().toList()) {
@@ -145,9 +159,10 @@ final class Pull {
         return lines.subList(Pages.body(lines), lines.size());
     }
 
-    /// What a pull reads of a block of the file once a push wrote it, for each block of the lines:
-    /// nothing where no set of pages is named.
-    private Function<List<String>, String> says(Path file, List<String> lines) {
+    /// What a pull reads of a block once a push wrote it, for each block of the lines of the file
+    /// or of its page: nothing where no set of pages is named. Not `anchored`, it is what a file
+    /// that holds no anchor says of the block: an anchor left out, a link to one as its words.
+    private Function<List<String>, String> says(Path file, List<String> lines, boolean anchored) {
         if (storage == null) {
             return block -> null;
         }
@@ -155,16 +170,27 @@ final class Pull {
         List<String> ours = ours(lines);
         // the title is of the page and of no block: a block is read as one of that page
         List<String> titled = ours.isEmpty() ? List.of() : List.of(ours.get(0), "");
-        return block -> says(file, titled, block, images);
+        return block -> says(file, titled, block, images, anchored);
     }
 
-    /// What a pull reads of a block of the file once a push wrote it, without the way its lines are
-    /// broken: null where the lines are no block a push writes by itself.
-    private String says(Path file, List<String> titled, List<String> block, List<String> images) {
+    /// What a pull reads of a block once a push wrote it, without the way its lines are broken:
+    /// null where the lines are no block a push writes by itself.
+    private String says(
+            Path file,
+            List<String> titled,
+            List<String> block,
+            List<String> images,
+            boolean anchored) {
         List<String> lines = new ArrayList<>(titled);
         lines.addAll(block);
         try {
-            String pushed = FromStorage.of(storage.render(file, lines), who(), images, host, sizes);
+            String written = storage.render(file, lines);
+            Map<String, String> pages = pages(file);
+            String pushed =
+                    anchored
+                            ? FromStorage.of(written, who(), images, pages, host, sizes)
+                            : FromStorage.withoutAnchors(
+                                    written, who(), images, pages, host, sizes);
             return Markdown.said(Text.lines(pushed));
         } catch (Refused e) {
             return null;
@@ -178,9 +204,10 @@ final class Pull {
         List<String> merged =
                 Markdown.merged(
                         ours(lines),
-                        page(VERSION_OF.formatted(id, version), lines),
-                        page(PAGE.formatted(id), lines),
-                        says(file, lines));
+                        page(VERSION_OF.formatted(id, version), file, lines),
+                        page(PAGE.formatted(id), file, lines),
+                        says(file, lines, true),
+                        says(file, lines, false));
         write(file, lines, String.join("\n", merged) + "\n");
         return Markdown.marked(merged);
     }
@@ -205,17 +232,23 @@ final class Pull {
     /// The page and its file side by side under the folder, by the name of the file, for git to
     /// show the difference of.
     void sideBySide(String id, Path file, Path name, Path folder) {
-        beside(folder.resolve(THEIRS).resolve(name.toString()), markdown(id, file));
+        String theirs = asAPushLeavesIt(PAGE.formatted(id), file);
+        beside(folder.resolve(THEIRS).resolve(name.toString()), theirs);
         beside(folder.resolve(OURS).resolve(name.toString()), ours(file));
     }
 
     /// A version of the page beside a later one, or beside its file where no later one is named,
     /// under the folder, by the name of the file; it answers the two sides, as git names them.
+    /// Beside its file a version is read as a push of the file leaves it, as the page is.
     List<String> sideBySide(
             String id, Path file, Path name, Path folder, String version, String later) {
         String from = AT_VERSION.formatted(version);
         String to = later == null ? OURS : AT_VERSION.formatted(later);
-        beside(folder.resolve(from).resolve(name.toString()), markdown(id, file, version));
+        beside(
+                folder.resolve(from).resolve(name.toString()),
+                later == null
+                        ? asAPushLeavesIt(VERSION_OF.formatted(id, version), file)
+                        : markdown(id, file, version));
         beside(
                 folder.resolve(to).resolve(name.toString()),
                 later == null ? ours(file) : markdown(id, file, later));
@@ -250,7 +283,7 @@ final class Pull {
         }
         try {
             Process git =
-                    new ProcessBuilder("git", "diff", "--no-index", "--", from, to)
+                    new ProcessBuilder(Archie.GIT, Archie.DIFF, "--no-index", "--", from, to)
                             .directory(folder.toFile())
                             .redirectErrorStream(true)
                             .start();
@@ -260,7 +293,7 @@ final class Pull {
             throw new Refused(NO_GIT, e.getMessage());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new Refused(NO_GIT, "interrupted");
+            throw new Refused(NO_GIT, Refused.INTERRUPTED);
         }
     }
 
@@ -296,23 +329,18 @@ final class Pull {
             }
             String name;
             try {
-                name =
-                        Site.text(
-                                site.send(Site.POST, USERS, Map.of("accountIds", List.of(id)))
-                                        .path("results")
-                                        .path(0)
-                                        .path("displayName"));
+                name = InConfluence.person(site, USERS, id);
             } catch (Refused e) {
                 // a token that may not read the people leaves the mention as its account id
                 continue;
             }
-            String[] words = name.strip().split("\\s+");
+            String[] words = Markdown.wordsOf(name);
             String first = words[0].replaceAll(NOT_LETTERS, "");
             String last = words[words.length - 1].replaceAll(NOT_LETTERS, "");
             if (words.length < 2 || first.isEmpty() || last.isEmpty()) {
                 continue;
             }
-            String handle = "@" + first + "." + last;
+            String handle = People.AT + first + "." + last;
             if (who.containsValue(handle)) {
                 continue;
             }

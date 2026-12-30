@@ -1,8 +1,9 @@
 package dk.mathmagicians.archie;
 
-import static dk.mathmagicians.archie.AdrFixtures.ARCHIE;
-import static dk.mathmagicians.archie.AdrFixtures.DIAGNOME;
-import static dk.mathmagicians.archie.AdrFixtures.GRETA;
+import static dk.mathmagicians.archie.AccountFixtures.A_LINE_OF_THE_PERSON;
+import static dk.mathmagicians.archie.AccountFixtures.CONFLUENCE_ON;
+import static dk.mathmagicians.archie.AccountFixtures.GRETAS_NAME;
+import static dk.mathmagicians.archie.AccountFixtures.JIRA_OFF;
 import static dk.mathmagicians.archie.AdrFixtures.RECORDS;
 import static dk.mathmagicians.archie.AdrFixtures.RECORDS_OF_THE_GUILD;
 import static dk.mathmagicians.archie.AdrFixtures.key;
@@ -11,8 +12,26 @@ import static dk.mathmagicians.archie.AdrFixtures.lines;
 import static dk.mathmagicians.archie.AdrFixtures.oneFolder;
 import static dk.mathmagicians.archie.AdrFixtures.path;
 import static dk.mathmagicians.archie.AdrFixtures.twoSets;
-import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
+import static dk.mathmagicians.archie.Archie.GLOBAL;
+import static dk.mathmagicians.archie.Archie.LOCAL;
+import static dk.mathmagicians.archie.Archie.OFF;
+import static dk.mathmagicians.archie.Archie.RESET;
+import static dk.mathmagicians.archie.BriefFixtures.ANOTHER;
+import static dk.mathmagicians.archie.Gnomes.ARCHIE;
+import static dk.mathmagicians.archie.Gnomes.DIAGNOME;
+import static dk.mathmagicians.archie.Gnomes.GRETA;
+import static dk.mathmagicians.archie.SettingsFixtures.A_PORT;
+import static dk.mathmagicians.archie.SettingsFixtures.COMMENT;
+import static dk.mathmagicians.archie.SettingsFixtures.LEFT_OUT;
+import static dk.mathmagicians.archie.SettingsFixtures.NO_COMMENT;
+import static dk.mathmagicians.archie.SettingsFixtures.NO_SECTION;
+import static dk.mathmagicians.archie.SettingsFixtures.OURS;
+import static dk.mathmagicians.archie.SettingsFixtures.SETTINGS_THAT_ARE_THERE;
 import static dk.mathmagicians.archie.SettingsFixtures.settings;
+import static dk.mathmagicians.archie.Slidev.PORT;
+import static dk.mathmagicians.archie.atlassian.Confluence.DEFAULT_STATUS;
+import static dk.mathmagicians.archie.atlassian.Confluence.DRAWIO_MACRO;
+import static dk.mathmagicians.archie.atlassian.Confluence.JIRA_SERVER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,38 +55,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 class InitTest {
 
     @TempDir Path repository;
-
-    /// the flags of `archie init`, by the names `Archie` reads them by
-    private static final String OFF = Archie.OFF;
-
-    private static final String RESET = Archie.RESET;
-    private static final String LOCAL = Archie.LOCAL;
-    private static final String GLOBAL = Archie.GLOBAL;
-
-    /// the settings a section needs a value for
-    private static final String DEFAULT_STATUS = Confluence.DEFAULT_STATUS;
-
-    private static final String JIRA_SERVER = Confluence.JIRA_SERVER;
-    private static final String DRAWIO_MACRO = Confluence.DRAWIO_MACRO;
-    private static final String PORT = Slidev.PORT;
-
-    /// a comment of the file of settings, and a setting it leaves out under one
-    private static final String COMMENT = "#";
-
-    private static final String LEFT_OUT = COMMENT + " %s";
-    private static final String NO_COMMENT = " has no comment";
-
-    private static final String SETTINGS_THAT_ARE_THERE = ofASite().text();
-    private static final String A_PORT = "4000";
-    private static final String ANOTHER = "another";
-
-    /// The lines of a person's file: one that is no line of `archie init`, Greta's name for an
-    /// approval, and the issues turned off.
-    private static final String A_LINE_OF_THE_PERSON = line(Jira.USER, "greta");
-
-    private static final String GRETAS_NAME = line(Adr.APPROVER, GRETA);
-    private static final String JIRA_OFF = line(Settings.line(Jira.COMMAND), false);
-    private static final String CONFLUENCE_ON = line(Settings.line(Confluence.COMMAND), true);
 
     private final Printed out = new Printed();
     private final Printed err = new Printed();
@@ -152,9 +139,9 @@ class InitTest {
     @Test
     void theNameGivenAtTheTerminalIsWrittenIntoTheFileOfThePersonAndNotIntoTheSettings()
             throws IOException {
-        init(" " + ARCHIE + " ");
+        init(CommandFixtures.spaced(ARCHIE.name()));
 
-        assertEquals(ARCHIE, approver());
+        assertEquals(ARCHIE.name(), approver());
         assertFalse(Files.readString(theSettings()).contains(DIAGNOME));
     }
 
@@ -162,11 +149,11 @@ class InitTest {
     void inARepositoryThatHasItsSettingsAColleagueStillGetsTheFileOfTheirOwn() throws IOException {
         Files.writeString(theSettings(), SETTINGS_THAT_ARE_THERE);
 
-        int code = init(GRETA);
+        int code = init(GRETA.name());
 
         assertEquals(Archie.OK, code);
         assertEquals(SETTINGS_THAT_ARE_THERE, Files.readString(theSettings()));
-        assertEquals(GRETA, approver());
+        assertEquals(GRETA.name(), approver());
         assertEquals(lines(Account.FILE), printed(out));
     }
 
@@ -174,15 +161,15 @@ class InitTest {
     void aFileOfThePersonThatIsThereStaysAsItIsAndTheHintNamesTheLineToAdd() throws IOException {
         Path own = AccountTest.own(repository, lines(A_LINE_OF_THE_PERSON));
 
-        init(ARCHIE);
+        init(ARCHIE.name());
 
         assertEquals(lines(A_LINE_OF_THE_PERSON), Files.readString(own));
-        String hint = Init.ADD_THE_LINE.formatted(Account.FILE, line(Adr.APPROVER, ARCHIE));
+        String hint = Init.ADD_THE_LINE.formatted(Account.FILE, line(Adr.APPROVER, ARCHIE.name()));
         assertTrue(printed(err).contains(Archie.said(hint)), printed(err));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", " "})
+    @ValueSource(strings = {CommandFixtures.NOTHING, CommandFixtures.A_SPACE})
     void withoutANameNoFileOfThePersonIsWritten(String name) {
         init(name);
 
@@ -247,7 +234,8 @@ class InitTest {
         init(asked(Diagrams.SECTION));
 
         assertEquals(
-                SETTINGS_THAT_ARE_THERE + "\n" + settings().on(Diagrams.SECTION).text(),
+                CommandFixtures.under(
+                        SETTINGS_THAT_ARE_THERE, settings().on(Diagrams.SECTION).text()),
                 Files.readString(theSettings()));
     }
 
@@ -279,7 +267,7 @@ class InitTest {
 
     /// The settings of the decks: on or off, a comment of ours after the value, and their port.
     private static String theDecks(boolean on) {
-        String ours = on + "  " + COMMENT + " ours";
+        String ours = SettingsFixtures.commented(on, CommandFixtures.OURS);
         return settings().section(Slidev.SECTION, Settings.ENABLED, ours, key(PORT), A_PORT).text();
     }
 
@@ -307,11 +295,10 @@ class InitTest {
     }
 
     static Stream<List<String>> whatInitDoesNotTake() {
-        String noSection = "decks";
         return Stream.of(
                 List.of(OFF),
                 List.of(Adr.COMMAND, OFF),
-                List.of(noSection),
+                List.of(NO_SECTION),
                 List.of(Brief.SECTION, Archie.ALL),
                 List.of(LOCAL),
                 List.of(OFF, GLOBAL),
@@ -334,7 +321,6 @@ class InitTest {
 
     @Test
     void initOfTheBriefsWritesTheSkillAndLeavesOneThatIsThere() throws IOException {
-        String ours = "our own brief\n";
         init(asked(Brief.SECTION));
 
         Path skill = repository.resolve(Brief.SKILL);
@@ -343,10 +329,10 @@ class InitTest {
                 List.of(Init.SETTINGS, Brief.SKILL, Brief.skill(Init.DRY)),
                 out.portable().lines().toList());
 
-        Files.writeString(skill, ours);
+        Files.writeString(skill, OURS);
         init(asked(Brief.SECTION));
 
-        assertEquals(ours, Files.readString(skill));
+        assertEquals(OURS, Files.readString(skill));
     }
 
     @Test
@@ -389,13 +375,13 @@ class InitTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"build/\n", "build/"})
+    @ValueSource(strings = {CommandFixtures.IGNORED_AND_CLOSED, CommandFixtures.IGNORED})
     void theLinesGitIgnoresStayAndTheCacheIsALineMore(String theirs) throws IOException {
         Path ignored = Files.writeString(repository.resolve(Init.IGNORED), theirs);
 
         init(asked(Confluence.COMMAND));
 
-        assertEquals(theirs.strip() + "\n" + lines(Cache.FILE), Files.readString(ignored));
+        assertEquals(lines(CommandFixtures.IGNORED, Cache.FILE), Files.readString(ignored));
     }
 
     @ParameterizedTest
@@ -426,7 +412,6 @@ class InitTest {
 
     @Test
     void initOfTheDrawingsWritesTheStyleAndLeavesOneThatIsThere() throws IOException {
-        String ours = "our own style\n";
         init(asked(Diagrams.SECTION));
 
         Path style = Diagrams.style(repository);
@@ -434,10 +419,10 @@ class InitTest {
         assertEquals(
                 List.of(Init.SETTINGS, ofTheRepository(style)), out.portable().lines().toList());
 
-        Files.writeString(style, ours);
+        Files.writeString(style, OURS);
         init(asked(Diagrams.SECTION));
 
-        assertEquals(ours, Files.readString(style));
+        assertEquals(OURS, Files.readString(style));
     }
 
     @Test
@@ -451,7 +436,6 @@ class InitTest {
 
     @Test
     void initOfTheRecordsWritesTheTemplateOfTheToolAndLeavesOneThatIsThere() throws IOException {
-        String ours = "our own template\n";
         Files.writeString(theSettings(), oneFolder().text());
         Path template = repository.resolve(RECORDS).resolve(Adr.TEMPLATE);
 
@@ -460,10 +444,10 @@ class InitTest {
         assertEquals(Adr.template(), Files.readString(template));
         assertEquals(lines(path(RECORDS, Adr.TEMPLATE), Adr.SKILL), out.portable());
 
-        Files.writeString(template, ours);
+        Files.writeString(template, OURS);
         init(asked(Adr.COMMAND));
 
-        assertEquals(ours, Files.readString(template));
+        assertEquals(OURS, Files.readString(template));
     }
 
     @Test
@@ -485,17 +469,16 @@ class InitTest {
 
     @Test
     void initOfTheRecordsWritesTheSkillOfTheSummaryAndLeavesOneThatIsThere() throws IOException {
-        String ours = "our own summary\n";
         Path skill = repository.resolve(Adr.SKILL);
 
         init(asked(Adr.COMMAND));
 
         assertEquals(Adr.seed(), Files.readString(skill));
 
-        Files.writeString(skill, ours);
+        Files.writeString(skill, OURS);
         init(asked(Adr.COMMAND));
 
-        assertEquals(ours, Files.readString(skill));
+        assertEquals(OURS, Files.readString(skill));
     }
 
     @Test
@@ -577,7 +560,7 @@ class InitTest {
 
     @Test
     void resetRemovesAFileOfThePersonThatHeldTheNameOnly() {
-        init(ARCHIE);
+        init(ARCHIE.name());
 
         init(everySectionOff(true));
 
@@ -604,7 +587,7 @@ class InitTest {
 
         init(everySectionOff(true));
 
-        assertEquals(GRETA, approver());
+        assertEquals(GRETA.name(), approver());
         String stays = Init.NAME_STAYS.formatted(Account.OF_THE_HOME_FOLDER);
         assertTrue(printed(err).contains(Archie.said(stays)), printed(err));
     }

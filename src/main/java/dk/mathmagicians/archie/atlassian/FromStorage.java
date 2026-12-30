@@ -8,6 +8,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -54,7 +55,7 @@ final class FromStorage {
     private static final String IMAGE = "![%s](%s%s)";
 
     /// a link: what it shows, and where it leads
-    private static final String LINKED = "[%s](%s)";
+    static final String LINKED = "[%s](%s)";
 
     /// what closes a cell of a row; after a bar alone, it is a cell that holds nothing
     private static final String CELL_END = " " + Markdown.BAR;
@@ -64,12 +65,15 @@ final class FromStorage {
 
     private final Map<String, String> who;
     private final Map<String, String> where = new HashMap<>();
+    private final Map<String, String> pages;
     private final String host;
     private final Map<String, Integer> sizes;
 
+    /// whether an anchor and a link to one are read: a file that holds none says its page without
+    private final boolean anchors;
+
     private final List<String> printed = new ArrayList<>();
     private StringBuilder buf = new StringBuilder();
-    private String prefix = "";
     private boolean inParam;
     private StringBuilder param = new StringBuilder();
     private String paramName = "";
@@ -87,6 +91,13 @@ final class FromStorage {
     private String size = "";
     private String toPage = "";
     private int pageMark;
+
+    /// the anchor the link that is open leads to, where its words start, and the title of the page
+    /// the anchor is on, none for the page itself
+    private String anchor = "";
+
+    private int anchorMark;
+    private String onPage = "";
     private String href = "";
     private int mark;
     private boolean card;
@@ -104,13 +115,31 @@ final class FromStorage {
     /// how deep each fold that is open stands in the macros: a macro in its body ends before it
     private final Deque<Integer> folds = new ArrayDeque<>();
 
-    /// The people by their account id, the paths the file names its images by, the host an issue is
-    /// linked at, and the width of an image by the name of its size.
+    /// each info panel that is open: a macro in its body ends before it, and what is printed since
+    /// it opened is its quote
+    private final Deque<Panel> panels = new ArrayDeque<>();
+
+    /// An info panel that is open: how deep it stands in the macros, and the first line of it.
+    private record Panel(int macro, int from) {}
+
+    /// the macros no file holds, by their names: a pull reads the words of one, and never the macro
+    private final List<String> unread = new ArrayList<>();
+
+    /// The people by their account id, the paths the file names its images by, the file of a page
+    /// by its whole title, as the file names it, the host an issue is linked at, and the width of
+    /// an image by the name of its size.
     private FromStorage(
-            Map<String, String> who, List<String> images, String host, Map<String, Integer> sizes) {
+            Map<String, String> who,
+            List<String> images,
+            Map<String, String> pages,
+            String host,
+            Map<String, Integer> sizes,
+            boolean anchors) {
         this.who = who;
+        this.pages = pages;
         this.host = host;
         this.sizes = sizes;
+        this.anchors = anchors;
         for (String image : images) {
             where.put(image.substring(image.lastIndexOf('/') + 1), image);
         }
@@ -121,24 +150,81 @@ final class FromStorage {
             String storage,
             Map<String, String> who,
             List<String> images,
+            Map<String, String> pages,
             String host,
             Map<String, Integer> sizes) {
-        return of(storage, who, images, host, sizes, false);
+        return of(storage, who, images, pages, host, sizes, false, true);
     }
 
     /// The Markdown of the storage format, the line that says when the page was updated included.
     static String dated(String storage, Map<String, Integer> sizes) {
-        return of(storage, Map.of(), List.of(), "", sizes, true);
+        return of(storage, Map.of(), List.of(), Map.of(), "", sizes, true, true);
+    }
+
+    /// The Markdown of the storage format as a file that holds no anchor says it, with the line
+    /// that says when the page was updated where it is `dated`: an anchor is left out, and a link
+    /// to one is its words.
+    static String withoutAnchors(String storage, Map<String, Integer> sizes, boolean dated) {
+        return of(storage, Map.of(), List.of(), Map.of(), "", sizes, dated, false);
+    }
+
+    /// The same, of a page whose people, images, and pages are named as its file names them.
+    static String withoutAnchors(
+            String storage,
+            Map<String, String> who,
+            List<String> images,
+            Map<String, String> pages,
+            String host,
+            Map<String, Integer> sizes) {
+        return of(storage, who, images, pages, host, sizes, false, false);
+    }
+
+    /// what a pull does not read is called: a macro by its name, and an element by its tag
+    static final String A_MACRO = "the macro %s";
+
+    static final String AN_ELEMENT = "the element %s";
+
+    /// the elements a pull reads through: each holds what its parts hold, and nothing of its own
+    private static final Set<String> READ_THROUGH =
+            Set.of(
+                    "tbody",
+                    "thead",
+                    "tfoot",
+                    "colgroup",
+                    "col",
+                    "ac:link-body",
+                    "ac:plain-text-link-body",
+                    "ac:rich-text-body",
+                    "ac:plain-text-body",
+                    "ac:layout",
+                    "ac:layout-section",
+                    "ac:layout-cell",
+                    "ac:inline-comment-marker",
+                    "ac:adf-node",
+                    "ac:adf-content",
+                    "ac:task",
+                    "ac:task-id",
+                    "ac:task-status",
+                    "ac:task-body");
+
+    /// What of the storage format a pull does not read, a macro and an element as each is called,
+    /// in their order, one as often as it stands there.
+    static List<String> unread(String storage) {
+        FromStorage markdown = new FromStorage(Map.of(), List.of(), Map.of(), "", Map.of(), false);
+        markdown.read(storage);
+        return markdown.unread;
     }
 
     private static String of(
             String storage,
             Map<String, String> who,
             List<String> images,
+            Map<String, String> pages,
             String host,
             Map<String, Integer> sizes,
-            boolean dated) {
-        FromStorage markdown = new FromStorage(who, images, host, sizes);
+            boolean dated,
+            boolean anchors) {
+        FromStorage markdown = new FromStorage(who, images, pages, host, sizes, anchors);
         markdown.read(storage);
         StringBuilder text = new StringBuilder();
         boolean stamped = dated;
@@ -172,8 +258,8 @@ final class FromStorage {
             if (open > at) {
                 text(s.substring(at, open));
             }
-            if (s.startsWith("<![CDATA[", open)) {
-                int end = s.indexOf("]]>", open);
+            if (s.startsWith(Kept.CDATA, open)) {
+                int end = s.indexOf(Kept.CDATA_END, open);
                 String data = s.substring(open + 9, end);
                 if (macro.equals(Name.CODE)) {
                     code.append(data);
@@ -217,29 +303,25 @@ final class FromStorage {
         } else if (name.equals("code")) {
             buf.append('`');
         } else if (name.equals("sub")) {
-            buf.append(closing ? "</sub>" : "<sub>");
+            buf.append(closing ? Storage.SUB_END : Storage.SUB);
         } else if (name.equals("br")) {
             buf.append(' ');
         } else if (name.equals("ri:user")) {
             String account = attribute(tag, "ri:account-id");
-            buf.append(who.getOrDefault(account, "@" + account));
+            buf.append(who.getOrDefault(account, People.AT + account));
         } else if (name.equals("ri:page")) {
-            String whole = attribute(tag, "ri:content-title");
-            toPage = whole.replaceFirst("^.* \\| ", "");
+            String whole = attribute(tag, Name.CONTENT_TITLE);
+            if (!anchor.isEmpty()) {
+                onPage = whole;
+                return;
+            }
+            toPage = Storage.BEFORE_THE_LAST_PART.matcher(whole).replaceFirst("");
             if (!toPage.contains(" ")) {
                 toPage = whole;
             }
             pageMark = buf.length();
-        } else if (name.equals("ac:link") && closing && !toPage.isEmpty()) {
-            if (buf.length() == pageMark) {
-                buf.append(toPage);
-            }
-            String linked = buf.substring(pageMark);
-            if (!linked.contains(" ")) {
-                buf.setLength(pageMark);
-                buf.append("[[").append(linked).append("]]");
-            }
-            toPage = "";
+        } else if (name.equals("ac:link")) {
+            pageLink(tag, closing);
         } else if (name.equals("ac:image")) {
             inImage = !closing;
             if (inImage) {
@@ -316,7 +398,7 @@ final class FromStorage {
                 open(attribute(tag, "key"));
             } else {
                 inParam = false;
-                if (paramName.equals("diagram-name") && !inFallback) {
+                if (paramName.equals(Push.Drawio.NAME) && !inFallback) {
                     diagram = param.toString();
                 }
                 paramName = "";
@@ -327,6 +409,8 @@ final class FromStorage {
             } else {
                 parameter();
             }
+        } else if (!closing && !READ_THROUGH.contains(name)) {
+            unread.add(AN_ELEMENT.formatted(name));
         }
     }
 
@@ -334,6 +418,36 @@ final class FromStorage {
         inParam = true;
         param = new StringBuilder();
         paramName = name;
+    }
+
+    /// A link of Confluence: one to an anchor is the link of a file, to the file of its page and
+    /// the anchor, and one to a page the name of that page.
+    private void pageLink(String tag, boolean closing) {
+        if (!closing) {
+            anchor = attribute(tag, Name.AC_ANCHOR);
+            anchorMark = buf.length();
+            onPage = "";
+        } else if (!anchor.isEmpty()) {
+            if (anchors) {
+                String words = buf.substring(anchorMark);
+                buf.setLength(anchorMark);
+                // a page no file names is named by its title: the link keeps where it leads
+                String page = pages.getOrDefault(onPage, Markdown.asALinkNamesIt(onPage));
+                String leadsTo = page + Markdown.AT_ANCHOR + anchor;
+                buf.append(LINKED.formatted(words.isEmpty() ? anchor : words, leadsTo));
+            }
+            anchor = "";
+        } else if (!toPage.isEmpty()) {
+            if (buf.length() == pageMark) {
+                buf.append(toPage);
+            }
+            String linked = buf.substring(pageMark);
+            if (!linked.contains(" ")) {
+                buf.setLength(pageMark);
+                buf.append(Markdown.IN_BRACKETS.formatted(linked));
+            }
+            toPage = "";
+        }
     }
 
     private void link(String tag, boolean closing) {
@@ -385,7 +499,7 @@ final class FromStorage {
             hasCell = true;
         }
         if (selfClosing || closing) {
-            String cell = selfClosing ? "" : trimmed().replace(Markdown.BAR, "\\|");
+            String cell = selfClosing ? "" : Markdown.inACell(trimmed());
             row += cell.isEmpty() ? CELL_END : " " + cell + CELL_END;
             cells++;
             inCell = false;
@@ -415,13 +529,16 @@ final class FromStorage {
                 }
                 case Name.INFO -> {
                     flush();
-                    prefix = "> ";
+                    if (!tag.endsWith(CLOSES)) {
+                        panels.push(new Panel(macros, printed.size()));
+                    }
                 }
                 case Name.WARNING -> {
                     flush();
                     inWarning = true;
                 }
-                default -> {}
+                case Name.STATUS, Name.JIRA, Name.CHILDREN, Name.ANCHOR -> {}
+                default -> unread.add(A_MACRO.formatted(macro));
             }
             return;
         }
@@ -434,6 +551,12 @@ final class FromStorage {
             macro = "";
             return;
         }
+        if (!panels.isEmpty() && panels.peek().macro() == closed) {
+            flush();
+            quoted(panels.pop().from());
+            macro = "";
+            return;
+        }
         switch (macro) {
             case Name.CODE -> {
                 print(Markdown.FENCE + lang + (path.isEmpty() ? "" : " " + path));
@@ -443,10 +566,6 @@ final class FromStorage {
                 }
                 print(Markdown.FENCE);
                 print("");
-            }
-            case Name.INFO -> {
-                flush();
-                prefix = "";
             }
             case Name.STATUS -> {
                 buf.append("{status:")
@@ -465,7 +584,7 @@ final class FromStorage {
                 }
                 inWarning = false;
             }
-            case Name.CHILDREN, Name.JIRA -> {}
+            case Name.CHILDREN, Name.JIRA, Name.ANCHOR -> {}
             default -> {
                 return;
             }
@@ -483,6 +602,8 @@ final class FromStorage {
         } else if (macro.equals(Name.EXPAND) && paramName.equals(Name.TITLE)) {
             print(Markdown.SUMMARY.formatted(unescaped(value)));
             print("");
+        } else if (anchors && macro.equals(Name.ANCHOR) && paramName.isEmpty()) {
+            buf.append(Markdown.ANCHOR.formatted(unescaped(value)));
         } else if (macro.equals(Name.JIRA) && paramName.equals(Name.KEY)) {
             buf.append(LINKED.formatted(value, Issues.LINK.formatted(host, value)));
         } else if (macro.equals(Name.JIRA) && paramName.equals(Name.JQL)) {
@@ -493,7 +614,7 @@ final class FromStorage {
             print("");
         } else if (macro.equals(Name.CODE)
                 && (paramName.equals(Name.LANGUAGE)
-                        || (paramName.equals(Name.TITLE) && value.equals("mermaid")))) {
+                        || (paramName.equals(Name.TITLE) && value.equals(Markdown.MERMAID)))) {
             lang = value;
         } else if (macro.equals(Name.CODE)
                 && paramName.equals(Name.TITLE)
@@ -516,8 +637,8 @@ final class FromStorage {
 
     private static String unescaped(String s) {
         return s.replace("&nbsp;", " ")
-                .replace("&lt;", "<")
-                .replace("&gt;", ">")
+                .replace(Storage.LT, "<")
+                .replace(Storage.GT, ">")
                 .replaceAll("&quot;|&ldquo;|&rdquo;", "\"")
                 .replaceAll("&apos;|&rsquo;|&lsquo;", "'")
                 .replace("&mdash;", "—")
@@ -525,7 +646,7 @@ final class FromStorage {
                 .replace("&rarr;", "→")
                 .replace("&middot;", "·")
                 .transform(FromStorage::lettered)
-                .replace("&amp;", "&");
+                .replace(Storage.AMP, "&");
     }
 
     /// A letter or a sign Confluence writes as an entity, by its name or by its number, as the
@@ -566,7 +687,7 @@ final class FromStorage {
     }
 
     private static String attribute(String tag, String name) {
-        Matcher attribute = Pattern.compile(Pattern.quote(name) + "=\"([^\"]*)\"").matcher(tag);
+        Matcher attribute = Pattern.compile(Pattern.quote(name) + Storage.IN_QUOTES).matcher(tag);
         return attribute.find() ? unescaped(attribute.group(1)) : "";
     }
 
@@ -583,26 +704,54 @@ final class FromStorage {
     }
 
     /// The paragraph that is gathered, wrapped at the width of a line, and an empty line after it.
+    /// In an info panel a line leaves room for the marks of its quote. A line is longer where the
+    /// next one would break a link or an anchor, or open with what opens a block; the word the
+    /// paragraph opens with is written as text.
     private void flush() {
         String paragraph = trimmed();
         if (!paragraph.isEmpty()) {
+            int marks = panels.size() * Markdown.QUOTED.length();
             String line = "";
-            for (String word : paragraph.split(" +")) {
+            for (String word : Markdown.wordsToBreakAt(paragraph)) {
                 if (line.isEmpty()) {
-                    line = word;
-                } else if (prefix.length() + line.length() + 1 + word.length() > WIDTH) {
-                    print(prefix + line);
+                    line = Markdown.asText(word);
+                } else if (marks + line.length() + 1 + word.length() > WIDTH
+                        && !Markdown.opensABlock(word)) {
+                    print(line);
                     line = word;
                 } else {
                     line += " " + word;
                 }
             }
             if (!line.isEmpty()) {
-                print(prefix + line);
+                print(line);
             }
             print("");
         }
         clear();
+    }
+
+    /// What is printed since an info panel opened, as one quote: each line behind the mark, an
+    /// empty line between two of them the mark alone, and none before the first or after the last.
+    private void quoted(int from) {
+        List<String> held = printed.subList(from, printed.size());
+        List<String> lines = new ArrayList<>(held);
+        held.clear();
+        boolean any = false;
+        boolean gap = false;
+        for (String line : lines) {
+            if (line.isEmpty()) {
+                gap = any;
+                continue;
+            }
+            if (gap) {
+                print(Markdown.inQuote(""));
+            }
+            print(Markdown.inQuote(line));
+            any = true;
+            gap = false;
+        }
+        print("");
     }
 
     private void item() {

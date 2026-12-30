@@ -38,8 +38,8 @@ diagrams:
   port: 4747
   # Kroki, which draws PlantUML, and the container beside it that draws Mermaid: each named by its tag and the
   # digest of that tag, and a bump changes both
-  image: yuzutech/kroki:0.38.0@sha256:9aba2e09c41bffffe211550d361f94f8e040ed0bfdb39e23658a079ded563fc8
-  mermaid-image: yuzutech/kroki-mermaid:0.38.0@sha256:138a25b34406ff50f26499027c0215fec722ff0c65e59aa8d9c820bfe38b2b76
+  image: yuzutech/kroki:0.39.0@sha256:e60f29057e7446c709c200671b324903ea042bad8c0603580e7b546d18062a3e
+  mermaid-image: yuzutech/kroki-mermaid:0.39.0@sha256:132865a2e02473b6055ffe9e5d9e321dbe28cb06afd5fced43f55a8fd68c3179
 
 adr:
   records: docs/adr

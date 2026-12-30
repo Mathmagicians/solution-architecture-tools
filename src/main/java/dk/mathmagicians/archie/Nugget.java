@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie;
 
+import dk.mathmagicians.archie.atlassian.Markdown;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
@@ -19,6 +20,9 @@ import java.util.stream.Collectors;
 /// address is `<file>#<name>`.
 public final class Nugget {
 
+    /// the spaces a line may hold around its comment, as a pattern
+    private static final String SPACES = "\\s*";
+
     /// A comment that marks a nugget: what opens it, what closes it, and the technologies whose
     /// files write a comment so.
     record Comment(String opens, String closes, String in) {
@@ -30,9 +34,9 @@ public final class Nugget {
 
         /// A line that is this comment and nothing else, holding what the pattern says.
         private Pattern lineOf(String holds) {
-            String closed = closes.isEmpty() ? "" : Pattern.quote(closes) + "\\s*";
+            String closed = closes.isEmpty() ? "" : Pattern.quote(closes) + SPACES;
             return Pattern.compile(
-                    "^\\s*" + Pattern.quote(opens) + "\\s*" + holds + "\\s*" + closed + "$");
+                    "^" + SPACES + Pattern.quote(opens) + SPACES + holds + SPACES + closed + "$");
         }
     }
 
@@ -40,7 +44,10 @@ public final class Nugget {
     /// too, in its section on slideware.
     static final List<Comment> COMMENTS =
             List.of(
-                    new Comment("<!--", "-->", "Markdown, HTML, SVG, XML"),
+                    new Comment(
+                            Markdown.COMMENT_OPENS,
+                            Markdown.COMMENT_CLOSES,
+                            "Markdown, HTML, SVG, XML"),
                     new Comment("#", "", "a Makefile, YAML, a shell script, a Dockerfile"),
                     new Comment("//", "", "Java, Gradle, JavaScript, TypeScript"),
                     new Comment("/*", "*/", "CSS"),
@@ -91,12 +98,12 @@ public final class Nugget {
                     .formatted(
                             COMMENTS.stream()
                                     .map(c -> "%-26s%s".formatted(c.written(OPENING), c.in()))
-                                    .collect(Collectors.joining("\n  ")));
+                                    .collect(Collectors.joining(Archie.A_LINE_EACH)));
 
     static final String USAGE = "archie nugget <file>[#<nugget>]";
 
     /// between a file and the name of its nugget, in an address
-    private static final char OF = '#';
+    static final char OF = '#';
 
     private static final String NAME = "([^\\s" + OF + "]+)";
 
@@ -114,7 +121,6 @@ public final class Nugget {
 
     private static final Pattern EMBEDS = HIDDEN.comment().lineOf("nugget:\\s*(\\S+)" + OF + NAME);
 
-    private static final String FENCE = "```";
     static final String NOT_THERE = "%s is not there";
     static final String NO_NUGGET = "%s has no nugget %s%s";
     static final String NOT_CLOSED = "%s, line %d: the nugget %s is not closed with %s";
@@ -127,7 +133,7 @@ public final class Nugget {
         List<String> read = new ArrayList<>();
         boolean fenced = false;
         for (String line : lines) {
-            if (line.strip().startsWith(FENCE)) {
+            if (line.strip().startsWith(Markdown.FENCE)) {
                 fenced = !fenced;
             }
             boolean marks =

@@ -1,6 +1,7 @@
 ---
 type: Epic
 labels: trench
+parent: TRENCH-9
 ---
 # Dig the project out of the trench
 

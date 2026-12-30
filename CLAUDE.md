@@ -58,8 +58,8 @@ finding to report.
 - **Credentials.** `.archie`, in a project and in the home folder, holds an account and its API tokens, and
   `.env*` a project's keys. You never read, open, or source either, here or in a repository that uses the tool.
   Denied: `Read` and `Edit` on `.env*`, `Edit` covering `Write`, and `cat`, `head`, `tail`, `less`, `more`,
-  `source`, `.` on them. The unit tests call no site and read no token; the e2e features play on the test site,
-  with tokens `make` hands the command it runs.
+  `source`, `.` on them. The unit tests call no site and read no token. No test plays on a site: the e2e level
+  is not built, and the release's `test-plan.md` says which level is.
 - **File changes** go through the `Edit` and `Write` tools, one diff at a time, for themathmagician to approve.
 
 ## Nothing of a company
@@ -73,6 +73,32 @@ holds for every file you write and every command you run here.
 - What the scripts do is written again, in Java, with its test. An example is invented.
 - A change in that repository follows its own `CLAUDE.md`, and has its own go.
 - A finding that would name something of a company is told in chat, never written into a file here.
+
+## The ground rules of the design
+
+themathmagician set four rules for the design of `archie`. They are the constitution of the project, a decision
+record, and they are stated once, there, as its nugget `the-constitution`:
+
+<!-- nugget: docs/adr/adr000-the-constitution-of-archie.md#the-constitution -->
+
+The nugget is read before the first change of a session, with the tool:
+`archie nugget docs/adr/adr000-the-constitution-of-archie.md#the-constitution`. The four hold for every command
+and every feature, in a release and in a fix, and none of them is asked, traded for a date, or parked.
+
+| Rule | Its detail |
+|---|---|
+| A round trip changes nothing; nothing breaks, and nothing is lost | the `software-factory` skill, The round trip |
+| A command reads as `git` and `gh` read; the help says what a command takes | `docs/adr/adr002-a-full-command-line-unix-style.md`; the `software-factory` skill, The command line |
+| DRY, one home per fact, the principle of architecture the record adopts, its nugget `dry` | the `dry` skill |
+
+- A feature is held to the four at every gate: in its map before it is built, the `discovery` skill; by a test
+  that was red, before it is reported, the done gate of the `software-factory` skill; and in its review, the
+  `review-standard` skill.
+- A gap against one of them is a defect, wherever it is filed: a row of the plan, a finding of a review, a line
+  of a report. It is fixed test first in the change that finds it, and it is never a question, a finding to
+  list, or a feature of a later release.
+- A design that cannot hold one of them stops before the code: the case goes to themathmagician with its facts,
+  as a question of its map.
 
 ## Documentation rules
 
@@ -132,6 +158,15 @@ UNIT <passed>/<total> | BDD <passed>/<total> | <pending> pending | <failed> fail
 - themathmagician's code and intent change only on their explicit approval. What they wrote, a class, a name, a test, a
   comment, is the style and voice to follow; a move, a trim, a rename, or a rewrite of it is its own proposal with
   its own go, never part of a go on something else. Ask and discuss first.
+- What a standard decides is never asked. The README, this file, and the skills are read before a question is
+  listed: a string typed a second time, a document a change made stale, is a defect against them, fixed in the
+  change that finds it and named in the report. An open question is what no standard decides.
+- The code is written on more than one machine, and commits arrive from the other. A finding, a question, and a
+  task are read against the code and the log as they are, before they are carried into a reply: what a commit
+  answered leaves the list.
+- The other machine gathers ideas: its commits write the spec, the maps and the catalog under `docs/releases`.
+  What is specced is built here. When commits arrive, what they changed under `docs/releases` is read first,
+  and the reply says what was specced, its state, and what its next gate waits on.
 - A command themathmagician asks you to run is a request for its result. When it fails, report the cause and the fix you
   would make, and stop. This holds for files you own too: a dependency, a plugin, a Makefile target.
 - The sandbox is one of the Security settings, and work stays inside it. A command you start runs in the sandbox
@@ -162,6 +197,9 @@ UNIT <passed>/<total> | BDD <passed>/<total> | <pending> pending | <failed> fail
   Where no target runs the tool, that is a finding, and the file stays as it is.
 - Push back once when a request breaks a README standard. When they confirm, do it and record the deviation in the
   PR description.
+- Done is a gate. The `software-factory` skill holds the line a change moves down and the gate at each station:
+  a task, a fix, a document is reported as done after its checks ran, with their evidence, and has its own word
+  until then.
 - Plumbing is run before it is declared done: `make build` for Gradle changes, `make <target>` for Makefile
   changes, a pushed branch and `gh run watch` for a workflow. You run the make target; the push and the watch are
   themathmagician's, or yours when asked. Until one has run, the plumbing is reported as written, not as done.
@@ -186,4 +224,5 @@ UNIT <passed>/<total> | BDD <passed>/<total> | <pending> pending | <failed> fail
 - The toolchain of the repository the tool is carved out of needs no review and no go to enter here: what its
   build already uses, such as SnakeYAML and Cucumber on the JUnit Platform.
 - Write feature or domain code when themathmagician asks for it.
-- Keep to the asked scope. List everything else as findings.
+- Keep to the asked scope. What no standard decides is listed as a finding. A defect against a standard is never
+  listed: it is fixed as its kind, the `software-factory` skill, A defect and its kind.

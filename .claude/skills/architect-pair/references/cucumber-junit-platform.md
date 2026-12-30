@@ -1,5 +1,8 @@
 # Cucumber on the JUnit Platform
 
+The runner of the features is not built: the release's `test-plan.md`, The levels. This is what it holds to
+when it is.
+
 ## Runner and reports
 
 - `@Suite @IncludeEngines("cucumber") @SelectPackages("features")` with the glue package as a configuration

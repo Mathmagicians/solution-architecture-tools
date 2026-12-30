@@ -1,6 +1,7 @@
 package dk.mathmagicians.archie.atlassian;
 
 import dk.mathmagicians.archie.Refused;
+import dk.mathmagicians.archie.atlassian.InConfluence.Field;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -43,16 +44,44 @@ final class Push {
             List.of("content-appearance-published", "content-appearance-draft");
 
     /// the colours Confluence shows a status in: on its way, in review, agreed, and any other
+    private static final String ON_ITS_WAY = "#FFC400";
+
+    private static final String IN_REVIEW = "#2684FF";
+    private static final String AGREED = "#57D9A3";
     static final Map<String, String> COLOURS =
             Map.of(
-                    "Draft", "#FFC400",
-                    "Ready for review", "#2684FF",
-                    "In review", "#2684FF",
-                    "In progress", "#2684FF",
-                    "Approved", "#57D9A3",
-                    "Decided", "#57D9A3");
+                    Plan.DRAFT, ON_ITS_WAY,
+                    Plan.READY_FOR_REVIEW, IN_REVIEW,
+                    Plan.IN_REVIEW, IN_REVIEW,
+                    Plan.IN_PROGRESS, IN_REVIEW,
+                    Plan.APPROVED, AGREED,
+                    Plan.DECIDED, AGREED);
 
     static final String OTHER_COLOUR = "#8777D9";
+
+    /// the type a PNG is attached with
+    static final String PNG = "image/png";
+
+    /// The names draw.io has for the parameters of its macro, and for the types of their values.
+    interface Drawio {
+        String REVISION = "revision";
+        String PAGE = "page-id";
+        String NAME = "diagram-name";
+        String DISPLAY_NAME = "diagram-display-name";
+        String WIDTH = "width";
+        String HEIGHT = "height";
+        String LOCAL_ID = "local-id";
+
+        /// the end of a local id: which drawing of the page it is
+        String COUNTED = "%012d";
+
+        String BOOLEAN = "boolean";
+        String INTEGER = "integer";
+        String DOUBLE = "double";
+    }
+
+    /// the type of a parameter of the macro, where its value is no text
+    static final String TYPED = " type=\"%s\"";
 
     private final Site site;
     private final String message;
@@ -80,12 +109,12 @@ final class Push {
                         .filter(line -> !line.startsWith(DRAWING))
                         .reduce("", (text, line) -> text + line + "\n");
         Map<String, Object> page = new LinkedHashMap<>();
-        page.put("spaceId", spaceId);
-        page.put("status", CURRENT);
-        page.put("title", title);
-        page.put("parentId", parentId);
-        page.put("body", Map.of("representation", STORAGE, "value", without));
-        String id = Site.text(site.send(Site.POST, Plan.PAGES, page).path("id"));
+        page.put(Field.SPACE_ID, spaceId);
+        page.put(Field.STATUS, CURRENT);
+        page.put(Field.TITLE, title);
+        page.put(Field.PARENT_ID, parentId);
+        page.put(Field.BODY, InConfluence.body(without));
+        String id = new InConfluence.Page(site.send(Site.POST, Plan.PAGES, page)).id();
         attach(id, images);
         if (!without.equals(body)) {
             write(id, "", title, drawn(id, file, body), 2);
@@ -109,13 +138,13 @@ final class Push {
 
     private void write(String id, String parentId, String title, String body, long version) {
         Map<String, Object> page = new LinkedHashMap<>();
-        page.put("id", id);
-        page.put("status", CURRENT);
-        page.put("title", title);
-        page.put("body", Map.of("representation", STORAGE, "value", body));
-        page.put("version", Map.of("number", version, "message", message));
+        page.put(Field.ID, id);
+        page.put(Field.STATUS, CURRENT);
+        page.put(Field.TITLE, title);
+        page.put(Field.BODY, InConfluence.body(body));
+        page.put(Field.VERSION, Map.of(Field.NUMBER, version, Field.MESSAGE, message));
         if (!parentId.isEmpty()) {
-            page.put("parentId", parentId);
+            page.put(Field.PARENT_ID, parentId);
         }
         site.send(Site.PUT, Plan.PAGE.formatted(id), page);
     }
@@ -136,10 +165,10 @@ final class Push {
 
     private static String type(Path image) {
         String name = image.getFileName().toString().toLowerCase(Locale.ROOT);
-        if (name.endsWith(".svg")) {
+        if (name.endsWith(Pages.SVG)) {
             return "image/svg+xml";
         } else if (name.endsWith(".png")) {
-            return "image/png";
+            return PNG;
         } else if (name.endsWith(".jpg") || name.endsWith(".jpeg")) {
             return "image/jpeg";
         } else if (name.endsWith(".gif")) {
@@ -164,7 +193,8 @@ final class Push {
             return body;
         }
         drawable(file, body);
-        JsonNode attachments = site.get(ATTACHMENTS.formatted(id)).path("results");
+        List<InConfluence.Attachment> attachments =
+                InConfluence.attachments(site, ATTACHMENTS.formatted(id));
         Path beside = file.toAbsolutePath().getParent();
         List<String> lines = new ArrayList<>();
         int count = 0;
@@ -177,10 +207,9 @@ final class Push {
             String name = drawing[1];
             String sum = drawing[2];
             String revision = "";
-            for (JsonNode attachment : attachments) {
-                if (Site.text(attachment.path("title")).equals(name)
-                        && Site.text(attachment.path("comment")).equals(sum)) {
-                    revision = Site.text(attachment.path("version").path("number"));
+            for (InConfluence.Attachment attachment : attachments) {
+                if (attachment.is(name, sum)) {
+                    revision = attachment.revision();
                     break;
                 }
             }
@@ -192,12 +221,7 @@ final class Push {
                                 bytes(beside.resolve(name)),
                                 DRAWING_TYPE,
                                 sum);
-                JsonNode first = sent.path("results").path(0);
-                revision =
-                        Site.text(
-                                (first.isMissingNode() ? sent : first)
-                                        .path("version")
-                                        .path("number"));
+                revision = InConfluence.attached(sent).revision();
             }
             lines.add(macro(id, name, sum, drawing[3], drawing[4], revision, ++count));
         }
@@ -221,16 +245,15 @@ final class Push {
         if (images.isEmpty()) {
             return images;
         }
-        JsonNode attachments = site.get(ATTACHMENTS.formatted(id)).path("results");
+        List<InConfluence.Attachment> attachments =
+                InConfluence.attachments(site, ATTACHMENTS.formatted(id));
         List<Path> unsent = new ArrayList<>();
         for (Path image : images) {
             String name = image.getFileName().toString();
             String sum = String.valueOf(Checksum.of(bytes(image)));
             boolean held = false;
-            for (JsonNode attachment : attachments) {
-                held |=
-                        Site.text(attachment.path("title")).equals(name)
-                                && Site.text(attachment.path("comment")).equals(sum);
+            for (InConfluence.Attachment attachment : attachments) {
+                held |= attachment.is(name, sum);
             }
             if (!held) {
                 unsent.add(image);
@@ -253,7 +276,7 @@ final class Push {
             String height,
             String revision,
             int count) {
-        String local = drawnFrom(sum) + "%012d".formatted(count);
+        String local = drawnFrom(sum) + Drawio.COUNTED.formatted(count);
         String node =
                 "<ac:adf-node type=\"extension\"><ac:adf-attribute key=\"extension-key\">"
                         + drawioMacro
@@ -264,21 +287,21 @@ final class Push {
                         + parameter(
                                 "guest-params",
                                 "",
-                                parameter("p-center", "boolean", "false")
-                                        + parameter("zoom", "integer", "100")
-                                        + parameter("revision", "integer", revision)
-                                        + parameter("lbox", "boolean", "true")
-                                        + parameter("page-id", "", page)
+                                parameter("p-center", Drawio.BOOLEAN, String.valueOf(false))
+                                        + parameter("zoom", Drawio.INTEGER, "100")
+                                        + parameter(Drawio.REVISION, Drawio.INTEGER, revision)
+                                        + parameter("lbox", Drawio.BOOLEAN, String.valueOf(true))
+                                        + parameter(Drawio.PAGE, "", page)
                                         + parameter(
-                                                "diagram-display-name",
+                                                Drawio.DISPLAY_NAME,
                                                 "",
                                                 name.replaceFirst("\\.drawio$", ""))
-                                        + parameter("simple", "boolean", "false")
-                                        + parameter("diagram-name", "", name)
-                                        + parameter("width", "double", width)
-                                        + parameter("height", "double", height))
+                                        + parameter("simple", Drawio.BOOLEAN, String.valueOf(false))
+                                        + parameter(Drawio.NAME, "", name)
+                                        + parameter(Drawio.WIDTH, Drawio.DOUBLE, width)
+                                        + parameter(Drawio.HEIGHT, Drawio.DOUBLE, height))
                         + parameter("forge-environment", "", "PRODUCTION")
-                        + parameter("local-id", "", local)
+                        + parameter(Drawio.LOCAL_ID, "", local)
                         + parameter(
                                 "extension-id", "", "ari:cloud:ecosystem::extension/" + drawioMacro)
                         + parameter("extension-title", "", "draw.io Diagram")
@@ -299,7 +322,7 @@ final class Push {
         return "<ac:adf-parameter key=\""
                 + key
                 + "\""
-                + (type.isEmpty() ? "" : " type=\"" + type + "\"")
+                + (type.isEmpty() ? "" : TYPED.formatted(type))
                 + ">"
                 + value
                 + "</ac:adf-parameter>";
@@ -315,12 +338,21 @@ final class Push {
         site.send(
                 Site.PUT,
                 STATE.formatted(id),
-                Map.of("name", status, "color", COLOURS.getOrDefault(status, OTHER_COLOUR)));
+                Map.of(
+                        Field.NAME,
+                        status,
+                        Field.COLOUR,
+                        COLOURS.getOrDefault(status, OTHER_COLOUR)));
     }
 
     /// What says a page was written: its width, the hash of what was written, and the version the
     /// write gave it. A property is what Confluence answered for it, missing on a new page.
-    void remember(String id, Path file, String hash, JsonNode hashed, JsonNode written) {
+    void remember(
+            String id,
+            Path file,
+            String hash,
+            InConfluence.Property hashed,
+            InConfluence.Property written) {
         String width = Pages.header(file, Pages.WIDTH);
         for (String key : WIDTH_KEYS) {
             keep(id, key, WIDTH.formatted(width.isEmpty() ? FULL : width), property(id, key));
@@ -329,32 +361,34 @@ final class Push {
         keep(
                 id,
                 Plan.WRITTEN,
-                Site.text(site.get(Plan.PAGE.formatted(id)).path("version").path("number")),
+                InConfluence.page(site, Plan.PAGE.formatted(id)).version().number(),
                 written);
     }
 
-    /// The property of a page as Confluence answers it, a missing node where the page has none.
-    JsonNode property(String id, String key) {
-        return site.get(Plan.PROPERTY.formatted(id, key)).path("results").path(0);
+    /// The property of a page as Confluence answers it, a missing one where the page has none.
+    InConfluence.Property property(String id, String key) {
+        return InConfluence.property(site, Plan.PROPERTY.formatted(id, key));
     }
 
     /// The page has the property with the value.
-    private void keep(String id, String key, String value, JsonNode property) {
+    private void keep(String id, String key, String value, InConfluence.Property property) {
         keep(site, id, key, value, property);
     }
 
     /// The page of the site has the property with the value.
-    static void keep(Site site, String id, String key, String value, JsonNode property) {
-        String propertyId = Site.text(property.path("id"));
+    static void keep(
+            Site site, String id, String key, String value, InConfluence.Property property) {
+        String propertyId = property.id();
         if (propertyId.isEmpty()) {
-            site.send(Site.POST, Plan.PROPERTIES.formatted(id), Map.of("key", key, "value", value));
-        } else if (!Site.text(property.path("value")).equals(value)) {
+            site.send(
+                    Site.POST,
+                    Plan.PROPERTIES.formatted(id),
+                    Map.of(Field.KEY, key, Field.VALUE, value));
+        } else if (!property.value().equals(value)) {
             Map<String, Object> next = new LinkedHashMap<>();
-            next.put("key", key);
-            next.put("value", value);
-            next.put(
-                    "version",
-                    Map.of("number", property.path("version").path("number").asLong() + 1));
+            next.put(Field.KEY, key);
+            next.put(Field.VALUE, value);
+            next.put(Field.VERSION, Map.of(Field.NUMBER, property.version().count() + 1));
             site.send(Site.PUT, PROPERTY.formatted(id, propertyId), next);
         }
     }
