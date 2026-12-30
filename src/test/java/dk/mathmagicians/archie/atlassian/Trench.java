@@ -124,6 +124,12 @@ final class Trench {
     static final String FOUR_STEPS = "Four steps.";
     static final String NO_SUCH_PAGE = "999";
 
+    /// a page no file names, whose title holds what a link ends at, splits at, and reads as a path
+    static final Page HALFWAY = aPage().named("Halfway (50% up/down) #2").under(TRENCH).build();
+
+    /// the key of a space of Confluence that is not the one of the pages
+    static final String ANOTHER_SPACE = "GUILD";
+
     /// what the file of a drawing holds: one of draw.io, and an SVG
     static final String OF_DRAWIO = "<mxfile/>";
 
@@ -318,6 +324,9 @@ final class Trench {
     static final String THEN_WE_CLIMB = "Then we climb.";
     static final String THEN_WE_REST = "Then we rest.";
 
+    /// Words of a link that hold square brackets, as a note is numbered.
+    static final String THE_FIRST_NOTE = "the ladder [1]";
+
     /// Lines of the way out with a place for the way, as the word or as the word marked: which way
     /// we dig, the same with what follows, and the way where it stands twice in its line.
     static final String WE_DIG_A_WAY = "We dig %s.";
@@ -334,6 +343,9 @@ final class Trench {
 
     /// the name of an anchor, the place of a page a link leads to
     static final String THE_RUNG = "the-rung";
+
+    /// the name of a macro Confluence has and no file holds: the contents of a page
+    static final String CONTENTS = "toc";
 
     /// the lines of a page in columns by where they stand, and a heading no code block follows
     static final String BEFORE = "Before.";
@@ -404,7 +416,12 @@ final class Trench {
     static final String DRAWN = "ladder.svg";
     static final List<String> BROKEN_IN_TWO =
             List.of("We dig upwards,", "because the way out is up.");
-    static final String EVERY_RUNG = "rung ".repeat(30).strip();
+    static final String EVERY_RUNG = rungs(30);
+
+    /// Words that fill a line up to where the next ones start: as many rungs.
+    static String rungs(int count) {
+        return "rung ".repeat(count).strip();
+    }
 
     /// The words its project of Jira has: the types with their ids beside Task, a type it has not,
     /// the levels of the types, two statuses, a priority, the labels.

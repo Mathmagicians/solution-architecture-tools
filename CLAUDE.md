@@ -74,6 +74,27 @@ holds for every file you write and every command you run here.
 - A change in that repository follows its own `CLAUDE.md`, and has its own go.
 - A finding that would name something of a company is told in chat, never written into a file here.
 
+## The ground rules of the design
+
+themathmagician set four rules for the design of `archie`, and they are stated once, here. They hold for every
+command and every feature, in a release and in a fix, and none of them is asked, traded for a date, or parked.
+
+| Rule | Holds when | Its detail |
+|---|---|---|
+| **A round trip changes nothing** | a pull and then a push change no page, and a push and then a pull no file; what a push sets, a command reads back | the `software-factory` skill, The round trip |
+| **Nothing breaks, and nothing is lost** | a file, a setting, and a command line of the release before give what they gave; what a page or an issue holds and its file cannot stays there, or the push is refused and names it; a push is all or nothing | the `software-factory` skill, The round trip |
+| **A command reads as `git` and `gh` read** | `archie <command> <subcommand> [flags] [--] [<file>...]`; a plan before a write; one word, one shape, and one order for one thing in every area; an argument that names nothing is refused, never taken as everything | `docs/adr/adr002-a-full-command-line-unix-style.md`; the `software-factory` skill, The command line |
+| **The help says what a command takes** | `--help` after every command lists each form it takes, its flags, what the sign of a line it prints means, and an example; a refusal answers with the forms the help lists; the README says the same | the same record, and the same rows |
+
+- A feature is held to the four at every gate: in its map before it is built, the `discovery` skill; by a test
+  that was red, before it is reported, the done gate of the `software-factory` skill; and in its review, the
+  `review-standard` skill.
+- A gap against one of them is a defect, wherever it is filed: a row of the plan, a finding of a review, a line
+  of a report. It is fixed test first in the change that finds it, and it is never a question, a finding to
+  list, or a feature of a later release.
+- A design that cannot hold one of them stops before the code: the case goes to themathmagician with its facts,
+  as a question of its map.
+
 ## Documentation rules
 
 These apply to everything you write into the repository, this file included.

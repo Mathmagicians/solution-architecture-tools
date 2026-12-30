@@ -118,6 +118,7 @@ Feature and rule: <links into its map and the overview>
 Goal: <one sentence>
 Files: create / modify / delete
 Red first: <the scenario or test that fails before and passes after>
+Ground rules: <each of the four of CLAUDE.md the task reaches, with the test that holds it>
 Questions: <none | list>
 Agent: <agent type>
 themathmagician's actions: <a secret to set, a command to run, none>
@@ -137,8 +138,8 @@ Wait for the yes. Launch one agent per task with the brief, the phase skill, and
 ## Supervising a task
 
 1. The red run's output shown. 2. The green run's output shown. 3. `make build` green. 4. The diff reviewed against
-the brief and the README standards, CLAUDE.md, Review protocol. 5. The plan updated: the task to pointers, the
-evidence under its feature. 6. themathmagician stages and commits.
+the brief, the ground rules of the design, and the README standards, CLAUDE.md, Review protocol. 5. The plan
+updated: the task to pointers, the evidence under its feature. 6. themathmagician stages and commits.
 
 A finding in themathmagician's review reopens the same task, and is fixed and reported there.
 
@@ -161,7 +162,8 @@ record of `docs/adr`, at the moment it is written.
 ## Settling a decision round by round
 
 A clear instruction is acted on and reported. A round is for what themathmagician has not decided, settled in chat
-one round at a time; the plan and the file follow the sign-off.
+one round at a time; the plan and the file follow the sign-off. What a ground rule of the design decides is
+decided, `CLAUDE.md`, The ground rules of the design: it gets no round, and a gap against one is fixed.
 
 - **One item per round.** One decision per message; a decision the answer raises goes into the next round.
 - **Re-present the full change every round**, as themathmagician will read it in the file: a change to a file as the

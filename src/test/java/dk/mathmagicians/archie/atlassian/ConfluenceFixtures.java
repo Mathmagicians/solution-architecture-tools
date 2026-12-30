@@ -143,6 +143,21 @@ final class ConfluenceFixtures {
                 .formatted(words);
     }
 
+    /// The macro of the contents as a colleague put it on a page: no file holds it.
+    static String contents() {
+        return StorageFixtures.ofTheEditor(StorageFixtures.macro(Trench.CONTENTS));
+    }
+
+    /// What a push loses with the macro of the contents, and the line of its file it stood in.
+    static String theContentsLostIn(String line) {
+        return Kept.LOST.formatted(Kept.A_MACRO.formatted(Trench.CONTENTS), line);
+    }
+
+    /// What a push loses with a comment on the words, and the line of its file they stand in.
+    static String theCommentLostOn(String words, String line) {
+        return Kept.LOST.formatted(Kept.A_COMMENT.formatted(words), line);
+    }
+
     /// The text with the addition before the first place the mark stands.
     private static String before(String mark, String text, String addition) {
         int at = text.indexOf(mark);

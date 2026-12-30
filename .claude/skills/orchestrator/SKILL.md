@@ -49,6 +49,9 @@ to the peers.
   something is no go on an implementation they have not seen.
 - One session runs builds at a time. The session that holds the machine says when it is free; the others edit
   nothing it reads.
+- A hand-out of a feature names the ground rules of the design it reaches, `CLAUDE.md`, The ground rules of the
+  design, and what comes back holds the test of each. A peer's gap against one goes back to the peer as a
+  defect, and never to themathmagician as a decision.
 - An external is named to themathmagician with its origin before it enters: `CLAUDE.md`, Pairing protocol.
 - A hand-out never asks a peer to pull, install, or run an external that has no go, anywhere on the machine.
   "Let's check X" from themathmagician is a go to look X up.

@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /// The anchors the pages of a folder place, and the links of those pages that lead to one.
@@ -22,9 +21,6 @@ public final class Anchors {
     /// what fails of a link whose anchor no file places
     public static final String NOT_PLACED = "leads to an anchor no file places";
 
-    /// an anchor as a file places it: its name is the first group
-    static final Pattern PLACED = Markdown.anchor(Markdown.ANCHOR);
-
     /// A link that leads to an anchor no file places: its file, its line, and where it leads, as it
     /// is typed.
     public record Astray(Path file, int line, String leadsTo) {}
@@ -32,7 +28,8 @@ public final class Anchors {
     private Anchors() {}
 
     /// The links of the pages of the folder that lead to an anchor no file places, in the order of
-    /// the files and their lines.
+    /// the files and their lines. A link is read as a push reads it, over the lines of its block,
+    /// and stands at the line it opens on.
     public static List<Astray> astray(Path pages) {
         Map<Path, List<String>> text = new TreeMap<>();
         try (Stream<Path> files = Files.walk(pages)) {
@@ -46,17 +43,28 @@ public final class Anchors {
         List<Astray> astray = new ArrayList<>();
         text.forEach(
                 (file, lines) -> {
-                    for (int number = 0; number < lines.size(); number++) {
-                        Matcher link = Markdown.LINK.matcher(lines.get(number));
+                    int number = 0;
+                    while (number < lines.size()) {
+                        int from = number;
+                        StringBuilder block = new StringBuilder();
+                        List<Integer> ends = new ArrayList<>();
+                        while (number < lines.size() && !lines.get(number).isBlank()) {
+                            block.append(lines.get(number++)).append(' ');
+                            ends.add(block.length());
+                        }
+                        Matcher link = Markdown.LINK.matcher(block);
                         while (link.find()) {
                             String leadsTo = Markdown.leadsTo(link.group());
-                            int at = leadsTo.indexOf(Markdown.AT_ANCHOR);
-                            Path page = at < 0 ? null : named(file, leadsTo.substring(0, at));
-                            Set<String> names = page == null ? null : placed.get(page);
-                            if (names != null && !names.contains(leadsTo.substring(at + 1))) {
-                                astray.add(new Astray(file, number + 1, leadsTo));
+                            String names = Markdown.namedIn(leadsTo);
+                            Path page = names == null ? null : named(file, names);
+                            Set<String> anchors = page == null ? null : placed.get(page);
+                            if (anchors != null && !anchors.contains(Markdown.anchorIn(leadsTo))) {
+                                int opens = link.start();
+                                int line = (int) ends.stream().filter(end -> end <= opens).count();
+                                astray.add(new Astray(file, from + line + 1, leadsTo));
                             }
                         }
+                        number++;
                     }
                 });
         return astray;
@@ -65,7 +73,7 @@ public final class Anchors {
     private static Set<String> placed(List<String> lines) {
         Set<String> placed = new HashSet<>();
         for (String line : lines) {
-            Matcher anchor = PLACED.matcher(line);
+            Matcher anchor = Markdown.PLACED.matcher(line);
             while (anchor.find()) {
                 placed.add(anchor.group(1));
             }

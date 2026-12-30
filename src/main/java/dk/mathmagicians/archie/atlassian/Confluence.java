@@ -51,7 +51,8 @@ public final class Confluence {
                         version or two, what changed from the one to the other, or to the file
               pull:     Each page edited in Confluence, merged into its file as git merges; a
                         block edited in both places stands between marks, and ends it red
-              push:     The pages as the files; --force writes over an edit in Confluence
+              push:     The pages as the files; --force writes over an edit in Confluence, and
+                        writes a page that loses what its file cannot hold
 
             LETTERS
               A line starts with a letter, as a line of git status does. Its page:
@@ -92,6 +93,13 @@ public final class Confluence {
     private static final String EDITED =
             "nothing is pushed: edited in Confluence since the last push\n  %s\n"
                     + "pull brings an edit into its file, and push --force writes over it";
+
+    /// what a push is refused with over what it loses, a line each: the file, what its page holds
+    /// that no file holds, and the line it stands in
+    static final String LOST =
+            "nothing is pushed: a push loses what a file cannot hold\n  %s\n"
+                    + "change the line in Confluence and pull, or push --force writes the page"
+                    + " without it";
 
     /// what is said of the files a pull left a mark in, with the two marks and the files
     private static final String BOTH_EDITS =
@@ -313,21 +321,27 @@ public final class Confluence {
     }
 
     /// A push is all or nothing, as one of git is: the plan of each set it takes is read first, and
-    /// a page that was edited in Confluence stops it before a page is written.
+    /// a page that was edited in Confluence stops it before a page is written. So does a page that
+    /// loses what its file cannot hold, unless the push is forced.
     private static void push(
             Path folder, Site site, PrintStream out, boolean force, List<Tree> trees, Path only) {
         PrintStream nowhere = new PrintStream(OutputStream.nullOutputStream());
         List<String> edited = new ArrayList<>();
+        List<String> lost = new ArrayList<>();
         List<Path> marked = new ArrayList<>();
         for (Tree tree : trees) {
             Plan read = plan(folder, tree, site, nowhere, null, force);
             read.print(only);
             edited.addAll(read.edited());
+            lost.addAll(read.lost());
             marked.addAll(read.marked());
         }
         settled(MARKED, marked);
         if (!edited.isEmpty()) {
             throw new Refused(EDITED, String.join(Archie.A_LINE_EACH, edited));
+        }
+        if (!lost.isEmpty() && !force) {
+            throw new Refused(LOST, String.join(Archie.A_LINE_EACH, lost));
         }
         String drawio = Settings.of(folder).valueOr(DRAWIO_MACRO, "");
         for (Tree tree : trees) {
@@ -391,11 +405,15 @@ public final class Confluence {
         return Atlassian.site(COMMAND, folder, account, List.of(USER), TOKEN, CLOUD_ID);
     }
 
-    /// The folders of the pages, in the order of `archie.yaml`, read without the page of a set: a
-    /// render needs none.
-    private static List<Path> folders(Settings settings) {
+    /// The folders of the pages, in the order of `archie.yaml`: one per set, or the one folder, and
+    /// none where the file names none. They are read without the page of a set: a render and a lint
+    /// need none.
+    public static List<Path> folders(Settings settings) {
         Map<String, Path> sets = settings.named(PAGES);
-        return sets.isEmpty() ? List.of(settings.path(PAGES)) : List.copyOf(sets.values());
+        if (!sets.isEmpty()) {
+            return List.copyOf(sets.values());
+        }
+        return settings.valueOr(PAGES, null) == null ? List.of() : List.of(settings.path(PAGES));
     }
 
     /// The file of the people: the cache beside `archie.yaml`, one for every set of pages.
@@ -406,10 +424,10 @@ public final class Confluence {
     /// What renders a file: with the names and the images of the set whose folder holds it.
     private static Function<Path, String> renderer(Path folder) {
         Settings settings = Settings.of(folder);
-        List<Path> folders = folders(settings);
         if (settings.named(PAGES).isEmpty()) {
-            return storage(folder, folders.get(0))::render;
+            return storage(folder, settings.path(PAGES))::render;
         }
+        List<Path> folders = folders(settings);
         return file ->
                 storage(
                                 folder,

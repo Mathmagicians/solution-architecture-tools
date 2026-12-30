@@ -21,6 +21,10 @@ code that follows is what turns it green.
   play at a terminal shows a behaviour once; only a test keeps it.
 - Code that was written without its test gets the test before anything else is built on it. A test that is red
   on it is a finding, with the run.
+- A ground rule of the design, `CLAUDE.md`, The ground rules of the design, is a behaviour of every feature it
+  reaches, and has its test there: the round trip and the file of the release before in `RoundTripTest`,
+  `KeptTest`, and `PlanTest`, a form of a command, its refusal, and its help in `ArchieTest`. A test of the
+  release before that a change has to edit to stay green is a file of the release before that breaks.
 
 ## The levels
 

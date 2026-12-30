@@ -10,6 +10,7 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.asWideAsThePa
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.attachment;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.checksum;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.child;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.contents;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.created;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.createdAs;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.goingOn;
@@ -23,6 +24,7 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.listed;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.storageOf;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.table;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.theContentsLostIn;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.theNextPart;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.toKeep;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.updated;
@@ -660,6 +662,21 @@ class PlanTest {
         status().print(null);
 
         assertEquals(printed(Plan.NOTHING), out.text());
+    }
+
+    @Test
+    void aPageThatLosesWhatNoFileHoldsHasTheSignOfALossAndTheLineThatSaysWhat() {
+        theLadderHolds(withAnId(paragraph(SIX_RUNGS + contents())));
+        inConfluence();
+        Plan plan = status();
+
+        plan.print(null);
+
+        String lost = Plan.OF_A_PAGE.formatted(ladder, theContentsLostIn(SIX_RUNGS));
+        assertEquals(
+                printed(line(Sign.UPDATE, LADDER.title()), line(Sign.LOSES, lost)), out.text());
+        assertEquals(List.of(lost), plan.lost());
+        assertEquals(List.of(), confluence.sent);
     }
 
     @Test

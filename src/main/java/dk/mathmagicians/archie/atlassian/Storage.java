@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -98,6 +99,11 @@ final class Storage {
         /// the attribute a macro and a parameter are named by
         String AC_NAME = "ac:name";
 
+        /// the attributes of a link to an anchor: its anchor, and the title of the page it is on
+        String AC_ANCHOR = "ac:anchor";
+
+        String CONTENT_TITLE = "ri:content-title";
+
         /// of a macro
         String CODE = "code";
 
@@ -129,22 +135,44 @@ final class Storage {
         String UL = "ul";
     }
 
-    private static final String MACRO = "<ac:structured-macro " + Name.AC_NAME + "=\"%s\">";
-    private static final String MACRO_END = "</ac:structured-macro>";
+    /// how a macro opens, before its name, and how it closes
+    static final String MACRO_OPENS = "<ac:structured-macro";
+
+    static final String MACRO_END = "</ac:structured-macro>";
+    private static final String MACRO = MACRO_OPENS + " " + Name.AC_NAME + "=\"%s\">";
+
+    /// how a parameter of a macro opens, before its name, and how it closes
+    static final String PARAMETER_OPENS = "<ac:parameter";
+
+    static final String PARAMETER_END = "</ac:parameter>";
+
+    /// after the name of an attribute: what it says, the end of its tag, and what the tag holds
+    private static final String SAYS_AND_HOLDS = "=\"%s\">%s";
+
     private static final String PARAMETER =
-            "<ac:parameter " + Name.AC_NAME + "=\"%s\">%s</ac:parameter>";
+            PARAMETER_OPENS + " " + Name.AC_NAME + SAYS_AND_HOLDS + PARAMETER_END;
     private static final String LINK_TO = "<a href=\"%s\"%s>%s</a>";
+
+    /// how a link of Confluence opens, how it closes, and the two ends of the words it shows
+    static final String LINK_OPENS = "<ac:link";
+
+    static final String LINK_END = "</ac:link>";
+    static final String LINK_BODY = "<ac:link-body>";
+    static final String LINK_BODY_END = "</ac:link-body>";
 
     /// a link to an anchor, as a site holds one: the anchor, the page it is on, none for the page
     /// that links, and the words of the link
     private static final String TO_AN_ANCHOR =
-            "<ac:link ac:anchor=\"%s\">%s<ac:link-body>%s</ac:link-body></ac:link>";
+            LINK_OPENS
+                    + " "
+                    + Name.AC_ANCHOR
+                    + SAYS_AND_HOLDS
+                    + LINK_BODY
+                    + "%s"
+                    + LINK_BODY_END
+                    + LINK_END;
 
-    private static final String ON_THE_PAGE = "<ri:page ri:content-title=\"%s\"/>";
-
-    /// what a link names that is an address, and never the title of a page: a path from the top of
-    /// the site or from a folder, and what holds a scheme
-    private static final Pattern A_PATH_OR_A_SCHEME = Pattern.compile("(/|\\.{1,2}/).*|.*://.*");
+    private static final String ON_THE_PAGE = "<ri:page " + Name.CONTENT_TITLE + "=\"%s\"/>";
 
     /// an element, by its tag and what it holds, and the two tags of one that holds lines
     static final String ELEMENT = "<%1$s>%2$s</%1$s>";
@@ -216,7 +244,8 @@ final class Storage {
     /// The title a page is named by in the text, and its whole title.
     private final Map<String, String> pages = new HashMap<>();
 
-    /// The titles of several words, the longest first: each is a link where the text names it.
+    /// The names of several words a text links a page by, its whole title and the last part of
+    /// that, the longest first: each is a link where the text names it.
     private final List<String> named = new ArrayList<>();
 
     /// `pagesFolder` holds the pages, each a `.md` file whose first `# ` line is its title.
@@ -236,19 +265,17 @@ final class Storage {
         this.people.putAll(People.of(people));
         this.titles = titles(pagesFolder);
         for (String full : titles.values()) {
-            String name = lastPart(full);
-            pages.put(name, full);
-            // a title whose last part is one word is named in the text by the whole title
-            if (!name.contains(" ") && !name.equals(full)) {
-                name = full;
-                pages.put(name, full);
-            }
-            if (name.contains(" ")) {
-                int at = named.size();
-                while (at > 0 && named.get(at - 1).length() < name.length()) {
-                    at--;
+            pages.put(lastPart(full), full);
+            pages.put(full, full);
+            // a whole title is one link, and so is its last part where that is several words
+            for (String name : new LinkedHashSet<>(List.of(lastPart(full), full))) {
+                if (name.contains(" ")) {
+                    int at = named.size();
+                    while (at > 0 && named.get(at - 1).length() < name.length()) {
+                        at--;
+                    }
+                    named.add(at, name);
                 }
-                named.add(at, name);
             }
         }
     }
@@ -344,8 +371,8 @@ final class Storage {
     }
 
     /// What a push writes of a page: the storage format of its file, with each element the page
-    /// holds that says the same left as Confluence holds it.
-    String kept(String held, String rendered) {
+    /// holds that says the same left as Confluence holds it, and what it loses.
+    Kept.Written kept(String held, String rendered) {
         return Kept.of(held, rendered, sizes);
     }
 
@@ -557,7 +584,7 @@ final class Storage {
                     print(ELEMENT.formatted("h" + level, inline(line.substring(level + 1))));
                     noLink = false;
                     begin(Kind.TEXT);
-                    if (Anchors.PLACED.matcher(line).replaceAll("").matches("^#+ Pages$")) {
+                    if (Markdown.PLACED.matcher(line).replaceAll("").matches("^#+ Pages$")) {
                         print(
                                 macro(Name.CHILDREN)
                                         + parameter("all", String.valueOf(true))
@@ -968,19 +995,19 @@ final class Storage {
         /// A link with its words: to an anchor of this page, or of another page, a link to that
         /// anchor; any other as it is typed.
         private String link(String url, String label) {
-            int at = url.indexOf(Markdown.AT_ANCHOR);
-            String title = at < 0 ? null : titled(unescape(url.substring(0, at)));
+            String names = Markdown.namedIn(url);
+            String title = names == null ? null : titled(unescape(names));
             if (title == null) {
                 return LINK_TO.formatted(url, "", label);
             }
             String page = title.isEmpty() ? "" : ON_THE_PAGE.formatted(escape(title));
-            return TO_AN_ANCHOR.formatted(url.substring(at + 1), page, label);
+            return TO_AN_ANCHOR.formatted(Markdown.anchorIn(url), page, label);
         }
 
         /// The whole title of the page a link to an anchor names, empty for this page: the title of
         /// the file it names from the folder of this one, or what it names where that is no file,
         /// as a pull names a page no file holds. null for a file that is no page, and for an
-        /// address: of the web, or a path.
+        /// address: of the web, or a path, which is what holds a slash.
         private String titled(String names) {
             if (names.isEmpty()) {
                 return "";
@@ -990,10 +1017,10 @@ final class Storage {
             if (title != null
                     || Markdown.web(names)
                     || names.endsWith(Pages.MD)
-                    || A_PATH_OR_A_SCHEME.matcher(names).matches()) {
+                    || names.indexOf('/') >= 0) {
                 return title;
             }
-            return named != null && Files.exists(named) ? null : names;
+            return named != null && Files.exists(named) ? null : Markdown.asThePageHasIt(names);
         }
 
         /// A page of the mirror named in the text is a link to it: `[[Title]]` always, and a title
@@ -1057,11 +1084,13 @@ final class Storage {
         }
 
         private String pageLink(String name) {
-            return "<ac:link><ri:page ri:content-title=\""
-                    + pages.get(name)
-                    + "\"/><ac:plain-text-link-body><![CDATA["
+            return LINK_OPENS
+                    + ">"
+                    + ON_THE_PAGE.formatted(pages.get(name))
+                    + "<ac:plain-text-link-body><![CDATA["
                     + name
-                    + "]]></ac:plain-text-link-body></ac:link>";
+                    + "]]></ac:plain-text-link-body>"
+                    + LINK_END;
         }
 
         /// `@First.Last` is a mention of the person the file of the people names, and `@<account

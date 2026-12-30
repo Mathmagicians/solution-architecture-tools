@@ -29,6 +29,7 @@ checks below pass in one run of `make check`. Claude runs them and reports the t
 |---|---|
 | The feature's scenarios pass, and its `@manual` checks are played | the run of the features, which is not built: the release's `test-plan.md`; for `@manual`, what themathmagician saw, with its date |
 | The feature's unit tests pass | the output of `make check` |
+| The feature holds the four ground rules of the design, `CLAUDE.md` | the done gate of the `software-factory` skill, The ground rules: the test of each row, by its name, red before the code; the tests of the release before are green and unchanged |
 | Each decided record the feature touches is complied with | its enforcing rule passes, or review cites `file:line`; the row in `*verification.md`'s ADR compliance table |
 | The build is clean | `make build` green: zero warnings under `-Xlint:all -Werror`, `spotlessCheck` |
 

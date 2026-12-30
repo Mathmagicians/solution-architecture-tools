@@ -5,10 +5,14 @@ import static dk.mathmagicians.archie.Gnomes.GRETA;
 import static dk.mathmagicians.archie.Gnomes.GUILD;
 import static dk.mathmagicians.archie.Gnomes.OLAV;
 import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.contents;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.created;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.line;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.logged;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.ofTheSet;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.storageOf;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.theContentsLostIn;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.version;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.betweenTheMarks;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
@@ -235,6 +239,22 @@ class ConfluenceTest {
     }
 
     @Test
+    void aNameThatStandsInTwoSetsIsALinkToThePageOfTheSetOfTheFile() throws IOException {
+        written(theBurrowAndTheGuild());
+        page(under(BURROW, HALL.folder()), Trench.titled(THE_BURROW.title(), HALL.name()));
+        page(under(GUILD, HALL.folder()), HALL.title());
+        String guild = md(GUILD, GUILD);
+        Files.writeString(
+                folder.resolve(guild),
+                file(title(THE_GUILD.title()), "", Trench.weMeetIn(HALL.name())));
+
+        render(guild);
+
+        String toTheHallOfTheGuild = StorageFixtures.pageLink(HALL.title(), HALL.name());
+        assertTrue(out.text().contains(toTheHallOfTheGuild), out.text());
+    }
+
+    @Test
     void aRenderOfAFileInNoFolderOfASetIsRefused() throws IOException {
         written(theBurrowAndTheGuild());
         String elsewhere = page(md(MOLES, MOLES), MOLES).toString();
@@ -398,6 +418,41 @@ class ConfluenceTest {
 
         assertEquals(settled(Confluence.MARKED, burrow), refused.getMessage());
         assertEquals(List.of(), confluence.sent);
+    }
+
+    /// The burrow says five rungs. Its page says six, in a line a colleague put the macro of the
+    /// contents in: a push writes that line, and no file holds the macro.
+    private Path theBurrowHoldsTheContentsInALineItsFileChanged() throws IOException {
+        Path burrow = theBurrowSays(FIVE_RUNGS);
+        There page = pushed(tree(BURROW, ROOT), ROOT, "", burrow);
+        page.hash = THE_HASH_BEFORE_THE_PULL;
+        page.storage = paragraph(SIX_RUNGS + contents());
+        there.answer();
+        return burrow;
+    }
+
+    @Test
+    void aPushThatLosesWhatNoFileHoldsIsRefusedNamesItAndWritesNothing() throws IOException {
+        Path burrow = theBurrowHoldsTheContentsInALineItsFileChanged();
+
+        Refused refused = assertThrows(Refused.class, () -> sync(false, BURROW, Confluence.PUSH));
+
+        assertEquals(
+                Confluence.LOST.formatted(
+                        Plan.OF_A_PAGE.formatted(burrow, theContentsLostIn(SIX_RUNGS))),
+                refused.getMessage());
+        assertEquals(List.of(), confluence.sent);
+    }
+
+    @Test
+    void forcedAPushWritesThePageAndSaysWhatItLost() throws IOException {
+        Path burrow = theBurrowHoldsTheContentsInALineItsFileChanged();
+
+        sync(true, BURROW, Confluence.PUSH);
+
+        String lost = Plan.OF_A_PAGE.formatted(burrow, theContentsLostIn(SIX_RUNGS));
+        assertTrue(out.text().contains(line(Sign.LOSES, lost)), out.text());
+        assertTrue(storageOf(confluence.sent.get(0)).contains(paragraph(FIVE_RUNGS)));
     }
 
     /// The burrow, the page its set hangs under, as a push of its file left it; it answers the name

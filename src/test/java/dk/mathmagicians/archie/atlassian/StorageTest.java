@@ -216,6 +216,10 @@ class StorageTest {
         String ofTheHat = FileFixtures.anchorOf(HAT, rung);
         String fromTheTop = FileFixtures.anchorOf(FileFixtures.path("", Trench.THERE), rung);
         String fromAbove = FileFixtures.anchorOf(FileFixtures.path("..", Trench.THERE), rung);
+        String fromHere =
+                FileFixtures.anchorOf(FileFixtures.path(Trench.THERE, Trench.THERE), rung);
+        String halfway = Trench.HALFWAY.title();
+        String theBurrow = pageLink(THE_BURROW, THE_BURROW);
         String inCapitals = FileFixtures.anchorOf(elsewhere.toUpperCase(Locale.ROOT), rung);
         return Stream.of(
                 Arguments.of(
@@ -316,12 +320,25 @@ class StorageTest {
                         file(FileFixtures.heading(BURROW), "", see(BURROW)),
                         heading(BURROW) + paragraph(see(pageLink(THE_BURROW, BURROW)))),
                 Arguments.of(
+                        "a whole title is one link to its page, in a cell of a table too",
+                        file(
+                                row(SIGN, MEANS),
+                                UNDER_THE_HEAD,
+                                row(Markdown.inACell(THE_BURROW), UP)),
+                        table(
+                                rowOf(cell(Name.TH, SIGN), cell(Name.TH, MEANS)),
+                                rowOf(cell(Name.TD, theBurrow), cell(Name.TD, UP)))),
+                Arguments.of(
                         "a link to Jira is a smart link, and another keeps its label",
                         file(
                                 onOneLine(
                                         FileFixtures.link(Gnomes.AN_ISSUE, issue),
                                         FileFixtures.link(Trench.THERE, elsewhere))),
                         paragraph(onOneLine(smartLink(issue), link(elsewhere, Trench.THERE)))),
+                Arguments.of(
+                        "a link whose words hold square brackets is a link, as GitHub reads it",
+                        file(FileFixtures.link(Trench.THE_FIRST_NOTE, elsewhere)),
+                        paragraph(link(elsewhere, Trench.THE_FIRST_NOTE))),
                 Arguments.of(
                         "a status is a label with its colour",
                         file(label(Trench.DONE, Trench.GREEN)),
@@ -366,6 +383,20 @@ class StorageTest {
                         paragraph(
                                 StorageFixtures.anchorLink(
                                         rung, Trench.STAIRS.title(), THE_WAY_OUT))),
+                Arguments.of(
+                        "a title a link names, with a bracket, a hash, a slash, and a percent as"
+                                + " a pull writes them, is the title of the page",
+                        file(
+                                FileFixtures.link(
+                                        THE_WAY_OUT,
+                                        FileFixtures.anchorOf(
+                                                Markdown.asALinkNamesIt(halfway), rung))),
+                        paragraph(StorageFixtures.anchorLink(rung, halfway, THE_WAY_OUT))),
+                Arguments.of(
+                        "a link to an anchor of a path from the folder of the page stays a link"
+                                + " as typed",
+                        file(FileFixtures.link(THE_WAY_OUT, fromHere)),
+                        paragraph(link(fromHere, THE_WAY_OUT))),
                 Arguments.of(
                         "a link to an anchor of a file that is no page stays a link as typed",
                         file(FileFixtures.link(THE_WAY_OUT, notAPage)),

@@ -277,7 +277,8 @@ reads no token and calls no site.
 | the pages of the folder the setting `confluence.pages` names, or of each set | a link to an anchor that no file places |
 | the Java sources of the folder the setting `lint.sources` names | a text a class types that stands in two places |
 
-A link of a page to an anchor is held to an anchor its page places, [How a page is written](#the-text):
+A link of a page to an anchor is held to an anchor its page places, [How a page is written](#the-text). A link
+that stands over two lines is read as a push reads it, and named at the line it opens on:
 
 ```
 docs/pages/trench/trench.md:14: the-way-out.md#the-ladder: leads to an anchor no file places
@@ -456,6 +457,7 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
 | `R` | is moved |
 | `T` | gets another status |
 | `U` | was edited in Confluence since the last push |
+| `!` | loses what its file cannot hold, which stops a push |
 | `+` | gets an image attached |
 | `<` | was pulled into its file, a line of `pull` |
 | `?` | is in Confluence under your pages, and no file names it, a line of `list` |
@@ -471,7 +473,8 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
   `archie confluence diff 12 -- <file>` version 12 beside the file. Both read, and write nothing.
 - A pull changes what was edited in Confluence, and nothing else: a block of the file that says what the
   page says stays as the file writes it, with its line breaks, its links, and its comments. A page nobody
-  edited gives its file back character by character.
+  edited gives its file back character by character. A block a pull writes keeps a link and an anchor whole
+  on a line, and no line of it opens with what opens a list, a heading, a quote, or a row.
 - A pull merges as git does: it compares the file as it is on your disk, committed or not, with the page, and
   with the version of the page the file last held, which Confluence keeps. A block you changed since the last
   push or pull stays, beside the blocks a colleague edited in Confluence.
@@ -494,10 +497,17 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
 - A push writes what changed and leaves the rest: an element of the page that says what its file says stays as
   Confluence holds it, with the width and the layout a colleague gave it. A page that says what its file says
   has no line and gets no version, and its line `Updated` keeps its day.
-- A comment a colleague put on words of the page stays on them, as long as the file has those words.
+- A comment a colleague put on words of the page stays on them, as long as the file has those words: on words
+  that are bold, a link, or code too.
+- A push loses nothing of a page without a word. A macro the tool does not read, as the contents of a page,
+  stays where its file says what its element says, and one on a line of its own stays above the text written
+  under it. Where a push writes the element it stands in, `status` names it on a line `!`, with the file and
+  the line, and nothing is pushed: change the line in Confluence and pull, or `push --force` writes the page
+  without it. A comment whose words the file breaks, with bold in the middle of them, is named the same way.
 - An anchor a colleague placed, and a link to one, stay on the page: a file that holds none takes none off.
   Where the file changes the words around them, the anchor is in the element written in their place, and the
-  link on its words. An anchor leaves a page with the element it stands in, or in Confluence.
+  link on its words, with the space of its page where that is another. An anchor leaves a page with the
+  element it stands in, or in Confluence; one on a line of its own stays where the element under it leaves.
 - An image that is on the page as its file is, is not attached again.
 - `status`, `diff`, `pull`, and `push` take a `<file>`, after `--` where its name starts with a dash, and handle
   that page only. Two dashes with no file after them name no page and are answered with the usage:
@@ -738,8 +748,9 @@ fenced code, `code`, **bold**, and links. A page takes more, each written as Mar
 | a fence `mermaid flow.drawio` that holds Mermaid | the Mermaid, drawn | the drawing `flow.drawio` beside the page, in draw.io |
 | a fence `mermaid` | the Mermaid, drawn | the Mermaid as code |
 
-- A name of several words is a link as it stands, in a paragraph, a list, and a table. A name of one word, a
-  heading, and the page itself are no link; the double brackets make a link of any name, and of a whole title.
+- A name of several words is a link as it stands, in a paragraph, a list, and a table, and so is a whole
+  title, `Trench | The Way Out`, its bar written `\|` in a cell. A name of one word, a heading, and the page
+  itself are no link; the double brackets make a link of any name, and of a whole title.
 - A quote goes on over an empty line that holds its mark, `>`: its paragraphs, its lists, and its code blocks
   are one info panel, and a pull reads the panel back as that quote.
 - A status the tool knows has its colour, Draft, Ready for review, In review, In progress, Approved, and
@@ -755,7 +766,8 @@ fenced code, `code`, **bold**, and links. A page takes more, each written as Mar
   `[the ladder](#the-ladder)` leads to an anchor of the page itself. A pull reads both back, and
   [`archie lint`](#archie-lint) names a link to an anchor no file places. A page no file holds is named by
   its title, `[the first step](Trench | The Stairs#the-first-step)`: a pull writes the link so, and a push
-  writes it back.
+  writes it back. A `)`, a `#`, a `/`, and a `%` of such a title are written as an address writes them, `%29`,
+  `%23`, `%2F`, and `%25`; what holds a slash before an anchor is a path, and a link as typed.
 - A push writes the day into the page, as a row `Updated` of the table the page opens with, or else as its first
   line.
 - The file a fence names, a `.yaml` or a `.yml`, is beside the page, or in a folder under the setting

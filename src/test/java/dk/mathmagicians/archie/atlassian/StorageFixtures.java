@@ -130,6 +130,12 @@ final class StorageFixtures {
                 .replaceFirst(">", "><ri:page ri:content-title=\"%s\"/>".formatted(title));
     }
 
+    /// The link as Confluence holds one to a page of another space, with the key no file writes.
+    static String ofTheSpace(String link, String key) {
+        String title = " " + Name.CONTENT_TITLE;
+        return link.replaceFirst(title, " ri:space-key=\"%s\"".formatted(key) + title);
+    }
+
     /// The link as Confluence holds one its editor wrote, with the version no file writes.
     static String savedAtAVersion(String link) {
         return link.replaceFirst("\"/>", "\" ri:version-at-save=\"17\" />");

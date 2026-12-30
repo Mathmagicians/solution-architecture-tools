@@ -1,6 +1,6 @@
 ---
 name: software-factory
-description: The line a change moves down, from a rule of the plan to a release that runs, and the gate it passes at each station - Examples agreed, Spec signed, Spec green, In production, and the done gate every piece of work passes before it is reported. Use before the word done, fixed, ready, works, or green is written, in a reply, a plan file, or a message to a peer, when a task, a fix, a refactor, a plumbing step, a document, or a skill is finished, when a defect is found, before a finding is listed, before a sweep starts, when a gate is presented, signed, moved, or skipped, when a peer or a subagent reports done, when a run turns red, and when a change touches what a file of a page or an issue holds, what a pull reads, or what a push writes. The plan-and-supervise skill holds the method, each phase skill the checks of its gate, the review-standard skill the review; this skill holds that nothing passes a gate without the evidence of a run, and the round trip a pull and a push never break.
+description: The line a change moves down, from a rule of the plan to a release that runs, and the gate it passes at each station - Examples agreed, Spec signed, Spec green, In production, and the done gate every piece of work passes before it is reported. Use before the word done, fixed, ready, works, or green is written, in a reply, a plan file, or a message to a peer, when a task, a fix, a refactor, a plumbing step, a document, or a skill is finished, when a defect is found, before a finding is listed, before a sweep starts, when a gate is presented, signed, moved, or skipped, when a peer or a subagent reports done, when a run turns red, when a change touches what a file of a page or an issue holds, what a pull reads, or what a push writes, and when a change adds or changes a command, an argument, a flag, a line a command prints, or its help. The plan-and-supervise skill holds the method, each phase skill the checks of its gate, the review-standard skill the review; this skill holds that nothing passes a gate without the evidence of a run, and how a change is held to the four ground rules of the design, the round trip, break nothing, the grammar, and the help.
 ---
 
 # Software factory
@@ -53,7 +53,7 @@ document, a skill. A check that does not apply is named as such in the report, n
 | The shape | a part that gets a new shape, a class, a fixture, a format, a target, has its brief and its yes before it is built | the brief, and the yes | the `archie-brief` skill |
 | The rule | a behaviour stands in the plan before its code | the entry of the plan | the `plan-and-supervise` and `orchestrator` skills |
 | Test first | each behaviour has a test that was red for the reason the behaviour was missing, and is green | the test, by its name | the `testing` skill |
-| The round trip | a change to what a file of a page or an issue holds, what a pull reads, or what a push writes holds every row of The round trip | the test of each row, by its name | this skill, The round trip |
+| The ground rules | the change holds each of the four rules of the design it reaches: every row of The round trip, every row of The command line, and the tests of the release before, green and unchanged | the test of each row, by its name, and for a rule the change does not reach, the line that says so | `CLAUDE.md`, The ground rules of the design; this skill, The round trip and The command line |
 | The build | `make check` on the tree as it is: the format, a compile without a warning, the unit tests, the jar | the test line | `CLAUDE.md`, The test line |
 | The standards | every file the change touches holds the `archie-dry`, `testing`, `code-comments`, and `voice` skills, as a whole, and the diff has no finding above Minor | "no findings", or each finding with its fix | the `review-standard` skill |
 | The kind | the defect the work fixes is gone from the whole tree, and so is each defect a check found on the way | the search, as the command that was run, and what it printed | this skill, A defect and its kind |
@@ -69,11 +69,11 @@ document, a skill. A check that does not apply is named as such in the report, n
 
 ## The round trip
 
-`archie confluence` and `archie jira` keep a page and an issue in two places, and their design is one rule: a
-pull and then a push change no page, and a push loses nothing a page holds. It is never asked, and never
-traded: every change to what a file holds, what a pull reads, or what a push writes is held to it, in its map
-before it is built and by a test before it is reported. The README, Confluence, says the rule as its user reads
-it.
+`archie confluence` and `archie jira` keep a page and an issue in two places, and their design is the first
+two ground rules of `CLAUDE.md`, The ground rules of the design: a round trip changes nothing, and nothing
+breaks and nothing is lost. Every change to what a file holds, what a pull reads, or what a push writes is held
+to the rows below, in its map before it is built and by a test before it is reported. The README, Confluence,
+says the rule as its user reads it.
 
 | The file | Its page | Holds |
 |---|---|---|
@@ -93,10 +93,31 @@ it.
 - A row that does not hold is a defect, fixed as its kind. A row that cannot hold is a question of the map, with
   its facts, before the code is written.
 
+## The command line
+
+A command is held to the last two ground rules of `CLAUDE.md`, The ground rules of the design: it reads as
+`git` and `gh` read, and its help says what it takes. The record `docs/adr/adr002-a-full-command-line-unix-style.md`
+holds the grammar; the rows below are what a change is played against, each by a test that was red.
+
+| A change | Holds |
+|---|---|
+| adds or changes a form of a command | the help of the command lists the form, and the usage a refusal answers with is the forms of the help, `ArchieTest`; the README's list of commands and its section say it |
+| adds a sign or a line a command prints | the help says what it means, `PlanTest`, and so does the README's table of the letters |
+| takes an argument, a file, or what stands after `--` | one that names nothing is refused with the usage, before an account is asked and before anything is written: it is never taken as everything |
+| adds a command to an area | it reads as its twin in the other areas, the same word, the same order, the same sign: `list` of the records, of the decks, and of the pages |
+| is refused | it names the file, the setting, or the argument, and what to do, and it ends as the record says, with 1, or with 2 for what it does not know |
+| writes | `status` prints the line first and writes nothing, and what the write set, a command reads back |
+
+- The forms are played from the fresh jar after the tests: `archie <command> --help`, and each form the change
+  added, as a user types it.
+- A form the help does not list is a form the design did not think about: it is a defect, never a line of a
+  later release.
+
 ## A defect and its kind
 
-A defect against a standard is never a finding to list: a text typed a second time, a value a test types, a
-behaviour without its test, a document that says what is no longer so. It is fixed in the change that finds it,
+A defect against a standard is never a finding to list: a gap against a ground rule of the design, a text
+typed a second time, a value a test types, a behaviour without its test, a document that says what is no longer
+so. It is fixed in the change that finds it,
 wherever it stands, and the report names what changed in a file themathmagician owns.
 
 - A defect is fixed as its kind. One place of it is a pointer: the search that finds every place is written
@@ -139,7 +160,8 @@ wherever it stands, and the report names what changed in a file themathmagician 
 
 ## The line stops
 
-A red run, a finding above Minor, a defect against a standard that is listed in place of fixed, a search of a
+A red run, a gap against a ground rule of the design, a finding above Minor, a defect against a standard that
+is listed, asked, or parked in place of fixed, a search of a
 kind that still prints a place without its rule, a behaviour without its rule or its test, a document that says
 what is no longer so, an external without its go, and a command that was refused stop the line.
 

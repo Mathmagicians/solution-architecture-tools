@@ -11,32 +11,43 @@ import java.util.stream.Stream;
 /// What a push keeps of a page. An element Confluence holds stays as Confluence holds it, with its
 /// ids and its widths, where a pull reads from it what the file says: a push writes the elements
 /// that differ, and no other. An anchor the file does not hold is no difference, and where its
-/// element is written, it goes to the element written in its place.
+/// element is written, it goes to the element written in its place. What an element that is written
+/// holds, no file holds, and nothing written takes is lost, and the push says so.
 final class Kept {
 
-    private static final String MACRO = "<ac:structured-macro";
+    private static final String MACRO = Storage.MACRO_OPENS;
     private static final String EXPAND = "ac:name=\"expand\"";
     static final String BODY = "<ac:rich-text-body>";
     static final String BODY_END = "</ac:rich-text-body>";
     static final String CDATA = "<![CDATA[";
     static final String CDATA_END = "]]>";
 
-    /// a comment a colleague put on words of the page, around those words
-    private static final Pattern COMMENTED =
-            Pattern.compile(
-                    "<ac:inline-comment-marker ac:ref=\"[^\"]*\">([^<]+)"
-                            + "</ac:inline-comment-marker>");
+    /// how a comment a colleague put on words of the page opens, and how it closes
+    private static final String COMMENT = "<ac:inline-comment-marker";
+
+    private static final String COMMENT_END = "</ac:inline-comment-marker>";
+
+    /// how a link opens, and how it closes
+    private static final String LINK = Storage.LINK_OPENS;
+
+    private static final String LINK_END = Storage.LINK_END;
 
     /// a link to an anchor a colleague made, around the words it shows
     private static final Pattern TO_AN_ANCHOR =
             Pattern.compile(
-                    "<ac:link ac:anchor=\"[^\"]*\"[^>]*>(?:<ri:page [^>]*/>)?<ac:link-body>([^<]+)"
-                            + "</ac:link-body></ac:link>");
+                    LINK
+                            + " "
+                            + Name.AC_ANCHOR
+                            + "=\"[^\"]*\"[^>]*>(?:<ri:page [^>]*/>)?"
+                            + Storage.LINK_BODY
+                            + "([^<]+)"
+                            + Storage.LINK_BODY_END
+                            + LINK_END);
 
-    /// how a link opens, and how it closes
-    private static final String LINK = "<ac:link";
-
-    private static final String LINK_END = "</ac:link>";
+    /// where a link to an anchor leads: its anchor, and the title of the page it is on
+    private static final Pattern LEADS_TO =
+            Pattern.compile(
+                    "(" + Name.AC_ANCHOR + "|" + Name.CONTENT_TITLE + ")" + Storage.IN_QUOTES);
 
     /// how a link to an address opens, and how it closes
     private static final String WEB_LINK = "<a ";
@@ -44,22 +55,22 @@ final class Kept {
     private static final String WEB_LINK_END = "</a>";
 
     /// how a parameter of a macro opens, and how it closes
-    private static final String PARAMETER = "<ac:parameter";
+    private static final String PARAMETER = Storage.PARAMETER_OPENS;
 
-    private static final String PARAMETER_END = "</ac:parameter>";
+    private static final String PARAMETER_END = Storage.PARAMETER_END;
 
     /// an anchor as Confluence holds its macro, with the ids its editor wrote: its name is the
     /// first group
     private static final Pattern ANCHOR =
             Pattern.compile(
-                    MACRO
-                            + " ac:name=\""
-                            + Name.ANCHOR
-                            + "\"[^>]*>\\s*"
-                            + PARAMETER
-                            + " ac:name=\"\">([^<]*)"
-                            + PARAMETER_END
-                            + "\\s*</ac:structured-macro>");
+                    "%1$s %2$s=\"%3$s\"[^>]*>\\s*%4$s %2$s=\"\">([^<]*)%5$s\\s*%6$s"
+                            .formatted(
+                                    MACRO,
+                                    Name.AC_NAME,
+                                    Name.ANCHOR,
+                                    PARAMETER,
+                                    PARAMETER_END,
+                                    Storage.MACRO_END));
 
     /// what the two ends of a fold say: its body stands between them, a part each
     private static final String OPENS = "fold: ";
@@ -112,7 +123,70 @@ final class Kept {
         }
     }
 
+    /// what a push loses, and the line of its file the part it stood in opens with
+    static final String LOST = "%s, in \"%s\"";
+
+    /// what a part that goes holds and no file holds: a macro by its name, and a comment and a link
+    /// to an anchor by the words they stood on
+    static final String A_MACRO = "the macro %s";
+
+    static final String A_COMMENT = "the comment on \"%s\"";
+    static final String A_LINK = "the link to an anchor on \"%s\"";
+
+    /// What a push writes of a page, and what it loses with a part it writes: a line each.
+    record Written(String storage, List<String> lost) {}
+
+    /// What a part holds around words of it, a comment or a link to an anchor: how it opens, the
+    /// words as the part holds them, how it closes, and where the words start in the part.
+    private record Around(String opens, String words, String closes, int at) {
+
+        /// The comments of a part, one that holds another before the one it holds.
+        static List<Around> comments(String part) {
+            List<Around> comments = new ArrayList<>();
+            int opened = part.indexOf(COMMENT);
+            while (opened >= 0) {
+                int words = part.indexOf('>', opened) + 1;
+                int closed = end(part, opened) - COMMENT_END.length();
+                if (closed > words && part.startsWith(COMMENT_END, closed)) {
+                    comments.add(
+                            new Around(
+                                    part.substring(opened, words),
+                                    part.substring(words, closed),
+                                    COMMENT_END,
+                                    words));
+                }
+                opened = part.indexOf(COMMENT, opened + 1);
+            }
+            return comments;
+        }
+
+        /// The links to an anchor of a part.
+        static List<Around> toAnAnchor(String part) {
+            List<Around> links = new ArrayList<>();
+            Matcher link = TO_AN_ANCHOR.matcher(part);
+            while (link.find()) {
+                links.add(
+                        new Around(
+                                part.substring(link.start(), link.start(1)),
+                                link.group(1),
+                                part.substring(link.end(1), link.end()),
+                                link.start(1)));
+            }
+            return links;
+        }
+
+        /// The words with what stood around them.
+        String around(String words) {
+            return opens + words + closes;
+        }
+    }
+
     private final Map<String, Integer> sizes;
+    private final List<String> lost = new ArrayList<>();
+
+    /// what stays above each part the file gives, and after the last of them: the elements that say
+    /// nothing of a part nothing is written in the place of
+    private final List<StringBuilder> above = new ArrayList<>();
 
     private Kept(Map<String, Integer> sizes) {
         this.sizes = sizes;
@@ -121,7 +195,7 @@ final class Kept {
     /// The storage format a push writes: what the file gives, `rendered`, with each part the page
     /// holds, `live`, that says the same in its place. A page that says what the file says comes as
     /// it is, with the day it was updated; the day is written where something else is.
-    static String of(String live, String rendered, Map<String, Integer> sizes) {
+    static Written of(String live, String rendered, Map<String, Integer> sizes) {
         Kept kept = new Kept(sizes);
         List<Part> held = kept.parts(live);
         List<Part> given = kept.parts(rendered);
@@ -139,6 +213,9 @@ final class Kept {
         for (int at = 0; at < texts.length; at++) {
             texts[at] = given.get(at).text;
         }
+        for (int at = 0; at <= texts.length; at++) {
+            kept.above.add(new StringBuilder());
+        }
         boolean changed = false;
         int h = 0;
         int g = 0;
@@ -146,7 +223,7 @@ final class Kept {
         List<Part> gone = new ArrayList<>();
         while (h < held.size() && g < given.size()) {
             if (given.get(g).saysWhat(held.get(h))) {
-                carried(gone, texts, gap, g);
+                kept.carried(gone, texts, gap, g);
                 gone.clear();
                 stays[g++] = held.get(h++);
                 gap = g;
@@ -159,59 +236,153 @@ final class Kept {
             }
         }
         if (!changed && h == held.size() && g == given.size()) {
-            return live;
+            return new Written(live, List.of());
         }
         gone.addAll(held.subList(h, held.size()));
-        carried(gone, texts, gap, texts.length);
+        kept.carried(gone, texts, gap, texts.length);
         StringBuilder written = new StringBuilder();
         for (int at = 0; at < given.size(); at++) {
             Part stayed = stays[at];
             if (stayed != null && given.get(at).isDatedAs(stayed)) {
                 texts[at] = stayed.text;
             } else if (stayed != null) {
-                carried(List.of(stayed), texts, at, at + 1);
+                kept.carried(List.of(stayed), texts, at, at + 1);
             }
-            written.append(texts[at]).append('\n');
+            written.append(kept.above.get(at)).append(texts[at]).append('\n');
         }
-        return written.toString();
+        written.append(kept.above.get(given.size()));
+        return new Written(written.toString(), kept.lost);
     }
 
     /// Puts what the parts that go hold and a file does not in the parts written in their place,
-    /// `texts` from `from` to `to`: a comment and a link to an anchor on their words, and an anchor
-    /// in its place, which is the text of the count of its part where its words are not written.
-    private static void carried(List<Part> gone, String[] texts, int from, int to) {
+    /// `texts` from `from` to `to`: a comment and a link to an anchor on their words, an anchor in
+    /// its place, which is the text of the count of its part where its words are not written, and
+    /// an element that says nothing and holds a macro no pull reads on a line of its own. A macro
+    /// no pull reads that is in none of those parts after that is lost, and named.
+    private void carried(List<Part> gone, String[] texts, int from, int to) {
+        int stood = above.get(from).length();
         for (int count = 0; count < gone.size(); count++) {
-            String part = gone.get(count).text;
-            around(COMMENTED.matcher(part), part, texts, from, to);
-            around(TO_AN_ANCHOR.matcher(part), part, texts, from, to);
-            anchored(part, texts, from, to, Math.min(from + count, to - 1));
+            Part part = gone.get(count);
+            around(Around.comments(part.text), A_COMMENT, part, texts, from, to);
+            around(Around.toAnAnchor(part.text), A_LINK, part, texts, from, to);
+            anchored(part.text, texts, from, to, Math.min(from + count, to - 1));
+        }
+        List<String> stays = new ArrayList<>(FromStorage.unread(above.get(from).substring(stood)));
+        for (int at = from; at < to; at++) {
+            stays.addAll(FromStorage.unread(texts[at]));
+        }
+        for (Part part : gone) {
+            for (String macro : FromStorage.unread(part.text)) {
+                if (!stays.remove(macro)) {
+                    lost.add(LOST.formatted(A_MACRO.formatted(macro), opens(part)));
+                }
+            }
         }
     }
 
-    /// Puts each match of a part that goes around its words in the parts written in its place: the
-    /// words it was put on, counted from the start of its part. One whose words are not written
-    /// goes with them, and words that stand in a link keep the link they have.
-    private static void around(Matcher around, String part, String[] texts, int from, int to) {
-        while (around.find()) {
-            String words = around.group(1);
-            int before = 0;
-            for (int place : places(part, words)) {
-                before += place < around.start(1) ? 1 : 0;
+    /// Puts what a part that goes holds around words of it around those words in the parts written
+    /// in its place: the words as the part holds them, or else as it says them, without their tags.
+    /// One whose words are not written goes with them. One whose words are written and cannot take
+    /// it, as words the file breaks with a tag, is lost, and named as `what` names it.
+    private void around(
+            List<Around> held, String what, Part gone, String[] texts, int from, int to) {
+        for (Around around : held) {
+            String said = words(around.words);
+            if (placed(around, around.words, gone.text, texts, from, to)
+                    || said.isBlank()
+                    || (!said.equals(around.words)
+                            && placed(around, said, gone.text, texts, from, to))) {
+                continue;
             }
+            int before = count(words(gone.text.substring(0, around.at)), said);
             for (int at = from; at < to; at++) {
-                List<Integer> places = places(texts[at], words);
-                if (!texts[at].startsWith(Push.DRAWING) && places.size() > before) {
-                    int place = places.get(before);
-                    if (!around.group().startsWith(LINK) || !linked(texts[at], place)) {
-                        texts[at] =
-                                texts[at].substring(0, place)
-                                        + around.group()
-                                        + texts[at].substring(place + words.length());
-                    }
+                if (!texts[at].startsWith(Push.DRAWING) && count(words(texts[at]), said) > before) {
+                    lost.add(LOST.formatted(what.formatted(said), opens(gone)));
                     break;
                 }
             }
         }
+    }
+
+    /// Whether the words take what stood around them in the parts written in the place of its part:
+    /// the words it stood around, counted from the start of its part. Words that stand in a link
+    /// keep the link they have, as the page holds it where it leads where the held one leads.
+    private static boolean placed(
+            Around around, String words, String part, String[] texts, int from, int to) {
+        int before = 0;
+        for (int place : places(part, words)) {
+            before += place < around.at ? 1 : 0;
+        }
+        for (int at = from; at < to; at++) {
+            List<Integer> places = places(texts[at], words);
+            if (!texts[at].startsWith(Push.DRAWING) && places.size() > before) {
+                int place = places.get(before);
+                if (!around.opens.startsWith(LINK) || !linked(texts[at], place)) {
+                    texts[at] =
+                            texts[at].substring(0, place)
+                                    + around.around(words)
+                                    + texts[at].substring(place + words.length());
+                } else {
+                    texts[at] = asThePageHoldsIt(texts[at], place, around.around(words));
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// The storage format with the link to an anchor its place stands in as the page holds that
+    /// link, where both lead to the same anchor: the page has what no file writes of it, as the
+    /// space of its page.
+    private static String asThePageHoldsIt(String storage, int place, String held) {
+        Matcher written = TO_AN_ANCHOR.matcher(storage);
+        while (written.find()) {
+            if (written.start() <= place
+                    && place < written.end()
+                    && leadsTo(written.group()).equals(leadsTo(held))) {
+                return storage.substring(0, written.start())
+                        + held
+                        + storage.substring(written.end());
+            }
+        }
+        return storage;
+    }
+
+    /// Where a link to an anchor leads, as its storage format says it.
+    private static List<String> leadsTo(String link) {
+        List<String> leadsTo = new ArrayList<>();
+        Matcher said = LEADS_TO.matcher(link);
+        while (said.find()) {
+            leadsTo.add(said.group());
+        }
+        return leadsTo;
+    }
+
+    /// The line of its file a part opens with: the first a pull reads from it.
+    private String opens(Part part) {
+        return FromStorage.withoutAnchors(part.text, sizes, false)
+                .lines()
+                .filter(line -> !line.isBlank())
+                .findFirst()
+                .orElse("");
+    }
+
+    /// What a storage format says outside its tags: its runs of text, one after the other.
+    private static String words(String storage) {
+        StringBuilder words = new StringBuilder();
+        for (int[] run : runs(storage)) {
+            words.append(storage, run[0], run[1]);
+        }
+        return words.toString();
+    }
+
+    /// How often the words stand in a text.
+    private static int count(String text, String words) {
+        int count = 0;
+        for (int at = text.indexOf(words); at >= 0; at = text.indexOf(words, at + 1)) {
+            count++;
+        }
+        return count;
     }
 
     /// Whether the place of a storage format stands in a link, of Confluence or of the web.
@@ -222,18 +393,19 @@ final class Kept {
 
     /// Puts each anchor of a part that goes in the parts written in its place, where the file
     /// places none of its name. An element that says nothing but its anchors stays whole, above or
-    /// below the text written in the place of its part, `in`; an anchor of an element that says
-    /// more goes to its place in what is written. Where no text is written in the place of the
-    /// part, its anchors go with it.
-    private static void anchored(String part, String[] texts, int from, int to, int in) {
-        StringBuilder above = new StringBuilder();
-        StringBuilder below = new StringBuilder();
+    /// below the text written in the place of its part, `in`, and so does one that says nothing and
+    /// holds a macro no pull reads; an anchor of an element that says more goes to its place in
+    /// what is written. Where no text is written in the place of the part, an element that says
+    /// nothing stays above the part that follows, and an anchor of one that says more goes with it.
+    private void anchored(String part, String[] texts, int from, int to, int in) {
+        List<String> over = new ArrayList<>();
+        List<String> under = new ArrayList<>();
         boolean said = false;
         for (int[] element : elements(part)) {
             String held = part.substring(element[0], element[1]);
             boolean silent = FromStorage.withoutAnchors(held, Map.of(), false).isBlank();
             StringBuilder whole = new StringBuilder();
-            boolean keeps = false;
+            boolean keeps = silent && !FromStorage.unread(held).isEmpty();
             Matcher anchor = ANCHOR.matcher(held);
             while (anchor.find()) {
                 String name = anchor.group(1);
@@ -247,15 +419,20 @@ final class Kept {
                             part, element[0] + anchor.start(), anchor.group(), texts, from, to, in);
                 }
             }
-            if (keeps && said) {
-                below.append('\n').append(anchor.appendTail(whole));
-            } else if (keeps) {
-                above.append(anchor.appendTail(whole)).append('\n');
+            if (keeps) {
+                (said ? under : over).add(anchor.appendTail(whole).toString());
             }
             said |= !silent;
         }
         if (in >= from) {
-            texts[in] = above + texts[in] + below;
+            StringBuilder text = new StringBuilder();
+            over.forEach(element -> text.append(element).append('\n'));
+            text.append(texts[in]);
+            under.forEach(element -> text.append('\n').append(element));
+            texts[in] = text.toString();
+        } else {
+            over.forEach(element -> above.get(from).append(element).append('\n'));
+            under.forEach(element -> above.get(from).append(element).append('\n'));
         }
     }
 
@@ -325,9 +502,16 @@ final class Kept {
         return ends;
     }
 
-    /// Where the words stand in what a storage format says, outside its tags.
+    /// Where the words stand in what a storage format says, outside its tags. Words that hold a tag
+    /// stand where the storage format holds them as they are.
     private static List<Integer> places(String storage, String words) {
         List<Integer> places = new ArrayList<>();
+        if (words.indexOf('<') >= 0) {
+            for (int at = storage.indexOf(words); at >= 0; at = storage.indexOf(words, at + 1)) {
+                places.add(at);
+            }
+            return places;
+        }
         for (int[] run : runs(storage)) {
             int found = storage.indexOf(words, run[0]);
             while (found >= 0 && found + words.length() <= run[1]) {

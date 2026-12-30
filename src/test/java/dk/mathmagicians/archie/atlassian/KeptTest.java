@@ -5,6 +5,7 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.TD;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.WRITTEN_ON;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.asHeld;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.commented;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.contents;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.drawing;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.drawn;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.drawnFrom;
@@ -16,6 +17,8 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.row;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.strong;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.table;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.theCommentLostOn;
+import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.theContentsLostIn;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.updated;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.widenedFold;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.widenedTable;
@@ -32,6 +35,7 @@ import static dk.mathmagicians.archie.atlassian.Trench.WE_DIG_A_WAY;
 import static dk.mathmagicians.archie.atlassian.Trench.WHY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -66,11 +70,9 @@ class KeptTest {
         String upToTheRung = withAnId(paragraph(WE_DIG_A_WAY.formatted(anchorLink(THE_RUNG, UP))));
         String upToAnAddress =
                 paragraph(WE_DIG_A_WAY.formatted(StorageFixtures.link(Trench.AN_ADDRESS, UP)));
-        String upToTheRungOfTheLadder =
-                withAnId(
-                        paragraph(
-                                WE_DIG_A_WAY.formatted(
-                                        anchorLink(THE_RUNG, Trench.LADDER.title(), UP))));
+        String toTheLadder = anchorLink(THE_RUNG, Trench.LADDER.title(), UP);
+        String ofAnotherSpace = StorageFixtures.ofTheSpace(toTheLadder, Trench.ANOTHER_SPACE);
+        String upToTheRungOfTheLadder = withAnId(paragraph(WE_DIG_A_WAY.formatted(toTheLadder)));
         return Stream.of(
                 Arguments.of(
                         "an anchor of a heading stays where its file holds none and another line"
@@ -161,6 +163,29 @@ class KeptTest {
                         up,
                         written(withAnId(up))),
                 Arguments.of(
+                        "an anchor on a line of its own stays where the file takes out the"
+                                + " heading under it",
+                        asHeld(paragraph(rung), withAnId(why), withAnId(up)),
+                        up,
+                        written(paragraph(rung), withAnId(up))),
+                Arguments.of(
+                        "an anchor on a line of its own gives way to the anchor of its name the"
+                                + " file places",
+                        asHeld(paragraph(rung), withAnId(why), withAnId(down)),
+                        heading(WHY + anchor(THE_RUNG)) + up,
+                        written(heading(WHY + anchor(THE_RUNG)), up)),
+                Arguments.of(
+                        "an anchor stays after the words it stood after where they stand twice",
+                        asHeld(table(row(TD, UP, UP + rung))),
+                        table(row(TD, UP, UP), sign),
+                        table(row(TD, UP, UP + rung), sign)),
+                Arguments.of(
+                        "a link to an anchor of a page of another space keeps its space where"
+                                + " the file writes that link on its words",
+                        asHeld(withAnId(paragraph(WE_DIG_A_WAY.formatted(ofAnotherSpace)))),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(toTheLadder)),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(ofAnotherSpace))),
+                Arguments.of(
                         "a page that says what its file says is as Confluence holds it, an empty"
                                 + " element included",
                         asItIs,
@@ -205,6 +230,38 @@ class KeptTest {
                         down,
                         down),
                 Arguments.of(
+                        "a comment stays on words that hold a tag, as bold words do, where the"
+                                + " line around them changes",
+                        asHeld(withAnId(paragraph(WE_DIG_A_WAY.formatted(commented(strong(UP)))))),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(strong(UP))),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(commented(strong(UP))))),
+                Arguments.of(
+                        "a comment stays on its words where the file takes the bold off them",
+                        asHeld(withAnId(paragraph(WE_DIG_A_WAY.formatted(commented(strong(UP)))))),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(UP)),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(commented(UP)))),
+                Arguments.of(
+                        "two comments on the same words stay on them where the line around them"
+                                + " changes",
+                        asHeld(
+                                withAnId(
+                                        paragraph(
+                                                WE_DIG_A_WAY.formatted(commented(commented(UP)))))),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(UP)),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(commented(commented(UP))))),
+                Arguments.of(
+                        "a macro no file holds stays on its line, above the heading written under"
+                                + " it",
+                        asHeld(contents(), withAnId(why), withAnId(up)),
+                        heading(Trench.WHY_UPWARDS) + up,
+                        written(contents(), heading(Trench.WHY_UPWARDS), withAnId(up))),
+                Arguments.of(
+                        "a macro no file holds stays on its line where the file takes out the"
+                                + " heading under it",
+                        asHeld(contents(), withAnId(why), withAnId(up)),
+                        up,
+                        written(contents(), withAnId(up))),
+                Arguments.of(
                         "a drawing that is on the page only stays the macro Confluence holds",
                         asHeld(drawing(theirs), withAnId(down)),
                         drawn(theirs) + up,
@@ -235,6 +292,59 @@ class KeptTest {
     @MethodSource("aPageWhatItsFileGivesAndWhatAPushWrites")
     void aPushKeepsWhatThePageHoldsWhereTheFileSaysTheSame(
             String rule, String live, String rendered, String written) {
-        assertEquals(written, Kept.of(live, rendered, Trench.SIZES));
+        assertEquals(written, Kept.of(live, rendered, Trench.SIZES).storage());
+    }
+
+    static Stream<Arguments> aPageWhatItsFileGivesAndWhatAPushLoses() {
+        String why = heading(WHY);
+        String up = paragraph(WE_DIG_A_WAY.formatted(UP));
+        String weDigUp = WE_DIG_A_WAY.formatted(UP);
+        String weDigDown = WE_DIG_A_WAY.formatted(Trench.DOWN);
+        return Stream.of(
+                Arguments.of(
+                        "a macro no file holds goes with the paragraph whose words change",
+                        asHeld(withAnId(paragraph(weDigDown + contents()))),
+                        up,
+                        List.of(theContentsLostIn(weDigDown))),
+                Arguments.of(
+                        "a macro no file holds goes with the heading it stands in, where the"
+                                + " file takes that out",
+                        asHeld(withAnId(heading(WHY + contents())), withAnId(up)),
+                        up,
+                        List.of(theContentsLostIn(FileFixtures.heading(WHY)))),
+                Arguments.of(
+                        "a macro on a line of its own stays where the file takes out the"
+                                + " heading under it, and is no loss",
+                        asHeld(contents(), withAnId(why), withAnId(up)),
+                        up,
+                        List.of()),
+                Arguments.of(
+                        "a macro that stays above the heading written under it is no loss",
+                        asHeld(contents(), withAnId(why), withAnId(up)),
+                        heading(Trench.WHY_UPWARDS) + up,
+                        List.of()),
+                Arguments.of(
+                        "a comment goes where the file breaks its words with bold, though they"
+                                + " are written",
+                        asHeld(withAnId(paragraph(commented(weDigUp)))),
+                        paragraph(WE_DIG_A_WAY.formatted(strong(UP))),
+                        List.of(theCommentLostOn(weDigUp, weDigUp))),
+                Arguments.of(
+                        "a comment that goes with its words is no loss",
+                        asHeld(withAnId(paragraph(WE_DIG_A_WAY.formatted(commented(UP))))),
+                        paragraph(weDigDown),
+                        List.of()),
+                Arguments.of(
+                        "a page that says what its file says loses nothing",
+                        asHeld(withAnId(paragraph(weDigDown + contents()))),
+                        paragraph(weDigDown),
+                        List.of()));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("aPageWhatItsFileGivesAndWhatAPushLoses")
+    void aPushSaysWhatGoesWithAPartItWritesThatNoFileHolds(
+            String rule, String live, String rendered, List<String> lost) {
+        assertEquals(lost, Kept.of(live, rendered, Trench.SIZES).lost());
     }
 }

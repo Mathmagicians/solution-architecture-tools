@@ -35,6 +35,7 @@ import static dk.mathmagicians.archie.atlassian.Trench.SIZES;
 import static dk.mathmagicians.archie.atlassian.Trench.SM;
 import static dk.mathmagicians.archie.atlassian.Trench.WE_DIG;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dk.mathmagicians.archie.atlassian.Storage.Name;
 import java.util.List;
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class FromStorageTest {
 
@@ -232,6 +234,7 @@ class FromStorageTest {
         String rung = Trench.THE_RUNG;
         String words = Trench.THE_WAY_OUT;
         String stairs = Trench.STAIRS.title();
+        String halfway = Trench.HALFWAY.title();
         return Stream.of(
                 Arguments.of(
                         "a link to an anchor of the page itself comes with the anchor alone",
@@ -249,6 +252,14 @@ class FromStorageTest {
                         StorageFixtures.anchorLink(rung, stairs, words),
                         FileFixtures.link(words, FileFixtures.anchorOf(stairs, rung))),
                 Arguments.of(
+                        "a link to an anchor of a page no file names comes with a bracket, a"
+                                + " hash, a slash, and a percent of its title as an address"
+                                + " writes them",
+                        StorageFixtures.anchorLink(rung, halfway, words),
+                        FileFixtures.link(
+                                words,
+                                FileFixtures.anchorOf(Markdown.asALinkNamesIt(halfway), rung))),
+                Arguments.of(
                         "a link to an anchor without words of its own comes with the name of the"
                                 + " anchor",
                         StorageFixtures.anchorLink(rung, ""),
@@ -259,6 +270,54 @@ class FromStorageTest {
     @MethodSource("aLinkToAnAnchorOfConfluenceAndItsLine")
     void aLinkToAnAnchorIsPulledAsALinkOfAFile(String rule, String link, String line) {
         assertEquals(line, pulled(paragraph(link)));
+    }
+
+    static Stream<Arguments> whatAPageHoldsAndTheLineThatHoldsItWhole() {
+        String rung = Trench.THE_RUNG;
+        String words = Trench.THE_WAY_OUT;
+        String stairs = Trench.STAIRS.title();
+        return Stream.of(
+                Arguments.of(
+                        "a link to an anchor of a page no file names, the bar of its title"
+                                + " included",
+                        StorageFixtures.anchorLink(rung, stairs, words),
+                        FileFixtures.link(words, FileFixtures.anchorOf(stairs, rung))),
+                Arguments.of(
+                        "an anchor",
+                        StorageFixtures.ofTheEditor(StorageFixtures.anchor(rung)),
+                        FileFixtures.anchor(rung)),
+                Arguments.of(
+                        "a link to an address, with its words",
+                        StorageFixtures.link(Trench.AN_ADDRESS, words),
+                        FileFixtures.link(words, Trench.AN_ADDRESS)));
+    }
+
+    /// The words before it are a rung more each time, so one of the paragraphs is as wide as a line
+    /// within what the page holds.
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("whatAPageHoldsAndTheLineThatHoldsItWhole")
+    void aPullBreaksNoLineWithinWhatReadsAsOne(String rule, String held, String whole) {
+        for (int rungs = 1; rungs <= 30; rungs++) {
+            String before = Trench.rungs(rungs);
+
+            String pulled = pulled(paragraph(String.join(" ", before, held, before)));
+
+            assertTrue(pulled.lines().anyMatch(line -> line.contains(whole)), pulled);
+        }
+    }
+
+    /// The marks, typed here: that a pull leaves none of them at the start of a line is what the
+    /// test proves.
+    @ParameterizedTest
+    @ValueSource(strings = {"-", "2.", "#", ">", "|"})
+    void aPullBreaksNoLineBeforeWhatOpensABlock(String mark) {
+        for (int rungs = 1; rungs <= 30; rungs++) {
+            String before = Trench.rungs(rungs);
+
+            String pulled = pulled(paragraph(String.join(" ", before, mark, before)));
+
+            assertTrue(pulled.lines().noneMatch(line -> line.startsWith(mark)), pulled);
+        }
     }
 
     /// The letter and its entity, typed here: that the one is pulled as the other is what the test

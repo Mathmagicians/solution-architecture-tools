@@ -13,6 +13,9 @@ full stop.
 - "do it", "go", "make the stubs", "you do it", "fix it".
 - "y" or "ok", covering the proposal just made and nothing after it. A sentence after the "y" that opens a new
   topic is a question.
+- A gap against a ground rule of the design, `CLAUDE.md`, The ground rules of the design: its go stands. It is
+  fixed test first in the change that finds it, as the `software-factory` skill, A defect and its kind, says,
+  and the report names what changed. It is never brought as a question, and never waits as a finding.
 
 ## Not a go
 

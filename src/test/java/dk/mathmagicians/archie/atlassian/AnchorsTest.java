@@ -112,6 +112,15 @@ class AnchorsTest {
     }
 
     @Test
+    void aLinkThatStandsOverTwoLinesIsAstrayAtTheLineItOpensOn() throws IOException {
+        Path ladder = pages.resolve(LADDER.file());
+        String notPlaced = anchorOf("", UP);
+        List<String> overTwoLines = List.of(to(notPlaced).split(" ", 2));
+
+        assertEquals(List.of(new Anchors.Astray(ladder, 3, notPlaced)), astray(overTwoLines));
+    }
+
+    @Test
     void aLinkNamesItsPageFromTheFolderOfTheFileThatLinks() throws IOException {
         Path ladder = pages.resolve(LADDER.inItsFolder());
         Files.createDirectories(ladder.getParent());

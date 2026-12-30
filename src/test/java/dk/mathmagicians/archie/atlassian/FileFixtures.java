@@ -44,6 +44,16 @@ public final class FileFixtures {
         return "+" + line;
     }
 
+    /// The lines of a difference that go and that come, without the two that name its sides.
+    static List<String> changed(String difference) {
+        return difference
+                .lines()
+                .filter(line -> line.startsWith(goes("")) || line.startsWith(comes("")))
+                .filter(line -> !line.startsWith(goes(goes(""))))
+                .filter(line -> !line.startsWith(comes(comes(""))))
+                .toList();
+    }
+
     /// The line a file names its page or its issue with.
     public static String title(String title) {
         return Pages.TITLE + title;

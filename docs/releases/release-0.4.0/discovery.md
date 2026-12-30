@@ -101,11 +101,15 @@ the last push or pull kept, read from Confluence. themathmagician, 2026-12-21.
   and so is a pulled file that git puts back as it was. Read in the code, not played.
 - A file that still holds a mark is merged again where its page was edited again: a pull of it is not refused.
 - The merge is not played on a site.
-- A push writes an element whose words the file changed as the file renders it, `Kept.of`: what the file does
-  not hold of the element it replaces is gone, but for what a push carries to the element written in its place,
-  `Kept.carried`. A comment and a link to an anchor are carried on their words, where those hold no tag, and an
-  anchor after the words it stood after, or else after the last words written there. No test holds a loss.
-- A pull reads no macro the tool does not know, `FromStorage.macro`: its file never holds one.
+- A push writes an element whose words the file changed as the file renders it, `Kept.of`, and carries what
+  the file does not hold of the element it replaces to the element written in its place, `Kept.carried`: a
+  comment on its words, a link to an anchor on its words where those hold no tag, an anchor after the words it
+  stood after, and a macro no pull reads on a line of its own.
+- A push loses nothing of a page without a line, built 2026-12-30, a row of release 0.3.0: a macro no pull
+  reads, `FromStorage.unread`, and a comment whose words the file breaks are named on a line `!` of `status`,
+  and stop a push that is not forced.
+- The part of a page that takes the day of the update is written whole, `Kept.of`: a macro no pull reads in
+  the line under the day is named on every push that writes the page.
 - An anchor and a link to an anchor that a file does not hold stay on the page through `status`, `diff`,
   `pull`, and `push`: built, a row of release 0.3.0. The tool does not know whether a file never held an anchor
   or had it taken out: both leave the anchor on the page, and it leaves with the element it stands in, or in
@@ -118,44 +122,22 @@ matter": the ids the editor puts on an element, `local-id`, `ac:local-id`, `ac:m
 are written again by the editor, and a push leaves them out. themathmagician, 2026-12-30: "a roundtrip pull
 push doesnt change the page".
 
-- a paragraph that holds a macro the tool does not know, its words changed in the file: `push` is refused, and
-  names the file, the paragraph, and the macro
-- `push --force` of that page: the page is written, and a line names each thing lost, the file, the element,
-  and what it held
-- `archie confluence status`: the page has the letter `!`, a push loses what its file does not hold
-- a comment on words of a paragraph that changes, its words still there: the comment stays on them
-- a comment on words that hold bold, a link, or code, in a paragraph that changes: the comment stays on them,
-  or `push` is refused and names it
+A macro no pull reads and a comment are built, 2026-12-30: the row `A push loses nothing of a page without a
+line` of release 0.3.0. What is open of the rule is an element that is no macro:
+
+- a paragraph that holds a date, `<time>`, an emoticon, or a task, its words changed in the file: `status`
+  names what goes on a line `!`, and `push` is refused
+- a paragraph that holds italic, underlined, or coloured words, its words changed in the file: the same, or the
+  file holds the words as they are marked
 
 **Questions**
 
 1. Where the number of the version a file last held is kept: on the page, as built; or per checkout, in
    `.archie.cache.yaml`, as git keeps `origin/main` in `.git`?
-
-## archie confluence, a diff after a push is empty
-
-**Goal:** `status` and `diff` say the same of a page: one that a push leaves as it is has no line in either.
-
-- After a push of a page, `status` says the pages are as the files, and `diff` prints 85 to 201 lines for it:
-  found on a site with the build of 2026-12-16. Since 2026-12-18 `diff` reads the page as a pull does,
-  `Pull.sideBySide`; no test plays a diff after a push, and it is not played on a site since.
-
-**Story:** Archie wants to read `archie confluence diff` after a push and see nothing, so that a line it prints
-is a change she made.
-
-### Rule: A page that a push leaves as it is has no line in a diff
-
-- a paragraph that wraps at another column in its file than in what a pull gives: no line
-- a mention, `@Greta.Gnome` in the file: no line. Found: the name on the side of Confluence, and the account
-  id on the side of the file
-- a link whose address is a placeholder, `[the board](<URL of the board>)`: no line. Found: the link on the
-  side of the file, and its text alone on the side of Confluence
-- a page whose file changed: the lines that changed, and no other
-
-**Questions**
-
-1. The link with a placeholder for its address: is it the push that writes its text alone, or the diff that
-   shows it so? Not checked.
+2. Which elements a pull does not read stop a push: every one that is no structure of a page, as drawn; or the
+   ones that hold content, a date, an emoticon, a task, and never a mark on words, italic, underlined,
+   coloured? A pull reads none of them, `FromStorage.tag`, and which of them a site writes around the elements
+   the tool reads is not checked: a list that is too short refuses a push that loses nothing.
 
 ## archie confluence, two columns, the picture beside its text
 

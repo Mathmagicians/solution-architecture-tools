@@ -5,13 +5,19 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /// The Markdown a page and an issue are written in, as both renderers read it: what a link, a
 /// heading, an item, and a row of a table look like.
 public final class Markdown {
 
-    static final Pattern LINK = Pattern.compile("\\[[^\\]]+\\]\\([^)]+\\)");
+    /// A link: its words hold a pair of square brackets, as a numbered note does, and are never one
+    /// pair alone, which is a name in double brackets.
+    static final Pattern LINK =
+            Pattern.compile(
+                    "\\[(?!\\[[^\\[\\]]*\\]\\])(?:\\[[^\\[\\]]*\\](?!\\()|[^\\]])+\\]\\([^)]+\\)");
+
     static final Pattern BOLD = Pattern.compile("\\*\\*[^*]+\\*\\*");
     static final Pattern HEADING = Pattern.compile("^#+ .*");
     static final Pattern ITEM = Pattern.compile("^ *(-|[0-9]+\\.) .*");
@@ -41,10 +47,30 @@ public final class Markdown {
     /// before the name of an anchor, where a link leads to one
     static final String AT_ANCHOR = "#";
 
+    /// an anchor as a file places it: its name is the first group
+    static final Pattern PLACED = anchor(ANCHOR);
+
+    /// what a line holds whole: a link, with an image, and an anchor
+    private static final Pattern WHOLE = Pattern.compile(LINK.pattern() + "|" + PLACED.pattern());
+
+    /// stands in for a space of what a line holds whole, while a paragraph is broken into lines
+    private static final String HELD_SPACE = "\u001d";
+
+    /// the marks a link cannot hold in the title of a page, each with what an address writes in its
+    /// place: the percent first, which opens each of them
+    private static final String[][] AS_AN_ADDRESS = {
+        {"%", "%25"}, {")", "%29"}, {AT_ANCHOR, "%23"}, {"/", "%2F"}
+    };
+
     /// what a line of a quote opens with; alone on a line, the quote goes on over an empty line
     static final String QUOTE = ">";
 
     static final String QUOTED = QUOTE + " ";
+
+    /// a word that opens a block where it opens a line: the mark of an item, of a heading, and of a
+    /// quote, what opens with a bar, and what opens with a fence
+    private static final Pattern OPENS_A_BLOCK =
+            Pattern.compile("-|[0-9]+\\.|#+|" + QUOTE + "|\\" + BAR + ".*|" + FENCE + ".*");
 
     public static final String COMMENT_OPENS = "<!--";
     public static final String COMMENT_CLOSES = "-->";
@@ -64,6 +90,9 @@ public final class Markdown {
     static final String BETWEEN_MARK = "=======";
     static final String THEIRS_MARK = ">>>>>>> " + Pull.THEIRS;
     private static final Pattern CLOSING_COMMENT = Pattern.compile("^[ \\t]*<!--[ \\t]*/");
+
+    /// a bar a cell holds, as a row writes it
+    private static final String BAR_OF_A_CELL = "\\" + BAR;
 
     /// stands in for `\|`, a bar a cell holds, while a row is split at its bars
     static final String ESCAPED_BAR = "\u001c";
@@ -107,6 +136,60 @@ public final class Markdown {
     /// Where a link leads: what stands between its round brackets.
     static String leadsTo(String link) {
         return link.substring(link.indexOf("](") + 2, link.length() - 1);
+    }
+
+    /// What a link names before its anchor: the file of a page, its title, or nothing for the page
+    /// that links. null where the link leads to no anchor.
+    static String namedIn(String leadsTo) {
+        int at = leadsTo.indexOf(AT_ANCHOR);
+        return at < 0 ? null : leadsTo.substring(0, at);
+    }
+
+    /// The anchor a link leads to.
+    static String anchorIn(String leadsTo) {
+        return leadsTo.substring(leadsTo.indexOf(AT_ANCHOR) + 1);
+    }
+
+    /// The title of a page as a link names it, before its anchor: each mark of [#AS_AN_ADDRESS] as
+    /// an address writes it, so the link ends at its own bracket, splits at its own anchor, and is
+    /// no path.
+    static String asALinkNamesIt(String title) {
+        String named = title;
+        for (String[] mark : AS_AN_ADDRESS) {
+            named = named.replace(mark[0], mark[1]);
+        }
+        return named;
+    }
+
+    /// The title a link names a page by, as the page has it.
+    static String asThePageHasIt(String named) {
+        String title = named;
+        for (int at = AS_AN_ADDRESS.length - 1; at >= 0; at--) {
+            title = title.replace(AS_AN_ADDRESS[at][1], AS_AN_ADDRESS[at][0]);
+        }
+        return title;
+    }
+
+    /// The words a paragraph is broken into lines at: a link, an image, and an anchor are one word
+    /// each, with what stands against them.
+    static List<String> wordsToBreakAt(String paragraph) {
+        String held =
+                WHOLE.matcher(paragraph)
+                        .replaceAll(
+                                whole ->
+                                        Matcher.quoteReplacement(
+                                                whole.group().replace(" ", HELD_SPACE)));
+        List<String> words = new ArrayList<>();
+        for (String word : wordsOf(held)) {
+            words.add(word.replace(HELD_SPACE, " "));
+        }
+        return words;
+    }
+
+    /// Whether a word that opens a line opens a block there: an item, a heading, a quote, a row, or
+    /// a fence.
+    static boolean opensABlock(String word) {
+        return OPENS_A_BLOCK.matcher(word).matches();
     }
 
     /// What each line says as text, a line each: nothing of the header, of a fence, and of a
@@ -640,9 +723,14 @@ public final class Markdown {
         return NOT_OF_A_LANGUAGE.matcher(named).replaceAll("");
     }
 
+    /// What a cell holds as a row writes it: each bar of it as `\|`.
+    static String inACell(String holds) {
+        return holds.replace(BAR, BAR_OF_A_CELL);
+    }
+
     /// A row of a table without its outer bars, each `\|` of a cell as [#ESCAPED_BAR].
     static String row(String written) {
-        String escaped = written.replace("\\" + BAR, ESCAPED_BAR);
+        String escaped = written.replace(BAR_OF_A_CELL, ESCAPED_BAR);
         return CLOSING_BAR.matcher(OPENING_BAR.matcher(escaped).replaceFirst("")).replaceFirst("");
     }
 

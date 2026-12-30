@@ -115,7 +115,10 @@ final class Lint {
                         findings.add(finding(line, setting, NOT_THERE.formatted(named.getValue())));
                     }
                 });
-        for (Path pages : pages(settings)) {
+        for (Path pages : Confluence.folders(settings)) {
+            if (!Files.isDirectory(pages)) {
+                continue;
+            }
             for (Anchors.Astray link : Anchors.astray(pages)) {
                 findings.add(
                         FINDING.formatted(
@@ -135,16 +138,6 @@ final class Lint {
 
     private static String finding(int line, String setting, String fails) {
         return FINDING.formatted(Init.SETTINGS, line, setting, fails);
-    }
-
-    /// The folders of the pages the settings name and that are there: one, or one per set.
-    private static List<Path> pages(Settings settings) {
-        List<Path> pages = new ArrayList<>(settings.named(Confluence.PAGES).values());
-        if (pages.isEmpty() && settings.valueOr(Confluence.PAGES, null) != null) {
-            pages.add(settings.path(Confluence.PAGES));
-        }
-        pages.removeIf(folder -> !Files.isDirectory(folder));
-        return pages;
     }
 
     /// A setting of a file, with where it stands.

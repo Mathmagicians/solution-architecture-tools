@@ -121,6 +121,9 @@ final class FromStorage {
     /// An info panel that is open: how deep it stands in the macros, and the first line of it.
     private record Panel(int macro, int from) {}
 
+    /// the macros no file holds, by their names: a pull reads the words of one, and never the macro
+    private final List<String> unread = new ArrayList<>();
+
     /// The people by their account id, the paths the file names its images by, the file of a page
     /// by its whole title, as the file names it, the host an issue is linked at, and the width of
     /// an image by the name of its size.
@@ -173,6 +176,14 @@ final class FromStorage {
             String host,
             Map<String, Integer> sizes) {
         return of(storage, who, images, pages, host, sizes, false, false);
+    }
+
+    /// The names of the macros of the storage format that a pull does not read, in their order, one
+    /// as often as it stands there.
+    static List<String> unread(String storage) {
+        FromStorage markdown = new FromStorage(Map.of(), List.of(), Map.of(), "", Map.of(), false);
+        markdown.read(storage);
+        return markdown.unread;
     }
 
     private static String of(
@@ -270,7 +281,7 @@ final class FromStorage {
             String account = attribute(tag, "ri:account-id");
             buf.append(who.getOrDefault(account, People.AT + account));
         } else if (name.equals("ri:page")) {
-            String whole = attribute(tag, "ri:content-title");
+            String whole = attribute(tag, Name.CONTENT_TITLE);
             if (!anchor.isEmpty()) {
                 onPage = whole;
                 return;
@@ -382,7 +393,7 @@ final class FromStorage {
     /// the anchor, and one to a page the name of that page.
     private void pageLink(String tag, boolean closing) {
         if (!closing) {
-            anchor = attribute(tag, "ac:anchor");
+            anchor = attribute(tag, Name.AC_ANCHOR);
             anchorMark = buf.length();
             onPage = "";
         } else if (!anchor.isEmpty()) {
@@ -390,7 +401,8 @@ final class FromStorage {
                 String words = buf.substring(anchorMark);
                 buf.setLength(anchorMark);
                 // a page no file names is named by its title: the link keeps where it leads
-                String leadsTo = pages.getOrDefault(onPage, onPage) + Markdown.AT_ANCHOR + anchor;
+                String page = pages.getOrDefault(onPage, Markdown.asALinkNamesIt(onPage));
+                String leadsTo = page + Markdown.AT_ANCHOR + anchor;
                 buf.append(LINKED.formatted(words.isEmpty() ? anchor : words, leadsTo));
             }
             anchor = "";
@@ -456,7 +468,7 @@ final class FromStorage {
             hasCell = true;
         }
         if (selfClosing || closing) {
-            String cell = selfClosing ? "" : trimmed().replace(Markdown.BAR, "\\|");
+            String cell = selfClosing ? "" : Markdown.inACell(trimmed());
             row += cell.isEmpty() ? CELL_END : " " + cell + CELL_END;
             cells++;
             inCell = false;
@@ -494,7 +506,8 @@ final class FromStorage {
                     flush();
                     inWarning = true;
                 }
-                default -> {}
+                case Name.STATUS, Name.JIRA, Name.CHILDREN, Name.ANCHOR -> {}
+                default -> unread.add(macro);
             }
             return;
         }
@@ -660,16 +673,18 @@ final class FromStorage {
     }
 
     /// The paragraph that is gathered, wrapped at the width of a line, and an empty line after it.
-    /// In an info panel a line leaves room for the marks of its quote.
+    /// In an info panel a line leaves room for the marks of its quote. A line is longer where the
+    /// next one would break a link or an anchor, or open with what opens a block.
     private void flush() {
         String paragraph = trimmed();
         if (!paragraph.isEmpty()) {
             int marks = panels.size() * Markdown.QUOTED.length();
             String line = "";
-            for (String word : paragraph.split(" +")) {
+            for (String word : Markdown.wordsToBreakAt(paragraph)) {
                 if (line.isEmpty()) {
                     line = word;
-                } else if (marks + line.length() + 1 + word.length() > WIDTH) {
+                } else if (marks + line.length() + 1 + word.length() > WIDTH
+                        && !Markdown.opensABlock(word)) {
                     print(line);
                     line = word;
                 } else {

@@ -37,6 +37,7 @@ and themathmagician signs off.
 |---|---|
 | The spec is a feature file, linked from the feature's section | the file exists, `@manual` or with its steps' skeletons, and `*formulation.md` opens the section with its link, so the card carries it |
 | Each example of the map is a scenario | the feature file read against the map |
+| Each ground rule of the design the feature reaches has its scenario or its test | `CLAUDE.md`, The ground rules of the design, read against the spec: the round trip, the file of the release before, each form of a command, and its help |
 | Each new step is defined, a skeleton throwing `PendingException` | the run of the features finds every step defined; it is not built, the release's `test-plan.md` |
 | The new scenarios and architecture rules run red for the reason they name; the existing ones stay green | the output of `make check` for a rule that is a test of the build; the run of the features is not built; a `@manual` scenario has no run |
 | Each decision record the feature raised has the rule that holds it in the spec, or is marked review | the record in `docs/adr`, and the rule the plan names beside it |

@@ -6,7 +6,9 @@ import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.mention;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.paragraph;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.theSiteNames;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.comes;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.file;
+import static dk.mathmagicians.archie.atlassian.FileFixtures.goes;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.image;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.item;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.lines;
@@ -59,6 +61,26 @@ class RoundTripTest {
     /// The Markdown a pull reads of the page a push of the file wrote, and a colleague edited in
     /// Confluence since.
     private static String pulled(Path repository, Path file, UnaryOperator<String> edited) {
+        return thePullOf(repository, file, edited).markdown(LADDER.id(), file);
+    }
+
+    /// What `diff` prints of the page a push of the file wrote, and a colleague edited in
+    /// Confluence since: nothing where the page says what its file says.
+    private String diffed(Path repository, Path file, UnaryOperator<String> edited)
+            throws IOException {
+        Path sides = Files.createTempDirectory(folder, null);
+        Printed out = new Printed();
+
+        thePullOf(repository, file, edited)
+                .sideBySide(LADDER.id(), file, file.getFileName(), sides);
+        Pull.difference(sides, out.stream());
+
+        return out.text();
+    }
+
+    /// The pull of the pages of the repository, on a site that holds the page of the file as a push
+    /// wrote it, and a colleague edited it since.
+    private static Pull thePullOf(Path repository, Path file, UnaryOperator<String> edited) {
         Settings settings = Settings.of(repository);
         StandInSite confluence = new StandInSite();
         ConfluenceFixtures there = new ConfluenceFixtures(confluence);
@@ -75,7 +97,7 @@ class RoundTripTest {
                         Confluence.people(repository),
                         settings.value(Confluence.HOST),
                         Storage.sizes(settings.byName(Confluence.SIZES)));
-        return pull.of(storage).markdown(LADDER.id(), file);
+        return pull.of(storage);
     }
 
     /// The page of a file: what stands under its header.
@@ -142,6 +164,29 @@ class RoundTripTest {
         Path ladder = theLadder(holds);
 
         assertEquals(page(ladder), pulledAsPushed(folder, ladder));
+    }
+
+    @ParameterizedTest
+    @MethodSource("thePagesOfTheExample")
+    void aPageOfTheExampleHasNoLineInADiffAfterAPush(Path file) throws IOException {
+        assertEquals("", diffed(EXAMPLE, file, UnaryOperator.identity()));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("whatAFileHoldsAndTheRuleThatKeepsIt")
+    void whatAFileHoldsHasNoLineInADiffAfterAPush(String rule, Object holds) throws IOException {
+        Path ladder = theLadder(holds);
+
+        assertEquals("", diffed(folder, ladder, UnaryOperator.identity()));
+    }
+
+    @Test
+    void aDiffOfAPageWhoseFileChangedShowsTheLinesThatChangedAndNoOther() throws IOException {
+        Path ladder = theLadder(lines(BROKEN_IN_TWO, "", DEEPER));
+
+        String diff = diffed(folder, ladder, pushed -> pushed.replace(DEEPER, DEEP));
+
+        assertEquals(List.of(goes(DEEP), comes(DEEPER)), FileFixtures.changed(diff));
     }
 
     @Test

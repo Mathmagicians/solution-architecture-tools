@@ -51,6 +51,7 @@ final class Plan {
         MOVE('R', "is moved"),
         STATUS('T', "gets another status"),
         EDITED('U', "was edited in Confluence since the last push"),
+        LOSES('!', "loses what its file cannot hold, which stops a push"),
         PULLED('<', "was pulled into its file, a line of pull"),
         ATTACH('+', "gets an image attached"),
         NOT_OURS('?', "is in Confluence under your pages, and no file names it, a line of list");
@@ -152,6 +153,7 @@ final class Plan {
     private int said;
     private final Map<Path, String> ids = new HashMap<>();
     private final List<String> edited = new ArrayList<>();
+    private final List<String> lost = new ArrayList<>();
     private final Set<Path> marked = new LinkedHashSet<>();
     private final Push push;
     private final boolean force;
@@ -486,6 +488,7 @@ final class Plan {
             boolean moved = !there.parent().equals(parentId);
             String held = "";
             String body = "";
+            List<String> loses = List.of();
             List<Path> unsent = List.of();
             if (differs || named || moved) {
                 held = InConfluence.page(site, STORAGE_OF.formatted(id)).storage();
@@ -494,7 +497,12 @@ final class Plan {
                     hash = hash(file, images);
                     differs = editedThere || !hashed.value().equals(hash);
                 }
-                body = differs ? storage.kept(held, dated(file)) : held;
+                body = held;
+                if (differs) {
+                    Kept.Written kept = storage.kept(held, dated(file));
+                    body = kept.storage();
+                    loses = kept.lost();
+                }
                 Push.drawable(file, body);
                 unsent = differs ? Push.unsent(site, id, images) : unsent;
             }
@@ -505,6 +513,11 @@ final class Plan {
             }
             say(change, title);
             attached(title, unsent);
+            for (String what : loses) {
+                String line = OF_A_PAGE.formatted(file, what);
+                say(Sign.LOSES, line);
+                lost.add(line);
+            }
             if (push != null && rewritten) {
                 push.update(id, parentId, title, file, body, unsent, Long.parseLong(version));
             } else if (push != null) {
@@ -536,6 +549,12 @@ final class Plan {
     /// The pages that were edited in Confluence since the last push, a line each.
     List<String> edited() {
         return edited;
+    }
+
+    /// What a push loses with an element it writes, a line each: the file, what its page holds that
+    /// no file holds, and the line it stands in.
+    List<String> lost() {
+        return lost;
     }
 
     /// The files a pull left a mark in: a block of each is edited in both places, and not settled.
