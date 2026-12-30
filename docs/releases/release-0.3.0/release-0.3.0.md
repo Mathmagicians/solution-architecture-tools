@@ -5,8 +5,9 @@
 | 0.3.0 | 2026-12-12 | 2026-12-30 | `tool-evolves-as-dog-food` |
 
 `archie` holds its own sources to one home per fact, a page takes an anchor and a link to one, a pull and then
-a push change no page, an issue takes its components, its parent, and its links from its header, and a deck
-starts beside the pictures of its decks. What a command does is in the README;
+a push change no page, an issue takes its components, its parent, and its links from its header, the help of
+`confluence` and of `jira` says what a command takes, and a deck starts beside the pictures of its decks. What
+a command does is in the README;
 a row here is where it lives and what proves it. It follows
 [release 0.2.0](../archived/release-0.2.0/release-0.2.0.md).
 
@@ -17,6 +18,7 @@ a row here is where it lives and what proves it. It follows
 | An anchor and a link to one that a file does not hold stay on the page through `status`, `diff`, `diff <version>`, `pull`, and `push`: an anchor on a line of its own stays whole, and one in a line, a heading, or a cell stays at its place | `atlassian/Kept`, `Markdown`, `Pull`, `FromStorage` | 2026-12-30, `KeptTest`, `PlanTest`; not played on a site |
 | A link to an anchor names a page by its file or by its title, and a path or an address before an anchor stays a link as typed | `atlassian/Storage` | 2026-12-30, `StorageTest` |
 | A push sets what the header of an issue names: its components, its parent where no folder gives one, and its links, by the words the site shows a link with; a link the issue has is not set again, and none is removed. `archie jira show` prints them as a header names them | `atlassian/Issues` | 2026-12-30, `IssuesTest`; not played on a site |
+| The help of `archie confluence` and of `archie jira` lists the forms a command takes, the ones its usage answers with, and says what the letter of a line means. Two dashes with no file after them name no page and no issue, and are answered with the usage | `atlassian/Atlassian`, `Confluence`, `Jira`, `Plan` | 2026-12-30, `ArchieTest`, `PlanTest` |
 | `archie lint`: the Java sources hold one home per fact, `lint.sources` and `two-facts.txt` | `Lint`, `Sources` | 2026-12-29, `LintTest`, and `DryTest`, which plays it on this repository |
 | The jar of a release carries its version, `archie-<version>.jar`, and the line that gets it has one home, the README | `build.gradle`, `Makefile` | `make jar`; the release plays the rest |
 | The download brings the compiler `archie lint` reads the sources with | `build.gradle`, `Makefile` | `make download-check` |
@@ -32,8 +34,8 @@ a row here is where it lives and what proves it. It follows
 
 What the plan of this release held and the release does not is in the catalog of release 0.4.0, each row in its
 state, with its map and the test plan: the decision records mirrored with the status of the change, a push that
-knows of a draft, a push that loses nothing of a page, a diff that is empty after a push, the help of a
-command, two columns with a picture, the people as a cache, the parity with the scripts and their removal from
-`data-contracts-poc`, the pull of Jira, `archie adr export`, `archie nugget` with `list` and `show`, `archie
-code`, and the pins of a repository. What the review of the anchors left is in its table Parked, under
+knows of a draft, a push that loses nothing of a page, a diff that is empty after a push, two columns with a
+picture, the people as a cache, the parity with the scripts and their removal from `data-contracts-poc`, the
+pull of Jira, `archie adr export`, `archie nugget` with `list` and `show`, `archie code`, and the pins of a
+repository. What the review of the anchors left is in its table Parked, under
 `archie confluence` and under the code.

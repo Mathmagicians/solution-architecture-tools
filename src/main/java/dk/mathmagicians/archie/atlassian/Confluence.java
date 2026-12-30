@@ -24,12 +24,21 @@ public final class Confluence {
     public static final String EXAMPLE =
             "archie confluence render -- adr/adr001-we-mirror-our-pages-from-markdown.md";
 
+    /// the forms of the command, as its usage answers with them and its help lists them
+    private static final List<String> FORMS =
+            Atlassian.forms(
+                    COMMAND,
+                    "archie confluence status|list|diff|pull [--pages <name> | [--] <file>]",
+                    "archie confluence push [--force] [--pages <name> | [--] <file>]",
+                    "archie confluence log [--] <file>",
+                    "archie confluence diff <version> [<version>] [--] <file>");
+
     public static final String HELP =
             """
             Mirror the pages of Confluence.
 
             USAGE
-              archie confluence <subcommand> [flags] [--] [<file>...]
+              %s
 
             SUBCOMMANDS
               render:   A page as Confluence gets it, nothing sent
@@ -44,6 +53,10 @@ public final class Confluence {
                         block edited in both places stands between marks, and ends it red
               push:     The pages as the files; --force writes over an edit in Confluence
 
+            LETTERS
+              A line starts with a letter, as a line of git status does. Its page:
+              %s
+
             FLAGS
                   --pages <name>   The one set of pages a command works on
               -h, --help           Show help for a command
@@ -55,7 +68,10 @@ public final class Confluence {
               $ archie confluence log -- pages/trench/the-way-out.md
               $ archie confluence diff 12 14 -- pages/trench/the-way-out.md
             """
-                    .formatted(EXAMPLE);
+                    .formatted(
+                            Atlassian.listed(FORMS),
+                            Plan.Sign.explained(Plan.Sign.values()),
+                            EXAMPLE);
 
     /// its subcommands, as they are typed
     public static final String RENDER = Atlassian.RENDER;
@@ -68,11 +84,7 @@ public final class Confluence {
     public static final String DIFF = Archie.DIFF;
     private static final List<String> SYNC = List.of(STATUS, LIST, LOG, DIFF, PULL, PUSH);
     private static final List<String> NOT_YET = List.of();
-    private static final String SYNC_USAGE =
-            "archie confluence status|list|diff|pull [--pages <name> | [--] <file>]\n"
-                    + "       archie confluence push [--force] [--pages <name> | [--] <file>]\n"
-                    + "       archie confluence log [--] <file>\n"
-                    + "       archie confluence diff <version> [<version>] [--] <file>";
+    private static final String USAGE = Atlassian.usage(FORMS);
 
     /// a version of a page, as a line names one
     private static final Pattern A_VERSION = Pattern.compile("[0-9]+");
@@ -132,32 +144,36 @@ public final class Confluence {
 
     /// Runs the command the arguments name, in the folder of `archie.yaml`. The arguments are the
     /// words of the line, its flags read: a push is forced where the line said `--force`, and one
-    /// set of pages is named where it said `--pages`.
+    /// set of pages is named where it said `--pages`. Where `--` was typed, the words from
+    /// `filesFrom` on are files; without it, `filesFrom` is negative.
     public static void run(
             Path folder,
             Account account,
             PrintStream out,
             boolean force,
             String named,
+            int filesFrom,
             String... args) {
         if (args.length >= 1 && SYNC.contains(args[0])) {
             Settings.of(folder, account).needs(COMMAND);
             // one file, only a push is forced, and a set is named in place of a file; a log is of
-            // one page, and a difference of one too where it names a version or two before it
+            // one page, and a difference of one too where it names a version or two before it;
+            // two dashes with no file after them name no page, never every page
             int versions = versions(args);
             if (args.length > 2 + versions
                     || force && !args[0].equals(PUSH)
                     || named != null && args.length >= 2
-                    || args[0].equals(LOG) && args.length != 2) {
-                throw Refused.usage(SYNC_USAGE);
+                    || args[0].equals(LOG) && args.length != 2
+                    || Atlassian.namesNoFile(filesFrom, args)) {
+                throw Refused.usage(USAGE);
             }
             sync(folder, site(folder, account), out, force, named, args);
             return;
         }
         if (named != null) {
-            throw Refused.usage(SYNC_USAGE);
+            throw Refused.usage(USAGE);
         }
-        Atlassian.run(COMMAND, NOT_YET, folder, out, args, () -> renderer(folder));
+        Atlassian.run(COMMAND, NOT_YET, USAGE, folder, out, args, () -> renderer(folder));
     }
 
     /// How many versions a line names between `diff` and its file: one, or two, and none where the

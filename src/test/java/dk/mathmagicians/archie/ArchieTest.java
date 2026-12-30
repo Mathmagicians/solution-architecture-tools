@@ -34,7 +34,6 @@ import static dk.mathmagicians.archie.CommandFixtures.notNamed;
 import static dk.mathmagicians.archie.CommandFixtures.off;
 import static dk.mathmagicians.archie.CommandFixtures.offInTheEnvironment;
 import static dk.mathmagicians.archie.CommandFixtures.said;
-import static dk.mathmagicians.archie.CommandFixtures.usageOf;
 import static dk.mathmagicians.archie.CommandFixtures.valued;
 import static dk.mathmagicians.archie.CommandFixtures.version;
 import static dk.mathmagicians.archie.CommandFixtures.words;
@@ -152,12 +151,12 @@ class ArchieTest {
     @ParameterizedTest
     @MethodSource("aLineThatAsksForTheHelpOfACommand")
     void theHelpOfACommandSaysItsUsageAndRunsNothing(String line) {
-        String command = line.contains(Jira.COMMAND) ? Jira.COMMAND : Confluence.COMMAND;
+        String help = line.contains(Jira.COMMAND) ? Jira.HELP : Confluence.HELP;
 
         int code = tool.run(words(line));
 
         assertEquals(Archie.OK, code);
-        assertTrue(printed(out).contains(usageOf(command)), printed(out));
+        assertEquals(help, printed(out));
         assertEquals("", printed(err));
     }
 
@@ -488,15 +487,63 @@ class ArchieTest {
             throws IOException {
         write(aSite());
         String[] typed = words(line);
-        String usage =
-                CommandFixtures.goingOn(
-                        Archie.said(Refused.USAGE.formatted(line(Archie.NAME, typed[0]))));
 
         int code = in(folder, AN_ACCOUNT).run(typed);
 
         assertEquals(Archie.REFUSED, code);
-        assertTrue(printed(err).startsWith(usage), printed(err));
+        assertTrue(printed(err).startsWith(CommandFixtures.theUsageOf(typed[0])), printed(err));
         assertEquals("", printed(out));
+    }
+
+    static Stream<String> aLineWithNoFileAfterItsTwoDashes() {
+        return Stream.of(
+                line(Confluence.COMMAND, Confluence.PUSH, Archie.FILES_FOLLOW),
+                line(Confluence.COMMAND, Confluence.PUSH, Archie.FORCE, Archie.FILES_FOLLOW),
+                line(Confluence.COMMAND, Confluence.STATUS, Archie.FILES_FOLLOW),
+                line(Confluence.COMMAND, Confluence.PULL, Archie.FILES_FOLLOW),
+                line(Jira.COMMAND, Jira.PUSH, Archie.FILES_FOLLOW),
+                line(Jira.COMMAND, Jira.STATUS, Archie.FILES_FOLLOW));
+    }
+
+    /// A variable of a shell that is empty makes such a line of `push -- $file`: it names no page,
+    /// and is never taken as every page.
+    @ParameterizedTest
+    @MethodSource("aLineWithNoFileAfterItsTwoDashes")
+    void twoDashesWithNoFileAfterThemAreAnsweredWithTheUsageBeforeTheAccountIsAsked(String line)
+            throws IOException {
+        write(aSite());
+        String[] typed = words(line);
+
+        int code = in(folder).run(typed);
+
+        assertEquals(Archie.REFUSED, code);
+        assertTrue(printed(err).startsWith(CommandFixtures.theUsageOf(typed[0])), printed(err));
+        assertEquals("", printed(out));
+    }
+
+    static Stream<String> aLineACommandOfTheSiteAnswersWithItsUsage() {
+        return Stream.of(
+                line(Confluence.COMMAND, Confluence.RENDER),
+                line(Confluence.COMMAND, Confluence.LOG),
+                line(Confluence.COMMAND, NO_COMMAND),
+                line(Jira.COMMAND, Jira.RENDER),
+                line(Jira.COMMAND, Jira.SHOW),
+                line(Jira.COMMAND, NO_COMMAND));
+    }
+
+    /// A render without a file, a form of the site the command does not take, and a word that is no
+    /// subcommand of it.
+    @ParameterizedTest
+    @MethodSource("aLineACommandOfTheSiteAnswersWithItsUsage")
+    void theUsageACommandAnswersWithIsTheFormsItsHelpLists(String line) throws IOException {
+        write(aSite());
+        String command = words(line)[0];
+        in(folder, AN_ACCOUNT).run(words(line));
+        List<String> answered = CommandFixtures.theFormsOf(command, printed(err));
+
+        tool.run(command, Archie.HELP_FLAG);
+
+        assertEquals(CommandFixtures.theFormsOf(command, printed(out)), answered);
     }
 
     static Stream<Arguments> aFormACommandOfTheSiteTakes() {

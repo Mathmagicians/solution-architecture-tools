@@ -96,6 +96,9 @@ public final class Archie {
     /// after it every word is a file
     static final String FILES_FOLLOW = "--";
 
+    /// where the files of a line start that has no `--`
+    public static final int NO_DASHES = -1;
+
     /// between a flag and its value, where they are one word
     static final String IS = "=";
 
@@ -342,7 +345,7 @@ public final class Archie {
         boolean global = false;
         boolean aiSummary = false;
         boolean force = false;
-        int filesFrom = -1;
+        int filesFrom = NO_DASHES;
         // the flag whose value the next word is
         List<String> valued = null;
         // the flags as they were typed, each without its value
@@ -626,6 +629,7 @@ public final class Archie {
                             out,
                             given.force(),
                             given.pages(),
+                            given.filesFrom(),
                             rest.toArray(String[]::new));
                 }
             }

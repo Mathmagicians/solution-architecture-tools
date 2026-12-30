@@ -301,7 +301,7 @@ final class Adr {
             boolean aiSummary,
             String records,
             List<String> fixed) {
-        static final int NO_DASHES = -1;
+        static final int NO_DASHES = Archie.NO_DASHES;
 
         Asked(List<String> words, int filesFrom, List<String> approvers, boolean aiSummary) {
             this(words, filesFrom, approvers, aiSummary, null, List.of());

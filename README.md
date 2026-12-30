@@ -500,7 +500,8 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
   link on its words. An anchor leaves a page with the element it stands in, or in Confluence.
 - An image that is on the page as its file is, is not attached again.
 - `status`, `diff`, `pull`, and `push` take a `<file>`, after `--` where its name starts with a dash, and handle
-  that page only.
+  that page only. Two dashes with no file after them name no page and are answered with the usage:
+  `archie confluence push -- $file`, with a variable that is empty, pushes nothing.
 - An image names its size in its title, `![the ladder](ladder.svg "sm")`, and the setting `confluence.sizes`
   says how wide a name is, in one place: the tool brings `sm`, `md`, and `lg`. Only the width is set, so a
   picture keeps its ratio, and one file is a thumbnail in a table and a drawing under a heading.

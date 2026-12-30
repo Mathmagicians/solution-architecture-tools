@@ -157,38 +157,6 @@ is a change she made.
 1. The link with a placeholder for its address: is it the push that writes its text alone, or the diff that
    shows it so? Not checked.
 
-## archie confluence and jira, the help says what a command takes
-
-**Goal:** what `--help` says of a command is what the command takes.
-
-- The help says `[--] [<file>...]`, and a command takes one file: `archie help confluence`, run 2026-12-18.
-- The letters of a line of `status` are explained in the README, and in no help.
-- `archie confluence push --`, with no file after the two dashes, takes every page: a variable of a shell that
-  is empty makes that line of `archie confluence push -- $file`. Found on a site, 2026-12-16.
-
-**Story:** Archie wants to read the help of a command and type what it says, so that a command does what she
-read, and a push never sends more pages than she named.
-
-### Rule: The help names the files a command takes as its usage does
-
-- `archie --help`, `archie confluence --help`, and `archie jira --help`: `[--] [<file>]`
-- `archie confluence status one.md two.md`: answered with the usage, as before
-
-### Rule: The help says what the letters of a line of `status` mean
-
-- `archie confluence --help`: a line per letter, as the README has them
-- `archie jira --help`: `A` and `M`
-
-### Rule: Two dashes with no file after them name no page
-
-- `archie confluence push --`: answered with the usage, and nothing is pushed
-- `archie confluence push`: every page, as before
-
-**Questions**
-
-1. Two dashes with no file after them: answered with the usage, as drawn; or every page, as it is?
-2. More than one file for a command: one, as drawn; or as many as are named, as the help says?
-
 ## archie confluence, two columns, the picture beside its text
 
 **Goal:** a section of a page shows its picture in the right column, and in the left its text with the snippet

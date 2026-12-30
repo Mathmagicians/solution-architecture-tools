@@ -1,6 +1,7 @@
 package dk.mathmagicians.archie.atlassian;
 
 import dk.mathmagicians.archie.Account;
+import dk.mathmagicians.archie.Archie;
 import dk.mathmagicians.archie.Refused;
 import dk.mathmagicians.archie.Settings;
 import java.io.PrintStream;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /// What `archie confluence` and `archie jira` share: each renders its files, names the subcommands
 /// it does not do yet, and refuses the rest with its usage.
@@ -18,6 +20,10 @@ final class Atlassian {
     static final String PUSH = "push";
     static final String PULL = "pull";
     private static final String USAGE = "archie %s " + RENDER + " [--] <file>...";
+
+    /// between the forms of a usage a refusal answers with, each under the first
+    private static final String UNDER_THE_FIRST = "\n       ";
+
     private static final String SUBCOMMAND = "archie %s %s";
     static final String NO_ACCOUNT =
             "no account: %s and %s are named in .archie, beside archie.yaml or in your home"
@@ -53,15 +59,34 @@ final class Atlassian {
                 account.valueOr(cloudId, null));
     }
 
-    static String usage(String command) {
-        return USAGE.formatted(command);
+    /// The forms of a command: the one of `render`, which the two commands share, then its own.
+    static List<String> forms(String command, String... ofItsOwn) {
+        return Stream.concat(Stream.of(USAGE.formatted(command)), Stream.of(ofItsOwn)).toList();
+    }
+
+    /// The forms of a command as a refusal answers with them, each under the first.
+    static String usage(List<String> forms) {
+        return String.join(UNDER_THE_FIRST, forms);
+    }
+
+    /// The forms as the help of the command lists them under its heading.
+    static String listed(List<String> forms) {
+        return String.join(Archie.A_LINE_EACH, forms);
+    }
+
+    /// Whether a line typed `--` and no file after it: `filesFrom` is where its files start in the
+    /// words, the subcommand first.
+    static boolean namesNoFile(int filesFrom, String[] args) {
+        return filesFrom == args.length;
     }
 
     /// Runs the subcommand the arguments name. The renderer is asked for once, when there is a file
-    /// to render, and gives what a file is sent as.
+    /// to render, and gives what a file is sent as. A line that is no form of the command is
+    /// answered with its usage.
     static void run(
             String command,
             List<String> notYet,
+            String usage,
             Path folder,
             PrintStream out,
             String[] args,
@@ -74,7 +99,7 @@ final class Atlassian {
         } else if (args.length >= 1 && notYet.contains(args[0])) {
             throw Refused.notYet(SUBCOMMAND.formatted(command, args[0]));
         } else {
-            throw Refused.usage(usage(command));
+            throw Refused.usage(usage);
         }
     }
 }

@@ -26,6 +26,8 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /// The plan of the pages of a folder against the pages under the root page in Confluence: a line
 /// per page with a sign, and nothing written. A page is the same when the property the last push
@@ -41,24 +43,38 @@ final class Plan {
     /// how the message of a version a push wrote starts
     static final String MIRRORED = "mirrored from ";
 
-    /// The signs a line of the plan starts with.
+    /// The signs a line of the plan starts with, and what each says of its page.
     enum Sign {
-        SAME(' '),
-        CREATE('A'),
-        UPDATE('M'),
-        MOVE('R'),
-        STATUS('T'),
-        EDITED('U'),
-        PULLED('<'),
-        ATTACH('+'),
-        NOT_OURS('?');
+        SAME(' ', ""),
+        CREATE('A', "is created"),
+        UPDATE('M', "is updated"),
+        MOVE('R', "is moved"),
+        STATUS('T', "gets another status"),
+        EDITED('U', "was edited in Confluence since the last push"),
+        PULLED('<', "was pulled into its file, a line of pull"),
+        ATTACH('+', "gets an image attached"),
+        NOT_OURS('?', "is in Confluence under your pages, and no file names it, a line of list");
 
         final char sign;
+        final String says;
 
-        Sign(char sign) {
+        Sign(char sign, String says) {
             this.sign = sign;
+            this.says = says;
+        }
+
+        /// The signs as a help explains them, a line each under its heading: a page that is the
+        /// same has no line, and no sign to explain.
+        static String explained(Sign... signs) {
+            return Stream.of(signs)
+                    .filter(sign -> sign != SAME)
+                    .map(sign -> EXPLAINED.formatted(sign.sign, sign.says))
+                    .collect(Collectors.joining(Archie.A_LINE_EACH));
         }
     }
+
+    /// a line of a help that explains a sign: the sign, and what it says
+    private static final String EXPLAINED = "%s   %s";
 
     static final String LINE = "%s %s";
     static final String OF_A_PAGE = "%s: %s";

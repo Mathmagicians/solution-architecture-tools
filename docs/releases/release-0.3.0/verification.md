@@ -7,11 +7,11 @@ The checks of the release, each with its evidence and its date. The catalog is
 
 | Check | Evidence | Date |
 |---|---|---|
-| `make check` | `BUILD SUCCESSFUL`, on `1e98d9c` with the changes of the release | 2026-12-30 |
+| `make check` | `BUILD SUCCESSFUL`, on `3c3f3c6` with the help of `confluence` and of `jira` | 2026-12-30 |
 | `make install`, and the command line it put there | `archie --version` printed `archie 0.3.0-SNAPSHOT`, and `archie help` the commands | 2026-12-30 |
 | Each feature the release ships has its proof; the others moved | the rows of the catalog, and its section Moved on | 2026-12-30 |
 | Review findings above Nit resolved, or deferred with a reason | the review of the anchors: what it found is fixed, each with its test, or waits in the table Parked of release 0.4.0, under `archie confluence` and under the code | 2026-12-30 |
-| README says what the code does | the anchors, `archie lint`, `slidev.mounts`, Kroki 0.39.0, and the header of an issue read against the change | 2026-12-30 |
+| README and the help say what the code does | the anchors, `archie lint`, `slidev.mounts`, Kroki 0.39.0, and the header of an issue read against the change; the help of `confluence` and of `jira` lists the forms its usage answers with, held by `ArchieTest` | 2026-12-30 |
 | Nothing of a company is in the tree | the hosts, the people, and the keys of issues the tree names are the invented team's, and the host, the project, and the ids the settings of `data-contracts-poc` name stand in no file | 2026-12-30 |
 
 ## On the pull request

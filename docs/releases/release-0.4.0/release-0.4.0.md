@@ -15,7 +15,6 @@ It follows release 0.3.0. A row here is what is open, and [the test plan](test-p
 | archie confluence, a push knows of a draft | | Discovery | | | | [map](discovery.md#archie-confluence-a-push-knows-of-a-draft) |
 | archie confluence, a pull keeps what the file holds | | Discovery | | | | [map](discovery.md#archie-confluence-a-pull-keeps-what-the-file-holds) |
 | archie confluence, a diff after a push is empty | | Discovery | | | | [map](discovery.md#archie-confluence-a-diff-after-a-push-is-empty) |
-| archie confluence and jira, the help says what a command takes | | Discovery | | | | [map](discovery.md#archie-confluence-and-jira-the-help-says-what-a-command-takes) |
 | archie confluence, two columns, the picture beside its text | | Discovery | | | | [map](discovery.md#archie-confluence-two-columns-the-picture-beside-its-text) |
 | archie confluence and jira, the people are a cache the tool keeps | | Discovery | | | | [map](discovery.md#archie-confluence-and-jira-the-people-are-a-cache-the-tool-keeps) |
 | archie confluence and jira, what the scripts do today | | Discovery | | | | [map](discovery.md#archie-confluence-and-jira-what-the-scripts-do-today) |
@@ -42,6 +41,7 @@ What waits beside the rows, each for the release themathmagician names for it.
 | archie confluence | a push refuses a page that names a drawing behind its source, and `push --force` sends it | decided 2026-12-14 |
 | | a page left out of the sync by a line of its header or a setting | `confluence-sync: children` leaves the page of a folder, and takes its children |
 | | a title of several parts in a cell of a table, its ` \| ` written as `\|`, is one link | found on a site: each part that names a page is a link of its own |
+| | `status`, `diff`, `pull`, and `push` take more than one file, as `render` does | each takes one, and a second is answered with the usage, which the help lists since 0.3.0 |
 | | a title that stands in two sets of pages | a name in a text links to the page of its own set; no test holds two |
 | | a changed item of a list is written alone | a part a push keeps or writes is an element of the page, `Kept.java` |
 | | played on the test site: a comment on words and under a page, a fence that mirrors a file in a fold, an SVG with a width in a cell, a code block in a cell of a layout, an anchor and a link to one, and an anchor a push carries | proven on a stand-in, or not at all |

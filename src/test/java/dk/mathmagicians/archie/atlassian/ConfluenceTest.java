@@ -37,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dk.mathmagicians.archie.Archie;
 import dk.mathmagicians.archie.Cache;
 import dk.mathmagicians.archie.Printed;
 import dk.mathmagicians.archie.Refused;
@@ -135,7 +136,8 @@ class ConfluenceTest {
     }
 
     private void render(String file) {
-        Confluence.run(folder, null, out.stream(), false, null, Confluence.RENDER, file);
+        Confluence.run(
+                folder, null, out.stream(), false, null, Archie.NO_DASHES, Confluence.RENDER, file);
     }
 
     @Test

@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -31,6 +32,9 @@ final class ConfluenceFixtures {
     /// the day every page of the stand-in was written, as a page says it, the time of that day, and
     /// the two as the site says them
     static final LocalDate WRITTEN_ON = LocalDate.of(2026, 12, 1);
+
+    /// a line of a help that explains a sign, as a pattern reads it: the sign, spaces, and words
+    private static final String A_SIGN_EXPLAINED = "^ +%s {2,}\\S";
 
     static final String THAT_DAY = Plan.DAY.format(WRITTEN_ON);
     private static final String AT_NINE = "09:00";
@@ -59,6 +63,14 @@ final class ConfluenceFixtures {
     /// A line of the plan that says something of a page.
     static String line(Plan.Sign sign, String page, Object what) {
         return line(sign, Plan.OF_A_PAGE.formatted(page, what));
+    }
+
+    /// Whether a help explains a sign: a line of it opens with the sign, and says more after it.
+    static boolean explains(String help, Plan.Sign sign) {
+        String opens = Pattern.quote(String.valueOf(sign.sign));
+        return Pattern.compile(A_SIGN_EXPLAINED.formatted(opens), Pattern.MULTILINE)
+                .matcher(help)
+                .find();
     }
 
     /// The lines of a page a push creates, from a file that names no status.

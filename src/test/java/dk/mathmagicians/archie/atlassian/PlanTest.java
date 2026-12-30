@@ -988,4 +988,19 @@ class PlanTest {
 
         assertEquals("", out.text());
     }
+
+    static Stream<Arguments> aHelpAndASignALineOfItsCommandStartsWith() {
+        return Stream.concat(
+                Stream.of(Sign.values())
+                        .filter(sign -> sign != Sign.SAME)
+                        .map(sign -> Arguments.of(Confluence.COMMAND, Confluence.HELP, sign)),
+                Stream.of(Sign.CREATE, Sign.UPDATE)
+                        .map(sign -> Arguments.of(Jira.COMMAND, Jira.HELP, sign)));
+    }
+
+    @ParameterizedTest(name = "{0} {2}")
+    @MethodSource("aHelpAndASignALineOfItsCommandStartsWith")
+    void theHelpOfACommandSaysWhatEachSignOfALineMeans(String command, String help, Sign sign) {
+        assertTrue(ConfluenceFixtures.explains(help, sign), help);
+    }
 }

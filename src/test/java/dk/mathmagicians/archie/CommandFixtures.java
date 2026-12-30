@@ -9,10 +9,8 @@ import java.util.stream.Stream;
 /// sentence lists them.
 final class CommandFixtures {
 
-    /// How the usage lists a command, and how the help of a command with subcommands opens its own.
+    /// How the usage lists a command.
     private static final String IN_THE_USAGE = "  %s:  ";
-
-    private static final String USAGE_OF = "%s %s <subcommand> [flags] [--] ";
 
     /// the version of a build: three numbers, and the mark of a build between two releases
     static final String A_VERSION = "\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?";
@@ -77,9 +75,20 @@ final class CommandFixtures {
         return IN_THE_USAGE.formatted(command);
     }
 
-    /// How the help of a command with subcommands opens its usage.
-    static String usageOf(String command) {
-        return USAGE_OF.formatted(Archie.NAME, command);
+    /// How the tool opens the usage it answers a line of a command with.
+    static String theUsageOf(String command) {
+        return goingOn(Archie.said(Refused.USAGE.formatted(line(Archie.NAME, command))));
+    }
+
+    /// The forms of a command a text lists, a line each: the usage the tool answered with, or the
+    /// help of the command, whose examples open with another sign.
+    static List<String> theFormsOf(String command, String text) {
+        String answered = Archie.said(Refused.USAGE.formatted(NOTHING));
+        String opens = goingOn(line(Archie.NAME, command));
+        return text.lines()
+                .map(line -> line.strip().replace(answered, NOTHING))
+                .filter(line -> line.startsWith(opens))
+                .toList();
     }
 
     /// The usage of a help: from its heading to the heading of the commands.
