@@ -25,6 +25,13 @@ a row here is where it lives and what proves it. It follows
 | Kroki 0.39.0, which fixes five advisories against 0.38.0 | `defaults.yaml` | the digests of the two tags, read 2026-12-29; played 2026-12-30: `archie diagrams generate` drew the two drawings of `docs/generated/diagrams`, and the mark of each names the images of 0.39.0 |
 | A deck gets the folders `slidev.mounts` names beside its decks, and a folder a mount lands in by what it holds | `Slidev`, `Settings`, `Lint` | 2026-12-30, `SlidevMountsTest`, `LintTest`; on Docker by a step of `cicd.yaml`, not played yet: [the map](discovery.md#archie-slidev-what-a-deck-gets-beside-its-decks) |
 
+## Defects
+
+| Defect | The code | Its acceptance criterion |
+|---|---|---|
+| `archie jira show` prints an empty line for the labels and the components of an issue that has none | `atlassian/Issues` | an issue without labels, components, or a parent: `archie jira show` says `-` on each of those lines, as it does for the assignee |
+| A line of the header that names issues with a comma between them is skipped, and nothing says so | `atlassian/Issues` | `relates to: TRENCH-2, TRENCH-3`: `status`, `render`, and `push` name the file and the line, and say the issues take a space between them; `relates to: TRENCH-2 TRENCH-3` sets both links, and the README says a line takes several issues |
+
 ## Not played in this release
 
 - an anchor, a link to one, and an anchor a push carries, on a site
