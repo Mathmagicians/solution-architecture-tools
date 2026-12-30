@@ -3,6 +3,8 @@ type: Story
 labels: trench
 priority: High
 assignee: @Greta.Gnome
+components: Shoring, Water Works
+is blocked by: TRENCH-2
 ---
 # Build the ladder
 

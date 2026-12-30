@@ -28,6 +28,7 @@ import static dk.mathmagicians.archie.atlassian.Trench.BASH;
 import static dk.mathmagicians.archie.atlassian.Trench.DIG_UP;
 import static dk.mathmagicians.archie.atlassian.Trench.HAT;
 import static dk.mathmagicians.archie.atlassian.Trench.IN_ITS_FOLDER;
+import static dk.mathmagicians.archie.atlassian.Trench.LADDER;
 import static dk.mathmagicians.archie.atlassian.Trench.LG;
 import static dk.mathmagicians.archie.atlassian.Trench.MAKE_CHECK;
 import static dk.mathmagicians.archie.atlassian.Trench.SIZES;
@@ -47,7 +48,13 @@ import org.junit.jupiter.params.provider.MethodSource;
 class FromStorageTest {
 
     private static String pulled(String storage) {
-        return FromStorage.of(storage, Map.of(), List.of(IN_ITS_FOLDER), Trench.SITE, SIZES)
+        return FromStorage.of(
+                        storage,
+                        Map.of(),
+                        List.of(IN_ITS_FOLDER),
+                        Map.of(LADDER.title(), LADDER.file()),
+                        Trench.SITE,
+                        SIZES)
                 .strip();
     }
 
@@ -185,6 +192,73 @@ class FromStorageTest {
     @MethodSource("anInfoPanelOfConfluenceAndItsQuote")
     void anInfoPanelIsPulledAsOneQuote(String rule, String storage, String quote) {
         assertEquals(quote, pulled(storage));
+    }
+
+    static Stream<Arguments> anAnchorOfConfluenceAndItsPlace() {
+        String anchor = StorageFixtures.ofTheEditor(StorageFixtures.anchor(Trench.THE_RUNG));
+        String placed = FileFixtures.anchor(Trench.THE_RUNG);
+        return Stream.of(
+                Arguments.of(
+                        "an anchor of a heading comes after the words of the heading",
+                        heading(Trench.WHY + anchor),
+                        FileFixtures.heading(Trench.WHY + placed)),
+                Arguments.of(
+                        "an anchor in a cell of a table comes in that cell",
+                        StorageFixtures.table(
+                                StorageFixtures.rowOf(
+                                        StorageFixtures.cell(Name.TH, Trench.SIGN),
+                                        StorageFixtures.cell(Name.TH, Trench.MEANS)),
+                                StorageFixtures.rowOf(
+                                        StorageFixtures.cell(Name.TD, Trench.UP + anchor),
+                                        StorageFixtures.cell(Name.TD, Trench.THE_WAY_OUT))),
+                        markdown(
+                                FileFixtures.row(Trench.SIGN, Trench.MEANS),
+                                StorageFixtures.UNDER_THE_HEAD,
+                                FileFixtures.row(Trench.UP + placed, Trench.THE_WAY_OUT))),
+                Arguments.of(
+                        "an anchor on a line of a paragraph comes in its place",
+                        paragraph(anchor + WE_DIG),
+                        placed + WE_DIG));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("anAnchorOfConfluenceAndItsPlace")
+    void anAnchorIsPulledAsAFileWritesOneWithoutTheIdsOfTheEditor(
+            String rule, String storage, String line) {
+        assertEquals(line, pulled(storage));
+    }
+
+    static Stream<Arguments> aLinkToAnAnchorOfConfluenceAndItsLine() {
+        String rung = Trench.THE_RUNG;
+        String words = Trench.THE_WAY_OUT;
+        String stairs = Trench.STAIRS.title();
+        return Stream.of(
+                Arguments.of(
+                        "a link to an anchor of the page itself comes with the anchor alone",
+                        StorageFixtures.anchorLink(rung, words),
+                        FileFixtures.link(words, FileFixtures.anchorOf("", rung))),
+                Arguments.of(
+                        "a link to an anchor of another page comes with the file of that page,"
+                                + " without the version of the editor",
+                        StorageFixtures.savedAtAVersion(
+                                StorageFixtures.anchorLink(rung, LADDER.title(), words)),
+                        FileFixtures.link(words, FileFixtures.anchorOf(LADDER.file(), rung))),
+                Arguments.of(
+                        "a link to an anchor of a page no file names comes with the title of that"
+                                + " page",
+                        StorageFixtures.anchorLink(rung, stairs, words),
+                        FileFixtures.link(words, FileFixtures.anchorOf(stairs, rung))),
+                Arguments.of(
+                        "a link to an anchor without words of its own comes with the name of the"
+                                + " anchor",
+                        StorageFixtures.anchorLink(rung, ""),
+                        FileFixtures.link(rung, FileFixtures.anchorOf("", rung))));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("aLinkToAnAnchorOfConfluenceAndItsLine")
+    void aLinkToAnAnchorIsPulledAsALinkOfAFile(String rule, String link, String line) {
+        assertEquals(line, pulled(paragraph(link)));
     }
 
     /// The letter and its entity, typed here: that the one is pulled as the other is what the test

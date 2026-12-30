@@ -1,14 +1,17 @@
 package dk.mathmagicians.archie.atlassian;
 
+import dk.mathmagicians.archie.atlassian.Storage.Name;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /// What a push keeps of a page. An element Confluence holds stays as Confluence holds it, with its
 /// ids and its widths, where a pull reads from it what the file says: a push writes the elements
-/// that differ, and no other.
+/// that differ, and no other. An anchor the file does not hold is no difference, and where its
+/// element is written, it goes to the element written in its place.
 final class Kept {
 
     private static final String MACRO = "<ac:structured-macro";
@@ -24,28 +27,88 @@ final class Kept {
                     "<ac:inline-comment-marker ac:ref=\"[^\"]*\">([^<]+)"
                             + "</ac:inline-comment-marker>");
 
+    /// a link to an anchor a colleague made, around the words it shows
+    private static final Pattern TO_AN_ANCHOR =
+            Pattern.compile(
+                    "<ac:link ac:anchor=\"[^\"]*\"[^>]*>(?:<ri:page [^>]*/>)?<ac:link-body>([^<]+)"
+                            + "</ac:link-body></ac:link>");
+
+    /// how a link opens, and how it closes
+    private static final String LINK = "<ac:link";
+
+    private static final String LINK_END = "</ac:link>";
+
+    /// how a link to an address opens, and how it closes
+    private static final String WEB_LINK = "<a ";
+
+    private static final String WEB_LINK_END = "</a>";
+
+    /// how a parameter of a macro opens, and how it closes
+    private static final String PARAMETER = "<ac:parameter";
+
+    private static final String PARAMETER_END = "</ac:parameter>";
+
+    /// an anchor as Confluence holds its macro, with the ids its editor wrote: its name is the
+    /// first group
+    private static final Pattern ANCHOR =
+            Pattern.compile(
+                    MACRO
+                            + " ac:name=\""
+                            + Name.ANCHOR
+                            + "\"[^>]*>\\s*"
+                            + PARAMETER
+                            + " ac:name=\"\">([^<]*)"
+                            + PARAMETER_END
+                            + "\\s*</ac:structured-macro>");
+
     /// what the two ends of a fold say: its body stands between them, a part each
     private static final String OPENS = "fold: ";
 
     private static final String CLOSES = "fold ends";
 
     /// A part of a page: its storage format, what a pull reads from it without and with the day it
-    /// was updated, and how the id of its macro opens where it is a drawing with its file.
-    private record Part(String text, String says, String dated, String drawnFrom) {
+    /// was updated, the two as a file that holds no anchor says them, and how the id of its macro
+    /// opens where it is a drawing with its file.
+    private record Part(
+            String text,
+            String says,
+            String dated,
+            String unanchored,
+            String unanchoredDated,
+            String drawnFrom) {
 
-        /// The two as one part that says what the one that says something does: an element that
-        /// says nothing goes where its neighbour goes.
+        /// A part that holds no anchor and no day: it says one thing.
+        static Part saying(String text, String says, String drawnFrom) {
+            return new Part(text, says, says, says, says, drawnFrom);
+        }
+
+        /// The two as one part that says what both say: an element that says nothing goes where its
+        /// neighbour goes.
         Part with(Part next) {
             return new Part(
                     text + "\n" + next.text,
-                    says.isEmpty() ? next.says : says,
-                    (dated + " " + next.dated).strip(),
+                    both(says, next.says),
+                    both(dated, next.dated),
+                    both(unanchored, next.unanchored),
+                    both(unanchoredDated, next.unanchoredDated),
                     drawnFrom.isEmpty() ? next.drawnFrom : drawnFrom);
         }
 
-        /// A drawing with its file is the one of the page where the page was drawn from that file.
+        private static String both(String one, String next) {
+            return (one + " " + next).strip();
+        }
+
+        /// A file that holds no anchor says what the page says without its own: it takes none off
+        /// the page. A drawing with its file is the one of the page where the page was drawn from
+        /// that file.
         boolean saysWhat(Part held) {
-            return says.equals(held.says) && held.text.contains(drawnFrom);
+            return (says.equals(held.says) || says.equals(held.unanchored))
+                    && held.text.contains(drawnFrom);
+        }
+
+        /// Whether the part says what the held one says on the day the held one was updated.
+        boolean isDatedAs(Part held) {
+            return dated.equals(held.dated) || dated.equals(held.unanchoredDated);
         }
     }
 
@@ -83,7 +146,7 @@ final class Kept {
         List<Part> gone = new ArrayList<>();
         while (h < held.size() && g < given.size()) {
             if (given.get(g).saysWhat(held.get(h))) {
-                commented(gone, texts, gap, g);
+                carried(gone, texts, gap, g);
                 gone.clear();
                 stays[g++] = held.get(h++);
                 gap = g;
@@ -99,67 +162,207 @@ final class Kept {
             return live;
         }
         gone.addAll(held.subList(h, held.size()));
-        commented(gone, texts, gap, texts.length);
+        carried(gone, texts, gap, texts.length);
         StringBuilder written = new StringBuilder();
         for (int at = 0; at < given.size(); at++) {
             Part stayed = stays[at];
-            if (stayed != null && stayed.dated.equals(given.get(at).dated)) {
+            if (stayed != null && given.get(at).isDatedAs(stayed)) {
                 texts[at] = stayed.text;
             } else if (stayed != null) {
-                commented(List.of(stayed), texts, at, at + 1);
+                carried(List.of(stayed), texts, at, at + 1);
             }
             written.append(texts[at]).append('\n');
         }
         return written.toString();
     }
 
-    /// Puts each comment of the parts that go on its words in the parts written in their place,
-    /// `texts` from `from` to `to`: the words it was put on, counted from the start of its part. A
-    /// comment whose words are not written goes with them.
-    private static void commented(List<Part> gone, String[] texts, int from, int to) {
-        for (Part part : gone) {
-            Matcher comment = COMMENTED.matcher(part.text);
-            while (comment.find()) {
-                String words = comment.group(1);
-                int before = 0;
-                for (int place : places(part.text, words)) {
-                    before += place < comment.start(1) ? 1 : 0;
-                }
-                for (int at = from; at < to; at++) {
-                    List<Integer> places = places(texts[at], words);
-                    if (!texts[at].startsWith(Push.DRAWING) && places.size() > before) {
-                        int place = places.get(before);
+    /// Puts what the parts that go hold and a file does not in the parts written in their place,
+    /// `texts` from `from` to `to`: a comment and a link to an anchor on their words, and an anchor
+    /// in its place, which is the text of the count of its part where its words are not written.
+    private static void carried(List<Part> gone, String[] texts, int from, int to) {
+        for (int count = 0; count < gone.size(); count++) {
+            String part = gone.get(count).text;
+            around(COMMENTED.matcher(part), part, texts, from, to);
+            around(TO_AN_ANCHOR.matcher(part), part, texts, from, to);
+            anchored(part, texts, from, to, Math.min(from + count, to - 1));
+        }
+    }
+
+    /// Puts each match of a part that goes around its words in the parts written in its place: the
+    /// words it was put on, counted from the start of its part. One whose words are not written
+    /// goes with them, and words that stand in a link keep the link they have.
+    private static void around(Matcher around, String part, String[] texts, int from, int to) {
+        while (around.find()) {
+            String words = around.group(1);
+            int before = 0;
+            for (int place : places(part, words)) {
+                before += place < around.start(1) ? 1 : 0;
+            }
+            for (int at = from; at < to; at++) {
+                List<Integer> places = places(texts[at], words);
+                if (!texts[at].startsWith(Push.DRAWING) && places.size() > before) {
+                    int place = places.get(before);
+                    if (!around.group().startsWith(LINK) || !linked(texts[at], place)) {
                         texts[at] =
                                 texts[at].substring(0, place)
-                                        + comment.group()
+                                        + around.group()
                                         + texts[at].substring(place + words.length());
-                        break;
                     }
+                    break;
                 }
             }
         }
     }
 
+    /// Whether the place of a storage format stands in a link, of Confluence or of the web.
+    private static boolean linked(String storage, int place) {
+        return storage.lastIndexOf(LINK, place) > storage.lastIndexOf(LINK_END, place)
+                || storage.lastIndexOf(WEB_LINK, place) > storage.lastIndexOf(WEB_LINK_END, place);
+    }
+
+    /// Puts each anchor of a part that goes in the parts written in its place, where the file
+    /// places none of its name. An element that says nothing but its anchors stays whole, above or
+    /// below the text written in the place of its part, `in`; an anchor of an element that says
+    /// more goes to its place in what is written. Where no text is written in the place of the
+    /// part, its anchors go with it.
+    private static void anchored(String part, String[] texts, int from, int to, int in) {
+        StringBuilder above = new StringBuilder();
+        StringBuilder below = new StringBuilder();
+        boolean said = false;
+        for (int[] element : elements(part)) {
+            String held = part.substring(element[0], element[1]);
+            boolean silent = FromStorage.withoutAnchors(held, Map.of(), false).isBlank();
+            StringBuilder whole = new StringBuilder();
+            boolean keeps = false;
+            Matcher anchor = ANCHOR.matcher(held);
+            while (anchor.find()) {
+                String name = anchor.group(1);
+                boolean placed = Stream.of(texts).anyMatch(text -> isPlacedIn(text, name));
+                if (silent) {
+                    anchor.appendReplacement(
+                            whole, placed ? "" : Matcher.quoteReplacement(anchor.group()));
+                    keeps |= !placed;
+                } else if (!placed) {
+                    inItsPlace(
+                            part, element[0] + anchor.start(), anchor.group(), texts, from, to, in);
+                }
+            }
+            if (keeps && said) {
+                below.append('\n').append(anchor.appendTail(whole));
+            } else if (keeps) {
+                above.append(anchor.appendTail(whole)).append('\n');
+            }
+            said |= !silent;
+        }
+        if (in >= from) {
+            texts[in] = above + texts[in] + below;
+        }
+    }
+
+    /// Puts an anchor that stood at `stood` of its part in the parts written in its place: after
+    /// the words it stood after, counted from the start of its part, or else in the text `in`, at
+    /// the run of text it stood at, by its count. An anchor that opened its element stands before
+    /// that run, any other after the run before it.
+    private static void inItsPlace(
+            String part, int stood, String anchor, String[] texts, int from, int to, int in) {
+        int closed = part.lastIndexOf('>', stood - 1);
+        String words = part.substring(closed + 1, stood);
+        long before = endsOf(part, words).stream().filter(end -> end < stood).count();
+        for (int at = from; at < to; at++) {
+            List<Integer> ends = endsOf(texts[at], words);
+            if (!texts[at].startsWith(Push.DRAWING) && ends.size() > before) {
+                texts[at] = with(texts[at], ends.get((int) before), anchor);
+                return;
+            }
+        }
+        boolean opens =
+                words.isBlank()
+                        && closed > 0
+                        && part.charAt(closed - 1) != '/'
+                        && part.charAt(part.lastIndexOf('<', closed) + 1) != '/';
+        int ran = (int) runs(part).stream().filter(run -> run[1] <= stood).count();
+        List<Integer> written = new ArrayList<>();
+        for (int at = from; at < to; at++) {
+            written.add(at == from ? in : at <= in ? at - 1 : at);
+        }
+        for (int at : written) {
+            List<int[]> runs = runs(texts[at]);
+            if (!texts[at].startsWith(Push.DRAWING) && !runs.isEmpty()) {
+                int place =
+                        opens || ran == 0
+                                ? runs.get(Math.min(ran, runs.size() - 1))[0]
+                                : runs.get(Math.min(ran, runs.size()) - 1)[1];
+                texts[at] = with(texts[at], place, anchor);
+                return;
+            }
+        }
+    }
+
+    /// The storage format with what is added at the place.
+    private static String with(String storage, int place, String added) {
+        return storage.substring(0, place) + added + storage.substring(place);
+    }
+
+    /// Whether the storage format places an anchor of the name.
+    private static boolean isPlacedIn(String storage, String name) {
+        Matcher anchor = ANCHOR.matcher(storage);
+        while (anchor.find()) {
+            if (anchor.group(1).equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Where a run of text of a storage format ends with the words: nowhere for no words.
+    private static List<Integer> endsOf(String storage, String words) {
+        List<Integer> ends = new ArrayList<>();
+        for (int[] run : runs(storage)) {
+            if (!words.isBlank() && storage.substring(run[0], run[1]).endsWith(words)) {
+                ends.add(run[1]);
+            }
+        }
+        return ends;
+    }
+
     /// Where the words stand in what a storage format says, outside its tags.
     private static List<Integer> places(String storage, String words) {
         List<Integer> places = new ArrayList<>();
+        for (int[] run : runs(storage)) {
+            int found = storage.indexOf(words, run[0]);
+            while (found >= 0 && found + words.length() <= run[1]) {
+                places.add(found);
+                found = storage.indexOf(words, found + 1);
+            }
+        }
+        return places;
+    }
+
+    /// The runs of text a storage format says, outside its tags, its code, and what a parameter of
+    /// a macro holds: where each opens, and where it ends.
+    private static List<int[]> runs(String storage) {
+        List<int[]> runs = new ArrayList<>();
         int at = 0;
         while (at < storage.length()) {
             int tag = storage.indexOf('<', at);
             int said = tag < 0 ? storage.length() : tag;
-            int found = storage.indexOf(words, at);
-            while (found >= 0 && found + words.length() <= said) {
-                places.add(found);
-                found = storage.indexOf(words, found + 1);
+            if (!storage.substring(at, said).isBlank()) {
+                runs.add(new int[] {at, said});
             }
             if (tag < 0) {
                 break;
             }
-            boolean code = storage.startsWith(CDATA, tag);
-            int closed = storage.indexOf(code ? CDATA_END : ">", tag);
-            at = closed < 0 ? storage.length() : closed + (code ? CDATA_END.length() : 1);
+            String closes = storage.startsWith(CDATA, tag) ? CDATA_END : ">";
+            int closed = storage.indexOf(closes, tag);
+            if (closed > 0
+                    && storage.startsWith(PARAMETER, tag)
+                    && storage.charAt(closed - 1) != '/') {
+                closes = PARAMETER_END;
+                closed = storage.indexOf(closes, tag);
+            }
+            at = closed < 0 ? storage.length() : closed + closes.length();
         }
-        return places;
+        return runs;
     }
 
     /// The parts of a storage format, in their order: an element of the page, the two ends of a
@@ -171,7 +374,7 @@ final class Kept {
         Part silent = null;
         for (Part part : parts) {
             Part next = silent == null ? part : silent.with(part);
-            if (next.says.isEmpty()) {
+            if (next.unanchored.isEmpty()) {
                 silent = next;
             } else {
                 whole.add(next);
@@ -185,6 +388,22 @@ final class Kept {
     }
 
     private void split(String storage, List<Part> parts) {
+        for (int[] element : elements(storage)) {
+            String text = storage.substring(element[0], element[1]);
+            if (text.startsWith(Push.DRAWING)) {
+                parts.add(drawing(text));
+            } else if (text.charAt(0) != '<') {
+                parts.add(element(text.strip()));
+            } else {
+                fold(text, parts);
+            }
+        }
+    }
+
+    /// Where each element of a storage format opens and ends, in their order: an element of the
+    /// page, a line that names a drawing, and text that stands in no element.
+    private static List<int[]> elements(String storage) {
+        List<int[]> elements = new ArrayList<>();
         int at = 0;
         while (at < storage.length()) {
             if (Character.isWhitespace(storage.charAt(at))) {
@@ -194,18 +413,16 @@ final class Kept {
             int end;
             if (storage.startsWith(Push.DRAWING, at)) {
                 end = storage.indexOf('\n', at);
-                end = end < 0 ? storage.length() : end;
-                parts.add(drawing(storage.substring(at, end)));
             } else if (storage.charAt(at) != '<') {
                 end = storage.indexOf('<', at);
-                end = end < 0 ? storage.length() : end;
-                parts.add(element(storage.substring(at, end).strip()));
             } else {
                 end = end(storage, at);
-                fold(storage.substring(at, end), parts);
             }
+            end = end < 0 ? storage.length() : end;
+            elements.add(new int[] {at, end});
             at = end;
         }
+        return elements;
     }
 
     /// An element as its part, a fold as its two ends around the parts of its body: a line of the
@@ -223,17 +440,22 @@ final class Kept {
         String opens = element.substring(0, body + BODY.length());
         String closes = element.substring(bodyEnd);
         String titled =
-                OPENS + said(FromStorage.of(opens + closes, Map.of(), List.of(), "", sizes));
-        parts.add(new Part(opens, titled, titled, ""));
+                OPENS
+                        + said(
+                                FromStorage.of(
+                                        opens + closes, Map.of(), List.of(), Map.of(), "", sizes));
+        parts.add(Part.saying(opens, titled, ""));
         split(element.substring(body + BODY.length(), bodyEnd), parts);
-        parts.add(new Part(closes, CLOSES, CLOSES, ""));
+        parts.add(Part.saying(closes, CLOSES, ""));
     }
 
     private Part element(String text) {
         return new Part(
                 text,
-                said(FromStorage.of(text, Map.of(), List.of(), "", sizes)),
+                said(FromStorage.of(text, Map.of(), List.of(), Map.of(), "", sizes)),
                 said(FromStorage.dated(text, sizes)),
+                said(FromStorage.withoutAnchors(text, sizes, false)),
+                said(FromStorage.withoutAnchors(text, sizes, true)),
                 "");
     }
 
@@ -249,7 +471,7 @@ final class Kept {
                                 + named[1]
                                 + "\n"
                                 + Markdown.FENCE);
-        return new Part(line, fence, fence, named.length > 2 ? Push.drawnFrom(named[2]) : "");
+        return Part.saying(line, fence, named.length > 2 ? Push.drawnFrom(named[2]) : "");
     }
 
     /// What a pull reads, without the way its lines are broken.

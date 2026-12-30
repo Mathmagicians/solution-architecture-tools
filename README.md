@@ -111,7 +111,8 @@ In a repository, the tool comes with the checkout, and nobody installs it:
   SHA-256 on every run. Without the SHA-256 it runs nothing.
 - `archiew.bat` does the same with `curl` and `certutil`, which Windows brings, and keeps the jar in the same
   folder, `%USERPROFILE%\.cache\archiew`.
-- A new version of the tool is a change of those two lines.
+- A new version of the tool is a change of those two lines: the line of step 1, with that version, writes the
+  three files again, and the release shows the SHA-256 beside its jar.
 
 On a machine of your own, the jar runs as it is: download it, and `java -jar archie-<version>.jar help`.
 
@@ -273,7 +274,14 @@ reads no token and calls no site.
 | It reads | A finding is |
 |---|---|
 | `archie.yaml` | a setting the tool does not know, and a folder or a file a setting names that is not there |
+| the pages of the folder the setting `confluence.pages` names, or of each set | a link to an anchor that no file places |
 | the Java sources of the folder the setting `lint.sources` names | a text a class types that stands in two places |
+
+A link of a page to an anchor is held to an anchor its page places, [How a page is written](#the-text):
+
+```
+docs/pages/trench/trench.md:14: the-way-out.md#the-ladder: leads to an anchor no file places
+```
 
 The sources are read as the compiler of a JDK reads them, and held to one home per fact:
 
@@ -487,6 +495,9 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
   Confluence holds it, with the width and the layout a colleague gave it. A page that says what its file says
   has no line and gets no version, and its line `Updated` keeps its day.
 - A comment a colleague put on words of the page stays on them, as long as the file has those words.
+- An anchor a colleague placed, and a link to one, stay on the page: a file that holds none takes none off.
+  Where the file changes the words around them, the anchor is in the element written in their place, and the
+  link on its words. An anchor leaves a page with the element it stands in, or in Confluence.
 - An image that is on the page as its file is, is not attached again.
 - `status`, `diff`, `pull`, and `push` take a `<file>`, after `--` where its name starts with a dash, and handle
   that page only.
@@ -548,7 +559,7 @@ An issue of Jira that no file holds is read and changed by its key:
 
 | Command | Gives |
 |---|---|
-| `archie jira show <key>` | the issue: its type, status, parent, summary, and description |
+| `archie jira show <key>` | the issue: its type, status, parent, components, links, summary, and description |
 | `archie jira list [<JQL>]` | the issues of the project, or of the JQL, a line per issue |
 | `archie jira types` | the issue types of the project |
 | `archie jira move <key> <status>` | the issue in that status |
@@ -595,6 +606,11 @@ page, a named part of it, and never a copy: the text and the drawing have one ho
 - `archie slidev list` names the decks of the folder, a line each with its title, as `archie adr list` names
   the records.
 - After a change to the deck or to a record, `archie slidev up <deck>` again shows it in the browser.
+- A deck gets what its folder holds beside the decks, the pictures of `public`, the styles, the components: a
+  slide shows `public/images/hat.svg` as `<img src="/images/hat.svg">`. The setting `slidev.mounts` gives it
+  folders of the repository too, each at its place in the folder of the decks, as the line
+  `public/trench: example/pages/trench`; without the setting a deck gets the drawings, at `public/diagrams`.
+  What is added to `public` while a deck plays is there after `archie slidev down` and `up`.
 - On a machine that may not pull from Microsoft's registry, the line `MCR=<mirror>/` of your `.archie` names a
   mirror of it, with its trailing slash: the image of the decks takes its base from there. A Dockerfile of your
   own takes it as `ARG MCR`, as ours does.
@@ -645,7 +661,8 @@ archie diagrams down         # stop it
   change of it makes every drawing `M`. `archie init diagrams` writes ours, to change as your own: paper under
   a drawing, so its lines show on a dark page. Without the file a drawing is as Kroki drew it.
 - A page shows a drawing as any image, `![the flow](../generated/diagrams/flow.svg)`, and a push attaches it.
-- A slide shows it as `<img src="/diagrams/flow.svg">`: `archie slidev` gives a deck the folder of the drawings.
+- A slide shows it as `<img src="/diagrams/flow.svg">`: `archie slidev` gives a deck the folder of the drawings,
+  unless the setting `slidev.mounts` names other folders, [Slideware](#slideware).
 <!-- /nugget -->
 
 - A drawing carries the mark of its source on its last line, under Archie's glasses, `[0]-[0]`: the SHA-256 of
@@ -689,6 +706,9 @@ What a file says that is no text of its page is in its header, its first lines, 
 | `labels: trench ladder` | the labels, a space between them |
 | `priority: High` | the priority |
 | `assignee: @Greta.Gnome` | the one the issue is assigned to, a name the people of the cache have |
+| `components: Shoring, Water Works` | the components, by their names, a comma between them. Without the line they stay as Jira has them |
+| `parent: TRENCH-9` | the parent of an issue no folder gives one, as an Epic under an issue no file holds |
+| `blocks: TRENCH-2` | a link to that issue, by the words Jira shows the link with, as `is blocked by` and `relates to` are. A push sets a link, and removes none |
 | `jira-sync: children` | beside its `jira-key`: the issue is another's and stays as it is, and its children are yours |
 
 #### The text
@@ -709,6 +729,8 @@ fenced code, `code`, **bold**, and links. A page takes more, each written as Mar
 | an image, `![The ladder](ladder.svg "sm")` | the image | the image attached to the page, as wide as `sm` is |
 | `{status:Done:Green}` | the words in their braces | a status label in that colour |
 | `<sub>the small print</sub>` | small text | small text |
+| an anchor, `<a name="the-ladder"></a>` | nothing, and a place a link leads to | the macro `anchor` in that place |
+| a link to an anchor, `[the ladder](the-way-out.md#the-ladder)` | a link to that place of the file | a link to that anchor of the page |
 | a comment, `<!-- a note -->` | nothing | nothing, and an issue of Jira nothing either |
 | a fence `jira` that holds a JQL | the JQL as code | the issues of the JQL, as a table of Jira |
 | a fence `yaml contract.yaml` | what the fence holds | the file of that name, under a panel that says it is generated |
@@ -727,6 +749,12 @@ fenced code, `code`, **bold**, and links. A page takes more, each written as Mar
   A pull adds a person a page mentions, and so does a push before it writes that page: a mention stays a
   mention on a machine whose cache is empty. The file is git ignored. [`example/`](example/.archie.cache.yaml)
   has no site to learn from: its cache is written by hand, and committed.
+- An anchor stands where a reader lands: after the words of a heading, in a cell of a table, or on a line of a
+  paragraph. A link leads to it by the file of its page, named from the folder of the file that links, and
+  `[the ladder](#the-ladder)` leads to an anchor of the page itself. A pull reads both back, and
+  [`archie lint`](#archie-lint) names a link to an anchor no file places. A page no file holds is named by
+  its title, `[the first step](Trench | The Stairs#the-first-step)`: a pull writes the link so, and a push
+  writes it back.
 - A push writes the day into the page, as a row `Updated` of the table the page opens with, or else as its first
   line.
 - The file a fence names, a `.yaml` or a `.yml`, is beside the page, or in a folder under the setting
@@ -806,7 +834,7 @@ On Windows, `make` runs in Git Bash, the shell Git for Windows brings: `make ins
 - JUnit Jupiter - the unit tests, at the version Gradle brings for it
 - SnakeYAML 2.5 - reads `archie.yaml`
 - Jackson 3.2.0 - reads and writes the JSON a site of Atlassian speaks
-- Kroki 0.38.0, `yuzutech/kroki` and `yuzutech/kroki-mermaid`, in Docker - draws PlantUML and Mermaid as SVG
+- Kroki 0.39.0, `yuzutech/kroki` and `yuzutech/kroki-mermaid`, in Docker - draws PlantUML and Mermaid as SVG
 - hadolint 2.16.1, `hadolint/hadolint`, in Docker - holds the Dockerfile of the decks to its rules
 - An image is named by its tag and the digest of that tag, a jar by its version and its SHA-256:
   [ADR003](docs/adr/adr003-toolchain-security-and-dependency-management.md)
@@ -819,12 +847,9 @@ On Windows, `make` runs in Git Bash, the shell Git for Windows brings: `make ins
 
 ## Roadmap
 
-The plan is in [`docs/releases`](docs/releases), a folder per release.
+The plan is in [`docs/releases`](docs/releases), a folder per release, and a release says what it holds.
 
-- [x] [0.1.1](docs/releases/archived/release-0.1.1/release-0.1.1.md), the command line and its download: the
-  decision records, the nuggets, the decks, and a page and an issue rendered as Atlassian gets them
-- [x] [0.2.0](docs/releases/archived/release-0.2.0/release-0.2.0.md), the pages of Confluence and the issues of
-  Jira, mirrored from Markdown
-- [ ] [0.3.0](docs/releases/release-0.3.0/release-0.3.0.md), the tool in the pipeline of a GitOps repository: the
-  architecture decision records mirrored to Confluence with the status of the change, Draft, In review for a pull
-  request, Decided for a push to `main`
+- [x] [0.1.1](docs/releases/archived/release-0.1.1/release-0.1.1.md)
+- [x] [0.2.0](docs/releases/archived/release-0.2.0/release-0.2.0.md)
+- [ ] [0.3.0](docs/releases/release-0.3.0/release-0.3.0.md)
+- [ ] [0.4.0](docs/releases/release-0.4.0/release-0.4.0.md)

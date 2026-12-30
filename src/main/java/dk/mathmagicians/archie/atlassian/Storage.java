@@ -6,6 +6,7 @@ import static dk.mathmagicians.archie.atlassian.Markdown.HEADING;
 import static dk.mathmagicians.archie.atlassian.Markdown.ITEM;
 import static dk.mathmagicians.archie.atlassian.Markdown.LINK;
 
+import dk.mathmagicians.archie.Archie;
 import dk.mathmagicians.archie.Refused;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -78,6 +79,10 @@ final class Storage {
     private static final Pattern MENTION =
             Pattern.compile("@([A-Za-z]+\\.[A-Za-z]+|[0-9A-Za-z]+:[0-9a-f-]+)");
     private static final Pattern NAMED_IN_BRACKETS = Pattern.compile("\\[\\[[^\\]]+\\]\\]");
+
+    /// an anchor as a line holds it once its marks are escaped; group 1 is its name
+    private static final Pattern ANCHOR = Markdown.anchor(escape(Markdown.ANCHOR));
+
     private static final Pattern DRAWING =
             Pattern.compile("^```mermaid [A-Za-z0-9][A-Za-z0-9._-]*\\.drawio$");
     private static final Pattern MIRRORED = Pattern.compile(" [A-Za-z0-9][A-Za-z0-9._-]*\\.ya?ml$");
@@ -102,6 +107,7 @@ final class Storage {
         String STATUS = "status";
         String JIRA = "jira";
         String CHILDREN = "children";
+        String ANCHOR = "anchor";
 
         /// of a parameter of a macro
         String TITLE = "title";
@@ -128,6 +134,17 @@ final class Storage {
     private static final String PARAMETER =
             "<ac:parameter " + Name.AC_NAME + "=\"%s\">%s</ac:parameter>";
     private static final String LINK_TO = "<a href=\"%s\"%s>%s</a>";
+
+    /// a link to an anchor, as a site holds one: the anchor, the page it is on, none for the page
+    /// that links, and the words of the link
+    private static final String TO_AN_ANCHOR =
+            "<ac:link ac:anchor=\"%s\">%s<ac:link-body>%s</ac:link-body></ac:link>";
+
+    private static final String ON_THE_PAGE = "<ri:page ri:content-title=\"%s\"/>";
+
+    /// what a link names that is an address, and never the title of a page: a path from the top of
+    /// the site or from a folder, and what holds a scheme
+    private static final Pattern A_PATH_OR_A_SCHEME = Pattern.compile("(/|\\.{1,2}/).*|.*://.*");
 
     /// an element, by its tag and what it holds, and the two tags of one that holds lines
     static final String ELEMENT = "<%1$s>%2$s</%1$s>";
@@ -193,6 +210,9 @@ final class Storage {
     /// How wide an image is shown, by the name its line gives the size.
     private final Map<String, Integer> sizes;
 
+    /// The whole title of each page, by its file.
+    private final Map<Path, String> titles;
+
     /// The title a page is named by in the text, and its whole title.
     private final Map<String, String> pages = new HashMap<>();
 
@@ -214,7 +234,8 @@ final class Storage {
         this.sizes = sizes;
         this.fileOfThePeople = people;
         this.people.putAll(People.of(people));
-        for (String full : titles(pagesFolder)) {
+        this.titles = titles(pagesFolder);
+        for (String full : titles.values()) {
             String name = lastPart(full);
             pages.put(name, full);
             // a title whose last part is one word is named in the text by the whole title
@@ -270,8 +291,16 @@ final class Storage {
         return sizes;
     }
 
-    private static List<String> titles(Path pagesFolder) {
-        List<String> titles = new ArrayList<>();
+    /// The file of each page by its whole title, as the file names it: from its own folder.
+    Map<String, String> files(Path file) {
+        Path folder = file.toAbsolutePath().normalize().getParent();
+        Map<String, String> files = new HashMap<>();
+        titles.forEach((page, title) -> files.putIfAbsent(title, Archie.path(folder, page)));
+        return files;
+    }
+
+    private static Map<Path, String> titles(Path pagesFolder) {
+        Map<Path, String> titles = new LinkedHashMap<>();
         try (Stream<Path> files = Files.walk(pagesFolder)) {
             for (Path file :
                     files.filter(f -> f.toString().endsWith(Pages.MD) && Files.isRegularFile(f))
@@ -280,7 +309,11 @@ final class Storage {
                 Text.lines(file).stream()
                         .filter(line -> line.startsWith(Pages.TITLE))
                         .findFirst()
-                        .ifPresent(line -> titles.add(line.substring(Pages.TITLE.length())));
+                        .ifPresent(
+                                line ->
+                                        titles.put(
+                                                file.toAbsolutePath().normalize(),
+                                                line.substring(Pages.TITLE.length())));
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -524,7 +557,7 @@ final class Storage {
                     print(ELEMENT.formatted("h" + level, inline(line.substring(level + 1))));
                     noLink = false;
                     begin(Kind.TEXT);
-                    if (line.matches("^#+ Pages$")) {
+                    if (Anchors.PLACED.matcher(line).replaceAll("").matches("^#+ Pages$")) {
                         print(
                                 macro(Name.CHILDREN)
                                         + parameter("all", String.valueOf(true))
@@ -829,7 +862,7 @@ final class Storage {
                         Markdown.web(path)
                                 ? OF_THE_WEB.formatted(path)
                                 : ATTACHED.formatted(path.substring(path.lastIndexOf('/') + 1));
-                span.append(words(rest.substring(0, image.start())))
+                span.append(anchored(rest.substring(0, image.start())))
                         .append("<ac:image ac:alt=\"")
                         .append(alt)
                         .append("\"")
@@ -840,7 +873,23 @@ final class Storage {
                 rest = rest.substring(image.end());
                 image = IMAGE.matcher(rest);
             }
-            return span.append(words(rest)).toString();
+            return span.append(anchored(rest)).toString();
+        }
+
+        /// The text with its anchors: an anchor is the macro in its place, the text between as
+        /// words. The name is the one parameter of the macro, which has no name of its own.
+        private String anchored(String text) {
+            StringBuilder anchored = new StringBuilder();
+            Matcher anchor = ANCHOR.matcher(text);
+            int from = 0;
+            while (anchor.find()) {
+                anchored.append(words(text.substring(from, anchor.start())))
+                        .append(macro(Name.ANCHOR))
+                        .append(parameter("", anchor.group(1)))
+                        .append(MACRO_END);
+                from = anchor.end();
+            }
+            return anchored.append(words(text.substring(from))).toString();
         }
 
         /// The width of the size an image names, as the attribute of its tag, and nothing where it
@@ -868,7 +917,7 @@ final class Storage {
             while (link.find()) {
                 String written = link.group();
                 int middle = written.indexOf("](");
-                String url = written.substring(middle + 2, written.length() - 1);
+                String url = Markdown.leadsTo(written);
                 String label = written.substring(1, middle);
                 linked.append(linkPages(rest.substring(0, link.start())));
                 // a link to Jira, an issue or a board, is a smart link: Confluence shows what it
@@ -876,7 +925,7 @@ final class Storage {
                 linked.append(
                         TO_JIRA.matcher(url).find()
                                 ? LINK_TO.formatted(url, " data-card-appearance=\"inline\"", url)
-                                : LINK_TO.formatted(url, "", label));
+                                : link(url, label));
                 rest = rest.substring(link.end());
                 link = LINK.matcher(rest);
             }
@@ -914,6 +963,37 @@ final class Storage {
                 bold = BOLD.matcher(words);
             }
             return mentions(words);
+        }
+
+        /// A link with its words: to an anchor of this page, or of another page, a link to that
+        /// anchor; any other as it is typed.
+        private String link(String url, String label) {
+            int at = url.indexOf(Markdown.AT_ANCHOR);
+            String title = at < 0 ? null : titled(unescape(url.substring(0, at)));
+            if (title == null) {
+                return LINK_TO.formatted(url, "", label);
+            }
+            String page = title.isEmpty() ? "" : ON_THE_PAGE.formatted(escape(title));
+            return TO_AN_ANCHOR.formatted(url.substring(at + 1), page, label);
+        }
+
+        /// The whole title of the page a link to an anchor names, empty for this page: the title of
+        /// the file it names from the folder of this one, or what it names where that is no file,
+        /// as a pull names a page no file holds. null for a file that is no page, and for an
+        /// address: of the web, or a path.
+        private String titled(String names) {
+            if (names.isEmpty()) {
+                return "";
+            }
+            Path named = Anchors.named(file, names);
+            String title = named == null ? null : titles.get(named);
+            if (title != null
+                    || Markdown.web(names)
+                    || names.endsWith(Pages.MD)
+                    || A_PATH_OR_A_SCHEME.matcher(names).matches()) {
+                return title;
+            }
+            return named != null && Files.exists(named) ? null : names;
         }
 
         /// A page of the mirror named in the text is a link to it: `[[Title]]` always, and a title
@@ -1011,5 +1091,10 @@ final class Storage {
 
     static String escape(String text) {
         return text.replace("&", AMP).replace("<", LT).replace(">", GT);
+    }
+
+    /// The text as it is typed, of what `escape` made of it.
+    private static String unescape(String text) {
+        return text.replace(LT, "<").replace(GT, ">").replace(AMP, "&");
     }
 }

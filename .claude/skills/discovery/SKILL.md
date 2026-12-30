@@ -55,6 +55,7 @@ and themathmagician signs off.
 |---|---|
 | Each rule has an example | the map lists one or more per rule |
 | Each example is observable | it names a command, a line it prints, a file it writes, or a page |
+| A feature of a page or an issue holds the round trip | the map has an example for each row of the `software-factory` skill, The round trip, the file of the release before included |
 | Each question the map raised is answered | the answer is in the map, with its date |
 | Each architectural decision the map raised is decided | `archie adr list` has its record of `docs/adr`, and its status is Decided |
 | The words are the team's | the map reads true against the voice skill and the README's domain words |

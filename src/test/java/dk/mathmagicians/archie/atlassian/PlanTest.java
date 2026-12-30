@@ -44,6 +44,8 @@ import static dk.mathmagicians.archie.atlassian.StandInSite.POST;
 import static dk.mathmagicians.archie.atlassian.StandInSite.PUT;
 import static dk.mathmagicians.archie.atlassian.StandInSite.call;
 import static dk.mathmagicians.archie.atlassian.StandInSite.sent;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.anchor;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.ofTheEditor;
 import static dk.mathmagicians.archie.atlassian.Trench.ALL_HOLD;
 import static dk.mathmagicians.archie.atlassian.Trench.A_HAT;
 import static dk.mathmagicians.archie.atlassian.Trench.A_LATER_VERSION;
@@ -74,8 +76,11 @@ import static dk.mathmagicians.archie.atlassian.Trench.THE_FIRST_VERSION;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_GUILD;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_HASH_OF_ANOTHER_TEXT;
 import static dk.mathmagicians.archie.atlassian.Trench.THE_PUSHED_VERSION;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_RUNG;
 import static dk.mathmagicians.archie.atlassian.Trench.TRACKER;
 import static dk.mathmagicians.archie.atlassian.Trench.TRENCH;
+import static dk.mathmagicians.archie.atlassian.Trench.WHY;
+import static dk.mathmagicians.archie.atlassian.Trench.WHY_UPWARDS;
 import static dk.mathmagicians.archie.atlassian.Trench.theLadder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -910,5 +915,77 @@ class PlanTest {
         assertTrue(out.text().contains(goes(SIX_RUNGS)), out.text());
         assertTrue(out.text().contains(comes(FIVE_RUNGS)), out.text());
         assertEquals(List.of(), confluence.sent);
+    }
+
+    /// The ladder under a heading, as a file that holds no anchor writes it.
+    private void theLadderIsUnderAHeadingWithoutItsAnchor() throws IOException {
+        Files.writeString(ladder, file(theLadder(FileFixtures.heading(WHY), FIVE_RUNGS)));
+    }
+
+    /// A line under its heading as Confluence holds them, with the anchor a colleague placed in the
+    /// heading.
+    private static String underItsHeading(String heading, String line) {
+        return heading(heading + ofTheEditor(anchor(THE_RUNG))) + paragraph(line);
+    }
+
+    static Stream<Arguments> anEditOfAPageWhoseAnchorItsFileDoesNotHold() {
+        String placed = FileFixtures.anchor(THE_RUNG);
+        return Stream.of(
+                Arguments.of(
+                        "a heading a colleague edited comes with its anchor, and no mark",
+                        underItsHeading(WHY_UPWARDS, FIVE_RUNGS),
+                        theLadder(FileFixtures.heading(WHY_UPWARDS + placed), FIVE_RUNGS)),
+                Arguments.of(
+                        "a heading nobody edited stays as its file writes it",
+                        underItsHeading(WHY, SIX_RUNGS),
+                        theLadder(FileFixtures.heading(WHY), SIX_RUNGS)));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("anEditOfAPageWhoseAnchorItsFileDoesNotHold")
+    void aPullOfAPageWhoseAnchorItsFileDoesNotHoldBringsTheEditAndLeavesNoMark(
+            String rule, String edited, List<String> pulled) throws IOException {
+        theLadderIsUnderAHeadingWithoutItsAnchor();
+        theLadderWasEditedInConfluence(underItsHeading(WHY, FIVE_RUNGS), edited);
+        Plan plan = status();
+
+        plan.pull(pull(), null);
+
+        assertEquals(file(pulled), Files.readString(ladder));
+        assertEquals(List.of(), plan.marked());
+    }
+
+    static Stream<Arguments> aPageWithAnAnchorItsFileDoesNotHold() {
+        return Stream.of(
+                Arguments.of("an anchor in a heading", underItsHeading(WHY, FIVE_RUNGS)),
+                Arguments.of(
+                        "an anchor on a line of its own",
+                        paragraph(ofTheEditor(anchor(THE_RUNG)))
+                                + heading(WHY)
+                                + paragraph(FIVE_RUNGS)));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("aPageWithAnAnchorItsFileDoesNotHold")
+    void aDiffHasNoLineForAnAnchorItsFileDoesNotHold(String rule, String held) throws IOException {
+        theLadderIsUnderAHeadingWithoutItsAnchor();
+        theTrenchAsPushed().storage = held;
+        inConfluence();
+
+        status().diff(pull(), null);
+
+        assertEquals("", out.text());
+    }
+
+    @Test
+    void aDiffOfAVersionBesideItsFileHasNoLineForAnAnchorTheFileDoesNotHold() throws IOException {
+        theLadderIsUnderAHeadingWithoutItsAnchor();
+        There page = theTrenchAsPushed();
+        there.atVersion(LADDER.id(), page.written, underItsHeading(WHY, FIVE_RUNGS));
+        inConfluence();
+
+        status().diff(pull(), ladder, page.written, null);
+
+        assertEquals("", out.text());
     }
 }

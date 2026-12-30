@@ -103,6 +103,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -207,6 +208,15 @@ class StorageTest {
         String issue = Trench.IN_A_BROWSER;
         String elsewhere = Trench.AN_ADDRESS;
         String address = FileFixtures.path(elsewhere, HAT);
+        String rung = Trench.THE_RUNG;
+        String placed = FileFixtures.anchor(rung);
+        String anchor = StorageFixtures.anchor(rung);
+        String notAPage = FileFixtures.anchorOf(md(Trench.THERE), rung);
+        String ofTheWeb = FileFixtures.anchorOf(elsewhere, rung);
+        String ofTheHat = FileFixtures.anchorOf(HAT, rung);
+        String fromTheTop = FileFixtures.anchorOf(FileFixtures.path("", Trench.THERE), rung);
+        String fromAbove = FileFixtures.anchorOf(FileFixtures.path("..", Trench.THERE), rung);
+        String inCapitals = FileFixtures.anchorOf(elsewhere.toUpperCase(Locale.ROOT), rung);
         return Stream.of(
                 Arguments.of(
                         "the title line is no part of the page",
@@ -320,6 +330,69 @@ class StorageTest {
                                         Name.STATUS,
                                         parameter(Name.TITLE, Trench.DONE),
                                         parameter(Name.COLOUR, Trench.GREEN)))),
+                Arguments.of(
+                        "an anchor of a heading is the macro of an anchor, after its words",
+                        file(FileFixtures.heading(WHY + placed)),
+                        heading(WHY + anchor)),
+                Arguments.of(
+                        "an anchor in a cell of a table is the macro in that cell",
+                        file(row(SIGN, MEANS), UNDER_THE_HEAD, row(UP + placed, THE_WAY_OUT)),
+                        table(
+                                rowOf(cell(Name.TH, SIGN), cell(Name.TH, MEANS)),
+                                rowOf(cell(Name.TD, UP + anchor), cell(Name.TD, THE_WAY_OUT)))),
+                Arguments.of(
+                        "an anchor on a line of a paragraph is the macro in its place",
+                        file(placed + WE_DIG),
+                        paragraph(anchor + WE_DIG)),
+                Arguments.of(
+                        "a link to an anchor of the page itself is a link to that anchor, with its"
+                                + " words",
+                        file(FileFixtures.link(THE_WAY_OUT, FileFixtures.anchorOf("", rung))),
+                        paragraph(StorageFixtures.anchorLink(rung, THE_WAY_OUT))),
+                Arguments.of(
+                        "a link to an anchor of another page names that page by its whole title",
+                        file(
+                                FileFixtures.link(
+                                        THE_WAY_OUT,
+                                        FileFixtures.anchorOf(md(Gnomes.BURROW), rung))),
+                        paragraph(StorageFixtures.anchorLink(rung, THE_BURROW, THE_WAY_OUT))),
+                Arguments.of(
+                        "a link to an anchor of a page no file names, by the title a pull gives"
+                                + " it, is a link to that page",
+                        file(
+                                FileFixtures.link(
+                                        THE_WAY_OUT,
+                                        FileFixtures.anchorOf(Trench.STAIRS.title(), rung))),
+                        paragraph(
+                                StorageFixtures.anchorLink(
+                                        rung, Trench.STAIRS.title(), THE_WAY_OUT))),
+                Arguments.of(
+                        "a link to an anchor of a file that is no page stays a link as typed",
+                        file(FileFixtures.link(THE_WAY_OUT, notAPage)),
+                        paragraph(link(notAPage, THE_WAY_OUT))),
+                Arguments.of(
+                        "a link to an anchor of an address of the web stays a link as typed",
+                        file(FileFixtures.link(THE_WAY_OUT, ofTheWeb)),
+                        paragraph(link(ofTheWeb, THE_WAY_OUT))),
+                Arguments.of(
+                        "a link to an anchor of a file beside the page that is no page stays a"
+                                + " link as typed",
+                        file(FileFixtures.link(THE_WAY_OUT, ofTheHat)),
+                        paragraph(link(ofTheHat, THE_WAY_OUT))),
+                Arguments.of(
+                        "a link to an anchor of a path from the top of the site stays a link as"
+                                + " typed",
+                        file(FileFixtures.link(THE_WAY_OUT, fromTheTop)),
+                        paragraph(link(fromTheTop, THE_WAY_OUT))),
+                Arguments.of(
+                        "a link to an anchor of a path from the folder above stays a link as typed",
+                        file(FileFixtures.link(THE_WAY_OUT, fromAbove)),
+                        paragraph(link(fromAbove, THE_WAY_OUT))),
+                Arguments.of(
+                        "a link to an anchor of an address whose scheme is in capitals stays a"
+                                + " link as typed",
+                        file(FileFixtures.link(THE_WAY_OUT, inCapitals)),
+                        paragraph(link(inCapitals, THE_WAY_OUT))),
                 Arguments.of("a fence is a code macro with its language", FENCE, CODE),
                 Arguments.of(
                         "a fence of JSON keeps its language, as a page of Confluence has it",
@@ -360,6 +433,12 @@ class StorageTest {
                         file(FileFixtures.heading(OF_THE_CHILDREN)),
                         opens(Name.CHILDREN)),
                 Arguments.of(
+                        "the heading Pages lists the children with an anchor after its words too",
+                        file(
+                                FileFixtures.heading(
+                                        OF_THE_CHILDREN + FileFixtures.anchor(Trench.THE_RUNG))),
+                        opens(Name.CHILDREN)),
+                Arguments.of(
                         "a jira fence asks the server of the settings",
                         issues,
                         parameter(Name.SERVER_ID, JIRA_SERVER)),
@@ -376,6 +455,20 @@ class StorageTest {
         String page = rendered(markdown);
 
         assertTrue(page.contains(macro), page);
+    }
+
+    @Test
+    void aLinkToAnAnchorNamesItsPageByTheFileAsTypedAndTheTitleAsThePageHoldsIt()
+            throws IOException {
+        String climb = md(DIG_AND_CLIMB);
+        Files.writeString(pages.resolve(climb), file(title(DIG_AND_CLIMB)));
+        String toTheRung = FileFixtures.anchorOf(climb, Trench.THE_RUNG);
+
+        assertEquals(
+                paragraph(
+                        StorageFixtures.anchorLink(
+                                Trench.THE_RUNG, escaped(DIG_AND_CLIMB), THE_WAY_OUT)),
+                rendered(file(FileFixtures.link(THE_WAY_OUT, toTheRung))));
     }
 
     @Test

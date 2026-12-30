@@ -1,8 +1,8 @@
-# Test plan, release 0.3.0
+# Test plan, release 0.4.0
 
-How each open rule of [the catalog](release-0.3.0.md) is proven. A rule is proven once, at the lowest level that
-can prove it, and its test is red before its code is written. What is built is proven by the unit tests
-[the archive of 0.2.0](../archived/release-0.2.0/release-0.2.0.md) names.
+How each open rule of [the catalog](release-0.4.0.md) is proven. A rule is proven once, at the lowest level that
+can prove it, and its test is red before its code is written. What is built is proven by the tests release
+0.3.0 and [the archive of 0.2.0](../archived/release-0.2.0/release-0.2.0.md) name.
 
 ## The levels
 
@@ -13,11 +13,15 @@ can prove it, and its test is red before its code is written. What is built is p
 | component | the command line as a user runs it: what it prints, what it writes, how it ends | `example/`, and a stand-in for Atlassian over HTTP | `make bdd`, not built |
 | e2e | the tool against Atlassian itself: features, Cucumber, on a test site that holds nothing but what they write | the test site, its tokens from `.archie` or the environment | `make e2e`, not built |
 | distribution | the jar runs on the Java of a machine, and the download on the Java it brings | the jar, and the unpacked download on Linux | the pipeline |
+| on Docker | what only Docker shows: a deck is built with the folders `archie slidev` gives it | a deck of this repository, on the Docker of the runner, by the command line `make install` put there | the pipeline |
 | parity | the tool does what the scripts do | the pages and the issues of `data-contracts-poc`, the scripts beside the tool | a make target of `docs/atlassian`, not built |
 | by hand | what only the site and a reader can show | the site of `data-contracts-poc`, with themathmagician's tokens | themathmagician |
 
 The unit and the component tests call no site and read no token. The e2e features are the only ones that do, on
 the test site only. Decided 2026-12-12: the e2e test is features, Cucumber, against a test project.
+
+What only Docker shows, a mount, a start, a build, is proven on Docker, and no test gives Docker a stand-in for
+it. Decided 2026-12-30.
 
 ## What is not proven yet
 

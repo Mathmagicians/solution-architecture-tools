@@ -44,7 +44,7 @@ public final class Jira {
               status:       What a push changes, a line per issue, nothing written
               push:         The issues as the files
               diff, pull:   An issue edited in Jira, compared and into its file (not yet)
-              show:         An issue of Jira: type, status, parent, summary, description
+              show:         An issue of Jira: type, status, parent, links, summary, description
               list:         The issues of the project, or of a JQL, a line per issue
               types:        The issue types of the project
               move:         An issue of Jira to another status

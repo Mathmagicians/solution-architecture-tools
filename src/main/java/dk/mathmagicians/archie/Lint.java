@@ -1,5 +1,6 @@
 package dk.mathmagicians.archie;
 
+import dk.mathmagicians.archie.atlassian.Anchors;
 import dk.mathmagicians.archie.atlassian.Confluence;
 import dk.mathmagicians.archie.atlassian.Jira;
 import java.io.IOException;
@@ -26,9 +27,9 @@ import org.yaml.snakeyaml.nodes.NodeTuple;
 import org.yaml.snakeyaml.nodes.ScalarNode;
 import org.yaml.snakeyaml.nodes.Tag;
 
-/// The linter of a repository, its `archie.yaml` and the sources that file names: a line per
-/// finding, every finding in one run. It reads no token and calls no site. The settings the tool
-/// knows are those its template and its defaults name.
+/// The linter of a repository, its `archie.yaml` and the pages and the sources that file names: a
+/// line per finding, every finding in one run. It reads no token and calls no site. The settings
+/// the tool knows are those its template and its defaults name.
 final class Lint {
 
     static final String HELP =
@@ -37,6 +38,10 @@ final class Lint {
             folder or a file a setting names that is not there. It prints a line per finding to
             standard error, <file>:<line>: <what it is about>: <what fails>, every finding in one
             run, and nothing when all holds. It reads no token and calls no site.
+
+            With the setting confluence.pages, it reads the pages of that folder too, or of each
+            set: a link to an anchor, [the ladder](the-way-out.md#the-ladder), is a finding where
+            the page it names places no such anchor, <a name="the-ladder"></a>.
 
             With the setting lint.sources, it reads the Java sources of that folder too, as the
             compiler of a JDK reads them, and holds them to one home per fact: a text a class
@@ -83,9 +88,9 @@ final class Lint {
                     SOURCES);
 
     /// the settings under which stand the names a repository gives, its own: the folders of its
-    /// records, the sets of its pages, the sizes of its images
+    /// records, the sets of its pages, the sizes of its images, the places a deck gets a folder at
     private static final Set<String> NAMES_ITS_OWN =
-            Set.of(Adr.RECORDS, Confluence.PAGES, Confluence.SIZES);
+            Set.of(Adr.RECORDS, Confluence.PAGES, Confluence.SIZES, Slidev.MOUNTS);
 
     private Lint() {}
 
@@ -110,6 +115,16 @@ final class Lint {
                         findings.add(finding(line, setting, NOT_THERE.formatted(named.getValue())));
                     }
                 });
+        for (Path pages : pages(settings)) {
+            for (Anchors.Astray link : Anchors.astray(pages)) {
+                findings.add(
+                        FINDING.formatted(
+                                Archie.path(folder, link.file()),
+                                link.line(),
+                                link.leadsTo(),
+                                Anchors.NOT_PLACED));
+            }
+        }
         Path sources = settings.pathOr(SOURCES, null);
         if (sources != null && Files.isDirectory(sources)) {
             findings.addAll(Sources.findings(folder, sources));
@@ -120,6 +135,16 @@ final class Lint {
 
     private static String finding(int line, String setting, String fails) {
         return FINDING.formatted(Init.SETTINGS, line, setting, fails);
+    }
+
+    /// The folders of the pages the settings name and that are there: one, or one per set.
+    private static List<Path> pages(Settings settings) {
+        List<Path> pages = new ArrayList<>(settings.named(Confluence.PAGES).values());
+        if (pages.isEmpty() && settings.valueOr(Confluence.PAGES, null) != null) {
+            pages.add(settings.path(Confluence.PAGES));
+        }
+        pages.removeIf(folder -> !Files.isDirectory(folder));
+        return pages;
     }
 
     /// A setting of a file, with where it stands.

@@ -8,6 +8,7 @@ import dk.mathmagicians.archie.atlassian.Issues.Field;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /// An issue as Jira holds it and as it is sent, built field by field in the names Jira has for
 /// them, and what Jira answers about a project: an issue type, a transition, a task of a move.
@@ -44,6 +45,23 @@ final class IssueFixtures {
 
     static final String FAILED = "FAILED";
     static final String NOT_MOVED = "no";
+
+    /// A type of link of the site: its name, and the words each end of a link is shown by.
+    record LinkType(String name, String inward, String outward) {
+
+        /// The type as Jira answers it.
+        Map<String, Object> asAnswered() {
+            return object(Field.NAME, name, Field.INWARD, inward, Field.OUTWARD, outward);
+        }
+    }
+
+    /// The types of link of the site: one whose ends are shown by words of their own, one whose
+    /// ends are shown by the same words, and words the site shows no link by.
+    static final LinkType BLOCKS = new LinkType("Blocks", "is blocked by", "blocks");
+
+    private static final String RELATES_TO = "relates to";
+    static final LinkType RELATES = new LinkType("Relates", RELATES_TO, RELATES_TO);
+    static final String DUPLICATES = "duplicates";
 
     private final Map<String, Object> fields = new LinkedHashMap<>();
 
@@ -107,6 +125,16 @@ final class IssueFixtures {
     /// Jira answers that nobody is assigned.
     IssueFixtures unassigned() {
         return with(Field.ASSIGNEE, null);
+    }
+
+    /// The components as an issue is sent, and as Jira answers them: each by its name.
+    IssueFixtures components(List<String> names) {
+        return with(Field.COMPONENTS, names.stream().map(JsonFixtures::named).toList());
+    }
+
+    /// The links an issue has, as Jira answers them.
+    IssueFixtures links(List<?> links) {
+        return with(Field.LINKS, links);
     }
 
     private IssueFixtures with(String field, Object value) {
@@ -194,6 +222,32 @@ final class IssueFixtures {
             task.put(Field.LEFT, left);
         }
         return task;
+    }
+
+    /// The types of link of a site, as Jira answers them.
+    static Map<String, Object> linkTypes(LinkType... types) {
+        return object(Field.LINK_TYPES, Stream.of(types).map(LinkType::asAnswered).toList());
+    }
+
+    /// A link as it is sent: its type by its name, and the issue at each end.
+    static Map<String, Object> link(LinkType type, String inward, String outward) {
+        return object(
+                Field.LINK_TYPE,
+                named(type.name()),
+                Field.INWARD_ISSUE,
+                keyed(inward),
+                Field.OUTWARD_ISSUE,
+                keyed(outward));
+    }
+
+    /// A link as the issue at its one end answers it: its type, and the issue at its outward end.
+    static Map<String, Object> outwardTo(LinkType type, String key) {
+        return object(Field.LINK_TYPE, type.asAnswered(), Field.OUTWARD_ISSUE, keyed(key));
+    }
+
+    /// The same, with the issue at its inward end.
+    static Map<String, Object> inwardFrom(LinkType type, String key) {
+        return object(Field.LINK_TYPE, type.asAnswered(), Field.INWARD_ISSUE, keyed(key));
     }
 
     /// The hash a push left on an issue, as its property answers.

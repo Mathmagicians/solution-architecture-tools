@@ -64,8 +64,12 @@ final class FromStorage {
 
     private final Map<String, String> who;
     private final Map<String, String> where = new HashMap<>();
+    private final Map<String, String> pages;
     private final String host;
     private final Map<String, Integer> sizes;
+
+    /// whether an anchor and a link to one are read: a file that holds none says its page without
+    private final boolean anchors;
 
     private final List<String> printed = new ArrayList<>();
     private StringBuilder buf = new StringBuilder();
@@ -86,6 +90,13 @@ final class FromStorage {
     private String size = "";
     private String toPage = "";
     private int pageMark;
+
+    /// the anchor the link that is open leads to, where its words start, and the title of the page
+    /// the anchor is on, none for the page itself
+    private String anchor = "";
+
+    private int anchorMark;
+    private String onPage = "";
     private String href = "";
     private int mark;
     private boolean card;
@@ -110,13 +121,21 @@ final class FromStorage {
     /// An info panel that is open: how deep it stands in the macros, and the first line of it.
     private record Panel(int macro, int from) {}
 
-    /// The people by their account id, the paths the file names its images by, the host an issue is
-    /// linked at, and the width of an image by the name of its size.
+    /// The people by their account id, the paths the file names its images by, the file of a page
+    /// by its whole title, as the file names it, the host an issue is linked at, and the width of
+    /// an image by the name of its size.
     private FromStorage(
-            Map<String, String> who, List<String> images, String host, Map<String, Integer> sizes) {
+            Map<String, String> who,
+            List<String> images,
+            Map<String, String> pages,
+            String host,
+            Map<String, Integer> sizes,
+            boolean anchors) {
         this.who = who;
+        this.pages = pages;
         this.host = host;
         this.sizes = sizes;
+        this.anchors = anchors;
         for (String image : images) {
             where.put(image.substring(image.lastIndexOf('/') + 1), image);
         }
@@ -127,24 +146,45 @@ final class FromStorage {
             String storage,
             Map<String, String> who,
             List<String> images,
+            Map<String, String> pages,
             String host,
             Map<String, Integer> sizes) {
-        return of(storage, who, images, host, sizes, false);
+        return of(storage, who, images, pages, host, sizes, false, true);
     }
 
     /// The Markdown of the storage format, the line that says when the page was updated included.
     static String dated(String storage, Map<String, Integer> sizes) {
-        return of(storage, Map.of(), List.of(), "", sizes, true);
+        return of(storage, Map.of(), List.of(), Map.of(), "", sizes, true, true);
+    }
+
+    /// The Markdown of the storage format as a file that holds no anchor says it, with the line
+    /// that says when the page was updated where it is `dated`: an anchor is left out, and a link
+    /// to one is its words.
+    static String withoutAnchors(String storage, Map<String, Integer> sizes, boolean dated) {
+        return of(storage, Map.of(), List.of(), Map.of(), "", sizes, dated, false);
+    }
+
+    /// The same, of a page whose people, images, and pages are named as its file names them.
+    static String withoutAnchors(
+            String storage,
+            Map<String, String> who,
+            List<String> images,
+            Map<String, String> pages,
+            String host,
+            Map<String, Integer> sizes) {
+        return of(storage, who, images, pages, host, sizes, false, false);
     }
 
     private static String of(
             String storage,
             Map<String, String> who,
             List<String> images,
+            Map<String, String> pages,
             String host,
             Map<String, Integer> sizes,
-            boolean dated) {
-        FromStorage markdown = new FromStorage(who, images, host, sizes);
+            boolean dated,
+            boolean anchors) {
+        FromStorage markdown = new FromStorage(who, images, pages, host, sizes, anchors);
         markdown.read(storage);
         StringBuilder text = new StringBuilder();
         boolean stamped = dated;
@@ -231,21 +271,17 @@ final class FromStorage {
             buf.append(who.getOrDefault(account, People.AT + account));
         } else if (name.equals("ri:page")) {
             String whole = attribute(tag, "ri:content-title");
+            if (!anchor.isEmpty()) {
+                onPage = whole;
+                return;
+            }
             toPage = Storage.BEFORE_THE_LAST_PART.matcher(whole).replaceFirst("");
             if (!toPage.contains(" ")) {
                 toPage = whole;
             }
             pageMark = buf.length();
-        } else if (name.equals("ac:link") && closing && !toPage.isEmpty()) {
-            if (buf.length() == pageMark) {
-                buf.append(toPage);
-            }
-            String linked = buf.substring(pageMark);
-            if (!linked.contains(" ")) {
-                buf.setLength(pageMark);
-                buf.append(Markdown.IN_BRACKETS.formatted(linked));
-            }
-            toPage = "";
+        } else if (name.equals("ac:link")) {
+            pageLink(tag, closing);
         } else if (name.equals("ac:image")) {
             inImage = !closing;
             if (inImage) {
@@ -340,6 +376,35 @@ final class FromStorage {
         inParam = true;
         param = new StringBuilder();
         paramName = name;
+    }
+
+    /// A link of Confluence: one to an anchor is the link of a file, to the file of its page and
+    /// the anchor, and one to a page the name of that page.
+    private void pageLink(String tag, boolean closing) {
+        if (!closing) {
+            anchor = attribute(tag, "ac:anchor");
+            anchorMark = buf.length();
+            onPage = "";
+        } else if (!anchor.isEmpty()) {
+            if (anchors) {
+                String words = buf.substring(anchorMark);
+                buf.setLength(anchorMark);
+                // a page no file names is named by its title: the link keeps where it leads
+                String leadsTo = pages.getOrDefault(onPage, onPage) + Markdown.AT_ANCHOR + anchor;
+                buf.append(LINKED.formatted(words.isEmpty() ? anchor : words, leadsTo));
+            }
+            anchor = "";
+        } else if (!toPage.isEmpty()) {
+            if (buf.length() == pageMark) {
+                buf.append(toPage);
+            }
+            String linked = buf.substring(pageMark);
+            if (!linked.contains(" ")) {
+                buf.setLength(pageMark);
+                buf.append(Markdown.IN_BRACKETS.formatted(linked));
+            }
+            toPage = "";
+        }
     }
 
     private void link(String tag, boolean closing) {
@@ -475,7 +540,7 @@ final class FromStorage {
                 }
                 inWarning = false;
             }
-            case Name.CHILDREN, Name.JIRA -> {}
+            case Name.CHILDREN, Name.JIRA, Name.ANCHOR -> {}
             default -> {
                 return;
             }
@@ -493,6 +558,8 @@ final class FromStorage {
         } else if (macro.equals(Name.EXPAND) && paramName.equals(Name.TITLE)) {
             print(Markdown.SUMMARY.formatted(unescaped(value)));
             print("");
+        } else if (anchors && macro.equals(Name.ANCHOR) && paramName.isEmpty()) {
+            buf.append(Markdown.ANCHOR.formatted(unescaped(value)));
         } else if (macro.equals(Name.JIRA) && paramName.equals(Name.KEY)) {
             buf.append(LINKED.formatted(value, Issues.LINK.formatted(host, value)));
         } else if (macro.equals(Name.JIRA) && paramName.equals(Name.JQL)) {

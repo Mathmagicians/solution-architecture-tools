@@ -65,6 +65,19 @@ final class SlidevFixtures {
 
     static final String FROM_SCRATCH = lines("FROM scratch");
 
+    /// What a deck gets beside its decks: where it gets the drawings, the folder of the decks that
+    /// place is in, the pictures the decks keep there, and one of them.
+    static final String DRAWN_AT = Slidev.DRAWN_AT;
+
+    static final String LANDS_IN = DRAWN_AT.substring(0, DRAWN_AT.lastIndexOf('/'));
+    static final String PICTURES = path(LANDS_IN, "images");
+    static final String A_PICTURE = path(PICTURES, "glasses.svg");
+
+    /// a place a repository names for a folder of its own, and what its setting says to name none
+    static final String ANOTHER_PLACE = path(LANDS_IN, SettingsFixtures.THE_TRENCH);
+
+    static final String NO_FOLDER = "{}";
+
     /// where the tool writes a deck with its nuggets in place, and the first deck there
     private static final String WRITTEN_IN = "build/slides/decks";
 
@@ -119,6 +132,16 @@ final class SlidevFixtures {
     /// The file of a deck by its name, in the folder of the decks.
     static String deck(String name) {
         return path(DECKS, name + Pages.MD);
+    }
+
+    /// A file or a folder of the decks, by its place in their folder.
+    static String ofTheDecks(String place) {
+        return path(DECKS, place);
+    }
+
+    /// The place of a file of the decks in their folder: what stands after the folder.
+    static String placeOf(String file) {
+        return file.substring(DECKS.length() + 1);
     }
 
     /// The image built with its base from the mirror.

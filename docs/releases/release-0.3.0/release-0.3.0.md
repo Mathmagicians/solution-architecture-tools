@@ -2,60 +2,38 @@
 
 | **Version** | **Date** | **Updated** | **Branch** |
 |---|---|---|---|
-| 0.3.0 | 2026-12-12 | 2026-12-29 | `tool-evolves-as-dog-food` |
+| 0.3.0 | 2026-12-12 | 2026-12-30 | `tool-evolves-as-dog-food` |
 
-The tool runs in the pipeline of a GitOps repository: a change to the architecture decision records is mirrored to
-Confluence with the status of the change, Draft, in review for a pull request, Decided for a push to `main`.
+`archie` holds its own sources to one home per fact, a page takes an anchor and a link to one, a pull and then
+a push change no page, an issue takes its components, its parent, and its links from its header, and a deck
+starts beside the pictures of its decks. What a command does is in the README;
+a row here is where it lives and what proves it. It follows
+[release 0.2.0](../archived/release-0.2.0/release-0.2.0.md).
 
-It follows [release 0.2.0](../archived/release-0.2.0/release-0.2.0.md). A row here is what is open, and
-[the test plan](test-plan.md) says how it is proven.
-
-| Feature | Issue | State | Examples agreed | Spec signed | Spec green | Map |
-|---|---|---|---|---|---|---|
-| The decision records are mirrored with the status of the change | | Discovery | | | | [map](discovery.md#the-decision-records-are-mirrored-with-the-status-of-the-change) |
-| archie confluence, a push knows of a draft | | Discovery | | | | [map](discovery.md#archie-confluence-a-push-knows-of-a-draft) |
-| archie confluence, a pull keeps what the file holds | | Discovery | | | | [map](discovery.md#archie-confluence-a-pull-keeps-what-the-file-holds) |
-| archie confluence, a quote over an empty line is one info panel, and a pull reads it back as that quote | | Spec green | | | 2026-12-22, `StorageTest`, `FromStorageTest`, `RoundTripTest` | |
-| archie confluence, an anchor and a link to it | | Discovery | | | | [map](discovery.md#archie-confluence-an-anchor-and-a-link-to-it) |
-| archie confluence, a diff after a push is empty | | Discovery | | | | [map](discovery.md#archie-confluence-a-diff-after-a-push-is-empty) |
-| archie confluence and jira, the help says what a command takes | | Discovery | | | | [map](discovery.md#archie-confluence-and-jira-the-help-says-what-a-command-takes) |
-| archie confluence, two columns, the picture beside its text | | Discovery | | | | [map](discovery.md#archie-confluence-two-columns-the-picture-beside-its-text) |
-| archie confluence and jira, the people are a cache the tool keeps | | Discovery | | | | [map](discovery.md#archie-confluence-and-jira-the-people-are-a-cache-the-tool-keeps) |
-| archie confluence and jira, what the scripts do today | | Discovery | | | | [map](discovery.md#archie-confluence-and-jira-what-the-scripts-do-today) |
-| data-contracts-poc takes archie as a dependency | | Discovery | | | | [map](discovery.md#data-contracts-poc-takes-archie-as-a-dependency) |
-| archie jira, the push and pull workflow | | Discovery | | | | [map](discovery.md#archie-jira-the-push-and-pull-workflow) |
-| archie, what 0.1.1 left | | Discovery | | | | [map](discovery.md#archie) |
-| archie adr export | | Discovery | | | | [map](discovery.md#archie-adr-export) |
-| archie nugget, list and show | | Discovery | | | | [map](discovery.md#archie-nugget-list-and-show) |
-| archie code, the repositories and their activity | | Discovery | | | | [map](discovery.md#archie-code-the-repositories-and-their-activity) |
-| archie lint, the Java sources hold one home per fact | | Spec green | | | 2026-12-29, `LintTest`, `DryTest` | the README, archie lint |
-| archie slides, the image the tool brings | | Parked | | | | [map](discovery.md#archie-slides) |
-
-## Parked
-
-What waits beside the rows, each for the release themathmagician names for it.
-
-| Area | What waits | The fact |
+| Feature | The code | Its proof |
 |---|---|---|
-| the toolchain | Gradle 9.9.4 and Jackson 3.2.4, each with a fresh `gradle/verification-metadata.xml` | advisories are published against 9.7.1 and 3.2.0, three of them critical, read 2026-12-14; which our build reaches is not checked |
-| | each GitHub Action named by a full commit SHA | GitHub's hardening guide |
-| | `adr-check` and `adr-decide` read `BASE_REF` from the environment | `adr-approve` reads the approver and the branch that way |
-| | Gradle's verification by signature; the release published in one step | |
-| | the pipeline builds from an empty Gradle home, so a jar `gradle/verification-metadata.xml` does not hold is red in the pull request that brings it | `gradle/actions/setup-gradle` restores the jars Gradle downloaded, its page read 2026-12-29; no build has run from an empty Gradle home |
-| archie confluence | a push refuses a page that names a drawing behind its source, and `push --force` sends it | decided 2026-12-14 |
-| | a page left out of the sync by a line of its header or a setting | `confluence-sync: children` leaves the page of a folder, and takes its children |
-| | a title of several parts in a cell of a table, its ` \| ` written as `\|`, is one link | found on a site: each part that names a page is a link of its own |
-| | a title that stands in two sets of pages | a name in a text links to the page of its own set; no test holds two |
-| | a changed item of a list is written alone | a part a push keeps or writes is an element of the page, `Kept.java` |
-| | played on the test site: a comment on words and under a page, a fence that mirrors a file in a fold, an SVG with a width in a cell, a code block in a cell of a layout | proven on a stand-in, or not at all |
-| archie jira | a mention of a person in a comment | whether the token may search people is not checked |
-| archie adr | a record that is a page of Confluence too, its status a label in capitals, `{status:<text>:<colour>}` | `review` and `decide` compare a status letter for letter, and do not move such a record |
-| | `archie adr review` of a decided record says how it is opened again | |
-| archie nugget | a heading of Markdown, `# nugget: the-decision`, reads as a marker | a marker is read by its comment, in any file |
-| archie diagrams | a source that cannot be drawn leaves the others drawn, and the command ends red | |
-| | a style that turns the drawing itself for a dark page; the options of Kroki as settings | the style the tool brings paints paper under a drawing |
-| | `archie diagrams list`; a mirror for the registry of Kroki's images | `adr`, `jira`, and `slidev` have a `list`; `MCR` is a mirror for the decks only |
-| archie slidev | the first slide of `archies-journey` is whole in its PDF | `zoom: 0.85`, `docs/slides/archies-journey.md:9` |
-| | a make target that exports the decks; folders a setting names mounted beside the decks | `docs/generated/slides` is committed, and no target writes it |
-| the download | a checksum per zip on the release, SHA-256 | asked for by a repository that takes the tool, 2026-12-12 |
-| Archie's voice | the help of every command but `adr` and `diagrams`, and the line of a section that is off | the lines of `archie adr` have it |
+| A quote over an empty line is one info panel, and a pull reads it back as that quote | `atlassian/Storage`, `FromStorage` | 2026-12-22, `StorageTest`, `FromStorageTest`, `RoundTripTest` |
+| An anchor and a link to it: a file places an anchor, a link names a page and its anchor, a pull reads both back, and a page no file holds is named by its title | `atlassian/Storage`, `FromStorage`, `Anchors`, `Lint` | 2026-12-30, `StorageTest`, `FromStorageTest`, `RoundTripTest`, `AnchorsTest`, `LintTest`; not played on a site |
+| An anchor and a link to one that a file does not hold stay on the page through `status`, `diff`, `diff <version>`, `pull`, and `push`: an anchor on a line of its own stays whole, and one in a line, a heading, or a cell stays at its place | `atlassian/Kept`, `Markdown`, `Pull`, `FromStorage` | 2026-12-30, `KeptTest`, `PlanTest`; not played on a site |
+| A link to an anchor names a page by its file or by its title, and a path or an address before an anchor stays a link as typed | `atlassian/Storage` | 2026-12-30, `StorageTest` |
+| A push sets what the header of an issue names: its components, its parent where no folder gives one, and its links, by the words the site shows a link with; a link the issue has is not set again, and none is removed. `archie jira show` prints them as a header names them | `atlassian/Issues` | 2026-12-30, `IssuesTest`; not played on a site |
+| `archie lint`: the Java sources hold one home per fact, `lint.sources` and `two-facts.txt` | `Lint`, `Sources` | 2026-12-29, `LintTest`, and `DryTest`, which plays it on this repository |
+| The jar of a release carries its version, `archie-<version>.jar`, and the line that gets it has one home, the README | `build.gradle`, `Makefile` | `make jar`; the release plays the rest |
+| The download brings the compiler `archie lint` reads the sources with | `build.gradle`, `Makefile` | `make download-check` |
+| Kroki 0.39.0, which fixes five advisories against 0.38.0 | `defaults.yaml` | the digests of the two tags, read 2026-12-29; played 2026-12-30: `archie diagrams generate` drew the two drawings of `docs/generated/diagrams`, and the mark of each names the images of 0.39.0 |
+| A deck gets the folders `slidev.mounts` names beside its decks, and a folder a mount lands in by what it holds | `Slidev`, `Settings`, `Lint` | 2026-12-30, `SlidevMountsTest`, `LintTest`; on Docker by a step of `cicd.yaml`, not played yet: [the map](discovery.md#archie-slidev-what-a-deck-gets-beside-its-decks) |
+
+## Not played in this release
+
+- an anchor, a link to one, and an anchor a push carries, on a site
+- the components, the parent, and the links a header of an issue names, on a site
+
+## Moved on
+
+What the plan of this release held and the release does not is in the catalog of release 0.4.0, each row in its
+state, with its map and the test plan: the decision records mirrored with the status of the change, a push that
+knows of a draft, a push that loses nothing of a page, a diff that is empty after a push, the help of a
+command, two columns with a picture, the people as a cache, the parity with the scripts and their removal from
+`data-contracts-poc`, the pull of Jira, `archie adr export`, `archie nugget` with `list` and `show`, `archie
+code`, and the pins of a repository. What the review of the anchors left is in its table Parked, under
+`archie confluence` and under the code.

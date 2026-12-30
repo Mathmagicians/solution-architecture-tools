@@ -30,9 +30,11 @@
 "labels"        the key of the header, and the name of Jira's JSON
 "priority"      the key of the header, and the name of Jira's JSON
 "assignee"      the key of the header, and the name of Jira's JSON
+"components"    the key of the header, and the name of Jira's JSON
+"parent"        the key of the header, and the name of Jira's JSON
 
 # a name Confluence's JSON has, and the same name elsewhere
-"type"          a name of Confluence's JSON, and the key of the header of an issue
+"type"          a name of Confluence's JSON, the key of the header of an issue, and Jira's name for the type of a link
 "body"          a name of Confluence's JSON, and one of Jira's
 "value"         a name of Confluence's JSON, and one of Jira's
 "displayName"   a name of Confluence's JSON, and one of Jira's

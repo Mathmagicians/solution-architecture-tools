@@ -182,7 +182,7 @@ class MarkdownTest {
             String rule, List<String> file, List<String> pulled, List<String> merged) {
         List<String> pushed = theLadder(FIVE_RUNGS, DEEP);
 
-        assertEquals(merged, Markdown.merged(file, pushed, pulled, block -> null));
+        assertEquals(merged, Markdown.merged(file, pushed, pulled, block -> null, block -> null));
     }
 
     @Test

@@ -35,6 +35,12 @@ public final class Markdown {
     static final String SUMMARY = "<summary>%s</summary>";
     static final Pattern SUMMARY_OF = Pattern.compile("^<summary>(.*)</summary>$");
 
+    /// an anchor, the place of a page a link leads to, as a browser reads one
+    static final String ANCHOR = "<a name=\"%s\"></a>";
+
+    /// before the name of an anchor, where a link leads to one
+    static final String AT_ANCHOR = "#";
+
     /// what a line of a quote opens with; alone on a line, the quote goes on over an empty line
     static final String QUOTE = ">";
 
@@ -90,6 +96,42 @@ public final class Markdown {
     /// The line as one of a quote: behind the mark, which stands alone where the line is empty.
     static String inQuote(String line) {
         return line.isEmpty() ? QUOTE : QUOTED + line;
+    }
+
+    /// An anchor as a pattern, its name the first group: of the line as it is typed, or as a
+    /// renderer holds it.
+    static Pattern anchor(String written) {
+        return Pattern.compile(Pattern.quote(written).replace("%s", "\\E([^\"]+)\\Q"));
+    }
+
+    /// Where a link leads: what stands between its round brackets.
+    static String leadsTo(String link) {
+        return link.substring(link.indexOf("](") + 2, link.length() - 1);
+    }
+
+    /// What each line says as text, a line each: nothing of the header, of a fence, and of a
+    /// comment, and a line without its `code`. A line of a quote is read without its mark.
+    static List<String> text(List<String> lines) {
+        List<String> text = new ArrayList<>();
+        int body = Pages.body(lines);
+        boolean inFence = false;
+        for (Line line : read(lines)) {
+            String shown = text.size() < body || !line.isShown() ? "" : line.shown();
+            shown = quoted(shown) ? unquoted(shown) : shown;
+            boolean fence = shown.startsWith(FENCE);
+            inFence ^= fence;
+            text.add(inFence || fence ? "" : withoutCode(shown));
+        }
+        return text;
+    }
+
+    private static String withoutCode(String line) {
+        String[] parts = line.split(String.valueOf(CODE), -1);
+        StringBuilder text = new StringBuilder();
+        for (int at = 0; at < parts.length; at += 2) {
+            text.append(parts[at]).append(' ');
+        }
+        return text.toString();
     }
 
     /// The lines a reader of the Markdown is shown: without its comments, `<!-- -->`. A line that
@@ -219,19 +261,26 @@ public final class Markdown {
     /// of the page says as the file writes it: its line breaks, its links, and its comments. A
     /// block is what stands between two empty lines, and a fence and a fold are one each. `says` is
     /// what a pull reads of lines of the file once a push wrote them, null where it reads none.
+    /// `unanchored` is what lines of the page say without their anchors, null where a block with an
+    /// anchor is the page's: a file that holds no anchor says such a block too.
     static List<String> withTheBlocksOf(
-            List<String> file, List<String> pulled, Function<List<String>, String> says) {
+            List<String> file,
+            List<String> pulled,
+            Function<List<String>, String> says,
+            Function<List<String>, String> unanchored) {
         List<List<String>> ours = blocks(file);
         List<List<String>> theirs = blocks(pulled);
         List<String> written = ours.stream().map(Markdown::said).toList();
         List<String> pushed = ours.stream().map(says).toList();
         List<String> held = theirs.stream().map(Markdown::said).toList();
+        List<String> bare = theirs.stream().map(unanchored).toList();
         boolean[][] same = new boolean[ours.size()][theirs.size()];
         int[][] common = new int[ours.size() + 1][theirs.size() + 1];
         for (int our = ours.size() - 1; our >= 0; our--) {
             for (int their = theirs.size() - 1; their >= 0; their--) {
-                String page = held.get(their);
-                same[our][their] = page.equals(written.get(our)) || page.equals(pushed.get(our));
+                same[our][their] =
+                        isOneOf(held.get(their), written.get(our), pushed.get(our))
+                                || isOneOf(bare.get(their), written.get(our), pushed.get(our));
                 common[our][their] =
                         same[our][their]
                                 ? 1 + common[our + 1][their + 1]
@@ -247,6 +296,9 @@ public final class Markdown {
                 asTheFileEnds = our == ours.size() - 1;
                 their++;
                 block(ours.get(our++), kept);
+            } else if ("".equals(bare.get(their))) {
+                // its anchors are all it says: a file that holds none writes no block for it
+                their++;
             } else if (our < ours.size() && common[our + 1][their] >= common[our][their + 1]) {
                 our++;
             } else {
@@ -263,12 +315,21 @@ public final class Markdown {
     /// The lines of a page as they are pulled into a file that changed too, as git merges: `base`
     /// is the page as the file last held it. A block only the page changed is the page's, a block
     /// only the file changed is the file's, and a block both changed stands between the marks.
+    /// `unanchored` is what lines of the page say without their anchors, null where it says none: a
+    /// block of the file that says so is one the file did not change.
     static List<String> merged(
             List<String> file,
             List<String> base,
             List<String> pulled,
-            Function<List<String>, String> says) {
-        return new Merge(blocks(file), blocks(base), blocks(pulled), says).lines();
+            Function<List<String>, String> says,
+            Function<List<String>, String> unanchored) {
+        return new Merge(blocks(file), blocks(base), blocks(pulled), says, unanchored).lines();
+    }
+
+    /// Whether what a block of the page says is what a block of the file says, as it is written or
+    /// as a push writes it.
+    private static boolean isOneOf(String page, String written, String pushed) {
+        return page != null && (page.equals(written) || page.equals(pushed));
     }
 
     /// The three sides of a merge, block by block: the file, the page as the file last held it, and
@@ -278,11 +339,12 @@ public final class Markdown {
         private final List<List<String>> theirs;
 
         /// what a block says: of the file as it is written and as a push writes it, of the page as
-        /// it was, and of the page as it is
+        /// it was, with its anchors and without, and of the page as it is
         private final List<String> written;
 
         private final List<String> pushed;
         private final List<String> then;
+        private final List<String> bare;
         private final List<String> held;
 
         /// for each block of the page as it was, the block of a side that says the same, and for
@@ -297,21 +359,29 @@ public final class Markdown {
                 List<List<String>> ours,
                 List<List<String>> was,
                 List<List<String>> theirs,
-                Function<List<String>, String> says) {
+                Function<List<String>, String> says,
+                Function<List<String>, String> unanchored) {
             this.ours = ours;
             this.theirs = theirs;
             written = ours.stream().map(Markdown::said).toList();
             pushed = ours.stream().map(says).toList();
             then = was.stream().map(Markdown::said).toList();
+            bare = was.stream().map(unanchored).toList();
             held = theirs.stream().map(Markdown::said).toList();
-            inOurs = along(then, ours.size(), this::oursSays);
-            inTheirs = along(then, theirs.size(), (their, page) -> page.equals(held.get(their)));
+            inOurs = along(then.size(), ours.size(), this::oursIsAsItWas);
+            inTheirs = along(then.size(), theirs.size(), this::theirsIsAsItWas);
             ofOurs = back(inOurs, ours.size());
             ofTheirs = back(inTheirs, theirs.size());
         }
 
         private boolean oursSays(int our, String page) {
-            return page.equals(written.get(our)) || page.equals(pushed.get(our));
+            return isOneOf(page, written.get(our), pushed.get(our));
+        }
+
+        /// A block of the file that says what the page said without its anchors is as it was: a
+        /// file that holds no anchor took none off.
+        private boolean oursIsAsItWas(int our, int at) {
+            return oursSays(our, then.get(at)) || oursSays(our, bare.get(at));
         }
 
         /// The merged lines: a block neither side changed as the file writes it, and between two of
@@ -367,7 +437,7 @@ public final class Markdown {
             for (int block = at; block < end; block++) {
                 boolean theirsChanged =
                         theirsInPlace && !theirsIsAsItWas(their + block - at, block);
-                boolean oursChanged = oursInPlace && !oursSays(our + block - at, then.get(block));
+                boolean oursChanged = oursInPlace && !oursIsAsItWas(our + block - at, block);
                 both |= theirsChanged && inOurs[block] < 0 || oursChanged && inTheirs[block] < 0;
             }
             if (theirsInPlace && !both) {
@@ -395,7 +465,7 @@ public final class Markdown {
             if (theirsIsAsItWas(their, at) || oursSays(our, held.get(their))) {
                 return ours.get(our);
             }
-            if (oursSays(our, then.get(at))) {
+            if (oursIsAsItWas(our, at)) {
                 return theirs.get(their);
             }
             return between(ours.subList(our, our + 1), theirs.subList(their, their + 1));
@@ -449,21 +519,22 @@ public final class Markdown {
 
     /// For each block of the page as it was, the block of a side that says the same, in the order
     /// of both, and -1 where the side has none: the longest run of blocks the two have in common.
-    private static int[] along(List<String> then, int side, BiPredicate<Integer, String> says) {
-        int[][] common = new int[then.size() + 1][side + 1];
-        for (int at = then.size() - 1; at >= 0; at--) {
+    /// `says` is whether a block of the side says what a block of the page as it was says.
+    private static int[] along(int was, int side, BiPredicate<Integer, Integer> says) {
+        int[][] common = new int[was + 1][side + 1];
+        for (int at = was - 1; at >= 0; at--) {
             for (int one = side - 1; one >= 0; one--) {
                 common[at][one] =
-                        says.test(one, then.get(at))
+                        says.test(one, at)
                                 ? 1 + common[at + 1][one + 1]
                                 : Math.max(common[at + 1][one], common[at][one + 1]);
             }
         }
-        int[] found = new int[then.size()];
+        int[] found = new int[was];
         int at = 0;
         int one = 0;
-        while (at < then.size()) {
-            if (one < side && says.test(one, then.get(at))) {
+        while (at < was) {
+            if (one < side && says.test(one, at)) {
                 found[at++] = one++;
             } else if (one < side && common[at][one + 1] > common[at + 1][one]) {
                 one++;

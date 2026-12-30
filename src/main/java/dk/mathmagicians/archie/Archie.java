@@ -161,7 +161,7 @@ public final class Archie {
 
             COMMANDS
               init:        Set this folder up: write archie.yaml, and turn a section on or off
-              lint:        Lint archie.yaml and the sources it names: a line per finding, or nothing
+              lint:        Lint archie.yaml, its pages, its sources: a line per finding, or nothing
               wrapper:     Write archiew into this folder: ./archiew runs archie without an install
               ----
               adr:         Keep the architecture decision records: list, add, review, decide, update, diff
@@ -748,8 +748,8 @@ public final class Archie {
         return build.getProperty(VERSION_OF_THE_BUILD);
     }
 
-    /// A file as git names it: from the folder the tool runs in, with slashes.
-    static String path(Path folder, Path file) {
+    /// A file as git names it, and as a link of a file does: from the folder, with slashes.
+    public static String path(Path folder, Path file) {
         return folder.relativize(file).toString().replace('\\', '/');
     }
 

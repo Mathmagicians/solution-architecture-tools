@@ -21,7 +21,12 @@ import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.widenedFold;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.widenedTable;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.withAnId;
 import static dk.mathmagicians.archie.atlassian.ConfluenceFixtures.written;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.anchor;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.anchorLink;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.codeOf;
+import static dk.mathmagicians.archie.atlassian.StorageFixtures.ofTheEditor;
 import static dk.mathmagicians.archie.atlassian.Trench.FLOW;
+import static dk.mathmagicians.archie.atlassian.Trench.THE_RUNG;
 import static dk.mathmagicians.archie.atlassian.Trench.UP;
 import static dk.mathmagicians.archie.atlassian.Trench.WE_DIG_A_WAY;
 import static dk.mathmagicians.archie.atlassian.Trench.WHY;
@@ -48,11 +53,113 @@ class KeptTest {
         String ours = FLOW.file();
         String sum = FLOW.checksum();
         String drawnAgain = drawn(ours, Trench.ANOTHER_CHECKSUM, FLOW.width(), FLOW.height());
-        String before = updated(ConfluenceFixtures.THAT_DAY);
-        String after = updated(Plan.DAY.format(WRITTEN_ON.plusDays(1)));
+        String thatDay = ConfluenceFixtures.THAT_DAY;
+        String theDayAfter = Plan.DAY.format(WRITTEN_ON.plusDays(1));
+        String before = updated(thatDay);
+        String after = updated(theDayAfter);
+        String sign = row(TD, Trench.SIGN, Trench.MEANS);
         String asItIs = asHeld(withAnId(why), withAnId(upInBold), widenedTable(signs), emptyLine());
         String dated = asHeld(before, withAnId(up));
+        String rung = ofTheEditor(anchor(THE_RUNG));
+        String step = ofTheEditor(anchor(UP));
+        String whyWithItsRung = withAnId(heading(WHY + rung));
+        String upToTheRung = withAnId(paragraph(WE_DIG_A_WAY.formatted(anchorLink(THE_RUNG, UP))));
+        String upToAnAddress =
+                paragraph(WE_DIG_A_WAY.formatted(StorageFixtures.link(Trench.AN_ADDRESS, UP)));
+        String upToTheRungOfTheLadder =
+                withAnId(
+                        paragraph(
+                                WE_DIG_A_WAY.formatted(
+                                        anchorLink(THE_RUNG, Trench.LADDER.title(), UP))));
         return Stream.of(
+                Arguments.of(
+                        "an anchor of a heading stays where its file holds none and another line"
+                                + " changes",
+                        asHeld(whyWithItsRung, withAnId(down)),
+                        why + up,
+                        written(whyWithItsRung, up)),
+                Arguments.of(
+                        "an anchor on a line of its own stays where its file holds none",
+                        asHeld(paragraph(rung), withAnId(why), withAnId(down)),
+                        why + up,
+                        written(paragraph(rung), withAnId(why), up)),
+                Arguments.of(
+                        "a link to an anchor stays where its file holds the words of it and"
+                                + " another line changes",
+                        asHeld(upToTheRung, withAnId(climb)),
+                        up + rest,
+                        written(upToTheRung, rest)),
+                Arguments.of(
+                        "a link to an anchor of another page stays on its one word where another"
+                                + " line changes",
+                        asHeld(upToTheRungOfTheLadder, withAnId(climb)),
+                        up + rest,
+                        written(upToTheRungOfTheLadder, rest)),
+                Arguments.of(
+                        "an anchor the file places in a heading is written",
+                        asHeld(withAnId(why), withAnId(up)),
+                        heading(WHY + anchor(THE_RUNG)) + up,
+                        written(heading(WHY + anchor(THE_RUNG)), withAnId(up))),
+                Arguments.of(
+                        "an anchor its file holds none of stays in the heading written in its"
+                                + " place, after its words",
+                        asHeld(whyWithItsRung, withAnId(up)),
+                        heading(Trench.WHY_UPWARDS) + up,
+                        written(heading(Trench.WHY_UPWARDS + rung), withAnId(up))),
+                Arguments.of(
+                        "an anchor in a cell stays after its words where another cell changes",
+                        asHeld(table(row(TD, UP + rung, Trench.THE_WAY_OUT))),
+                        table(row(TD, UP, Trench.DOWN)),
+                        table(row(TD, UP + rung, Trench.DOWN))),
+                Arguments.of(
+                        "a link to an anchor stays on its words where the line around them"
+                                + " changes",
+                        asHeld(upToTheRung),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(UP)),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(anchorLink(THE_RUNG, UP)))),
+                Arguments.of(
+                        "a link to an anchor the file holds is written once where its line"
+                                + " changes",
+                        asHeld(upToTheRung),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(anchorLink(THE_RUNG, UP))),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(anchorLink(THE_RUNG, UP)))),
+                Arguments.of(
+                        "a link to an anchor gives way to the link its file writes on its words",
+                        asHeld(upToTheRung),
+                        upToAnAddress,
+                        upToAnAddress),
+                Arguments.of(
+                        "an anchor on a line of its own stays above the code written under it",
+                        asHeld(paragraph(rung), codeOf(Trench.BASH, UP)),
+                        codeOf(Trench.BASH, Trench.DOWN),
+                        written(paragraph(rung), codeOf(Trench.BASH, Trench.DOWN))),
+                Arguments.of(
+                        "two anchors stay each in the heading written in its place",
+                        asHeld(whyWithItsRung, withAnId(heading(Trench.SIGN + step))),
+                        heading(Trench.WHY_UPWARDS) + heading(Trench.MEANS),
+                        written(heading(Trench.WHY_UPWARDS + rung), heading(Trench.MEANS + step))),
+                Arguments.of(
+                        "an anchor in a cell stays in its cell where the words of that cell"
+                                + " change",
+                        asHeld(table(row(TD, UP + rung, Trench.THE_WAY_OUT))),
+                        table(row(TD, Trench.DOWN, Trench.THE_WAY_OUT)),
+                        table(row(TD, Trench.DOWN + rung, Trench.THE_WAY_OUT))),
+                Arguments.of(
+                        "an anchor that opens a line stays before the words written in its place",
+                        asHeld(withAnId(paragraph(rung + WE_DIG_A_WAY.formatted(UP)))),
+                        down,
+                        paragraph(rung + WE_DIG_A_WAY.formatted(Trench.DOWN))),
+                Arguments.of(
+                        "an anchor on a line of its own stays above the table the day is written"
+                                + " into",
+                        asHeld(paragraph(rung), table(sign, updated(TD, thatDay)), withAnId(down)),
+                        table(sign, updated(TD, theDayAfter)) + up,
+                        written(paragraph(rung), table(sign, updated(TD, theDayAfter)), up)),
+                Arguments.of(
+                        "an anchor goes with its heading where the file has nothing in its place",
+                        asHeld(whyWithItsRung, withAnId(up)),
+                        up,
+                        written(withAnId(up))),
                 Arguments.of(
                         "a page that says what its file says is as Confluence holds it, an empty"
                                 + " element included",

@@ -11,6 +11,7 @@
 
 ## Where we are
 
-The plan to get out is The Way Out, and every decision on the way is in the Decision Log.
+The plan to get out is The Way Out, [the ladder](the-way-out.md#the-ladder) is its second step, and every
+decision on the way is in the Decision Log.
 
 ## Pages

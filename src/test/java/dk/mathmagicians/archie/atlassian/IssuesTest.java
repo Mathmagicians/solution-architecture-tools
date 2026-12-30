@@ -11,14 +11,21 @@ import static dk.mathmagicians.archie.atlassian.FileFixtures.printed;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.tabbed;
 import static dk.mathmagicians.archie.atlassian.FileFixtures.title;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.A_JQL;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.BLOCKS;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.DUPLICATES;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.FOLDER;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.LADDER;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.RELATES;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.RUNG;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.WATER;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.comment;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.inwardFrom;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.issueType;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.issues;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.link;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.linkTypes;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.move;
+import static dk.mathmagicians.archie.atlassian.IssueFixtures.outwardTo;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.queuedAs;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.taking;
 import static dk.mathmagicians.archie.atlassian.IssueFixtures.task;
@@ -37,6 +44,7 @@ import static dk.mathmagicians.archie.atlassian.StandInSite.PUT;
 import static dk.mathmagicians.archie.atlassian.StandInSite.call;
 import static dk.mathmagicians.archie.atlassian.StandInSite.sent;
 import static dk.mathmagicians.archie.atlassian.Trench.BUILD;
+import static dk.mathmagicians.archie.atlassian.Trench.COMPONENTS;
 import static dk.mathmagicians.archie.atlassian.Trench.CUT;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEP;
 import static dk.mathmagicians.archie.atlassian.Trench.DEEPER;
@@ -46,6 +54,7 @@ import static dk.mathmagicians.archie.atlassian.Trench.IN_PROGRESS;
 import static dk.mathmagicians.archie.atlassian.Trench.ISSUES;
 import static dk.mathmagicians.archie.atlassian.Trench.LABELLED;
 import static dk.mathmagicians.archie.atlassian.Trench.LABELS;
+import static dk.mathmagicians.archie.atlassian.Trench.OF_COMPONENTS;
 import static dk.mathmagicians.archie.atlassian.Trench.PUMP;
 import static dk.mathmagicians.archie.atlassian.Trench.STORY;
 import static dk.mathmagicians.archie.atlassian.Trench.STORY_ID;
@@ -62,6 +71,7 @@ import dk.mathmagicians.archie.atlassian.Issues.Field;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -96,6 +106,7 @@ class IssuesTest {
                         issueType(STORY_ID, STORY, Trench.LEVEL, false),
                         issueType(Trench.EPIC_ID, Trench.EPIC, Trench.ABOVE, false),
                         issueType(Trench.SUB_TASK_ID, Trench.SUB_TASK, Trench.BELOW, true)));
+        jira.answers(Issues.LINK_TYPES, linkTypes(BLOCKS, RELATES));
     }
 
     private Issues tool() {
@@ -198,7 +209,29 @@ class IssuesTest {
                                 .project(PROJECT)
                                 .type(STORY)
                                 .fields(),
-                        file(header(named), theTrench())));
+                        file(header(named), theTrench())),
+                Arguments.of(
+                        "the header names the components, a comma between them",
+                        file(header(Issues.COMPONENTS, OF_COMPONENTS), theTrench()),
+                        created(Issues.TASK, DIG),
+                        theTrenchAsSent(DEEP, List.of())
+                                .components(COMPONENTS)
+                                .project(PROJECT)
+                                .type(Issues.TASK)
+                                .fields(),
+                        file(
+                                header(Issues.KEY, key(1), Issues.COMPONENTS, OF_COMPONENTS),
+                                theTrench())),
+                Arguments.of(
+                        "the header names the parent of an issue no folder gives one",
+                        file(header(Issues.PARENT, key(9)), theTrench()),
+                        created(Issues.TASK, DIG),
+                        theTrenchAsSent(DEEP, List.of())
+                                .parent(key(9))
+                                .project(PROJECT)
+                                .type(Issues.TASK)
+                                .fields(),
+                        file(header(Issues.KEY, key(1), Issues.PARENT, key(9)), theTrench())));
     }
 
     @ParameterizedTest(name = BY_ITS_RULE)
@@ -293,6 +326,17 @@ class IssuesTest {
                         List.of(Issues.ASSIGNEE, GRETA.name()),
                         theTrench(),
                         changed),
+                Arguments.of(
+                        "its components",
+                        List.of(Issues.COMPONENTS, OF_COMPONENTS),
+                        theTrench(),
+                        changed),
+                Arguments.of("its parent", List.of(Issues.PARENT, key(9)), theTrench(), changed),
+                Arguments.of(
+                        "a link of its header",
+                        List.of(BLOCKS.outward(), key(2)),
+                        theTrench(),
+                        changed),
                 Arguments.of("its summary", List.of(), anIssue(moat, DEEP), updated(key(1), moat)));
     }
 
@@ -328,6 +372,99 @@ class IssuesTest {
         assertEquals(
                 List.of(call(PUT, of(key(1))), call(PUT, Issues.PROPERTY.formatted(key(1)))),
                 jira.sentTo());
+    }
+
+    static Stream<Arguments> aLineOfAHeaderAndTheLinksItSets() {
+        return Stream.of(
+                Arguments.of(
+                        "the words of the outward end: the issue it names is the outward one",
+                        BLOCKS.outward(),
+                        key(2),
+                        List.of(link(BLOCKS, key(1), key(2)))),
+                Arguments.of(
+                        "the words of the inward end: the issue it names is the inward one",
+                        BLOCKS.inward(),
+                        key(2),
+                        List.of(link(BLOCKS, key(2), key(1)))),
+                Arguments.of(
+                        "words both ends are shown by: the issue it names is the outward one",
+                        RELATES.outward(),
+                        key(2),
+                        List.of(link(RELATES, key(1), key(2)))),
+                Arguments.of(
+                        "the words in another case",
+                        BLOCKS.outward().toUpperCase(Locale.ROOT),
+                        key(2),
+                        List.of(link(BLOCKS, key(1), key(2)))),
+                Arguments.of(
+                        "several issues, a space between them: a link each",
+                        BLOCKS.outward(),
+                        String.join(" ", key(2), key(3)),
+                        List.of(link(BLOCKS, key(1), key(2)), link(BLOCKS, key(1), key(3)))));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("aLineOfAHeaderAndTheLinksItSets")
+    void aPushSetsTheLinksTheHeaderOfANewIssueNamesAfterItIsCreated(
+            String rule, String words, String named, List<Map<String, Object>> links)
+            throws IOException {
+        issue(TRENCH.file(), file(header(words, named), theTrench()));
+
+        tool().plan(null, true);
+
+        List<String> calls = new ArrayList<>(List.of(call(POST, Issues.ISSUE)));
+        links.forEach(link -> calls.add(call(POST, Issues.LINK_ISSUES)));
+        calls.add(call(PUT, Issues.PROPERTY.formatted(key(1))));
+        assertEquals(calls, jira.sentTo());
+        assertEquals(links.stream().map(JsonFixtures::node).toList(), theLinksSet());
+    }
+
+    /// The links a push set, in the order it set them.
+    private List<JsonNode> theLinksSet() {
+        return jira.sent.stream()
+                .filter(one -> one.path().equals(Issues.LINK_ISSUES))
+                .map(StandInSite.Sent::body)
+                .toList();
+    }
+
+    static Stream<Arguments> theLinksAnIssueHasAndTheOnesAPushSets() {
+        Map<String, Object> blocks = link(BLOCKS, key(1), key(2));
+        Map<String, Object> relates = link(RELATES, key(1), key(3));
+        return Stream.of(
+                Arguments.of(
+                        "a link the issue has is not set again",
+                        List.of(outwardTo(BLOCKS, key(2))),
+                        List.of(relates)),
+                Arguments.of(
+                        "a link shown by the same words at both ends is there at either end",
+                        List.of(inwardFrom(RELATES, key(3))),
+                        List.of(blocks)),
+                Arguments.of(
+                        "a link to the same issue at its other end is another link",
+                        List.of(inwardFrom(BLOCKS, key(2))),
+                        List.of(blocks, relates)),
+                Arguments.of(
+                        "a link no line names stays as it is",
+                        List.of(outwardTo(BLOCKS, key(9))),
+                        List.of(blocks, relates)));
+    }
+
+    @ParameterizedTest(name = BY_ITS_RULE)
+    @MethodSource("theLinksAnIssueHasAndTheOnesAPushSets")
+    void aPushSetsTheLinksAnIssueHasNotAndRemovesNone(
+            String rule, List<Map<String, Object>> has, List<Map<String, Object>> set)
+            throws IOException {
+        String[] named = {Issues.KEY, key(1), BLOCKS.outward(), key(2), RELATES.outward(), key(3)};
+        issue(TRENCH.file(), file(header(named), theTrench()));
+        jira.answers(Issues.LINKED.formatted(key(1)), IssueFixtures.issue().links(has).fields());
+
+        tool().plan(null, true);
+
+        List<String> calls = new ArrayList<>(List.of(call(PUT, of(key(1)))));
+        set.forEach(link -> calls.add(call(POST, Issues.LINK_ISSUES)));
+        calls.add(call(PUT, Issues.PROPERTY.formatted(key(1))));
+        assertEquals(calls, jira.sentTo());
+        assertEquals(set.stream().map(JsonFixtures::node).toList(), theLinksSet());
     }
 
     @Test
@@ -407,7 +544,34 @@ class IssuesTest {
                                 issues ->
                                         Issues.PARENT_FIRST.formatted(
                                                 issues.resolve(RUNG.file()),
-                                                issues.resolve(LADDER.file())))));
+                                                issues.resolve(LADDER.file())))),
+                Arguments.of(
+                        "a parent in the header of an issue in the folder of another",
+                        Map.of(
+                                LADDER.file(),
+                                LADDER.text(),
+                                RUNG.file(),
+                                file(header(Issues.PARENT, key(9)), title(CUT))),
+                        null,
+                        refusal(
+                                issues ->
+                                        Issues.TWO_PARENTS.formatted(
+                                                issues.resolve(RUNG.file()),
+                                                issues.resolve(LADDER.file())))),
+                Arguments.of(
+                        "words no link of the site is shown by",
+                        Map.of(TRENCH.file(), file(header(DUPLICATES, key(2)), theTrench())),
+                        null,
+                        refusal(
+                                issues ->
+                                        Issues.NO_LINK.formatted(
+                                                issues.resolve(TRENCH.file()),
+                                                DUPLICATES,
+                                                Refused.listed(
+                                                        List.of(
+                                                                BLOCKS.outward(),
+                                                                BLOCKS.inward(),
+                                                                RELATES.outward()))))));
     }
 
     @ParameterizedTest(name = BY_ITS_RULE)
@@ -429,7 +593,8 @@ class IssuesTest {
     static Stream<Arguments> anIssueOfJiraAndWhatIsShown() {
         return Stream.of(
                 Arguments.of(
-                        "its type, status, parent, labels, assignee, summary, and description",
+                        "its type, status, parent, labels, assignee, components, and links, each"
+                                + " as a header names it, its summary, and its description",
                         IssueFixtures.issue()
                                 .summary(DIG)
                                 .description(DEEP)
@@ -438,18 +603,28 @@ class IssuesTest {
                                 .parent(key(1))
                                 .labels(LABELS)
                                 .assignee(GRETA.shown(), GRETA.account())
+                                .components(COMPONENTS)
+                                .links(
+                                        List.of(
+                                                outwardTo(BLOCKS, key(3)),
+                                                inwardFrom(RELATES, key(5)),
+                                                outwardTo(BLOCKS, key(4))))
                                 .fields(),
                         printed(
                                 Issues.ISSUE_LINE.formatted(key(2), STORY, IN_PROGRESS),
                                 Issues.PARENT_LINE.formatted(key(1)),
                                 Issues.LABELS_LINE.formatted(LABELLED),
                                 Issues.ASSIGNEE_LINE.formatted(GRETA.shown(), GRETA.account()),
+                                Pages.SAYS.formatted(Issues.COMPONENTS, OF_COMPONENTS),
+                                Pages.SAYS.formatted(
+                                        BLOCKS.outward(), String.join(" ", key(3), key(4))),
+                                Pages.SAYS.formatted(RELATES.inward(), key(5)),
                                 "",
                                 title(DIG),
                                 "",
                                 DEEP)),
                 Arguments.of(
-                        "a dash where it has no parent and no assignee",
+                        "a dash where it has no parent and no assignee, and no line for a link",
                         IssueFixtures.issue()
                                 .summary(DIG)
                                 .description(null)
@@ -463,6 +638,7 @@ class IssuesTest {
                                 Issues.PARENT_LINE.formatted(Issues.NONE),
                                 Issues.LABELS_LINE.formatted(""),
                                 Issues.ASSIGNEE_LINE.formatted(Issues.NONE, ""),
+                                Pages.SAYS.formatted(Issues.COMPONENTS, ""),
                                 "",
                                 title(DIG),
                                 "",

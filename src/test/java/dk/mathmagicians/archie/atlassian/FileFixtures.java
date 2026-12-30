@@ -31,7 +31,7 @@ public final class FileFixtures {
     }
 
     /// The name of a file of Markdown: its folders, and the file.
-    static String md(String... parts) {
+    public static String md(String... parts) {
         return path(parts) + Pages.MD;
     }
 
@@ -129,8 +129,19 @@ public final class FileFixtures {
         return "`%s`".formatted(text);
     }
 
-    static String link(String label, String address) {
+    public static String link(String label, String address) {
         return FromStorage.LINKED.formatted(label, address);
+    }
+
+    /// An anchor, the place of a page a link leads to, by its name.
+    static String anchor(String name) {
+        return Markdown.ANCHOR.formatted(name);
+    }
+
+    /// Where a link to an anchor leads: the file of its page, none for the page that links, and the
+    /// name of the anchor.
+    public static String anchorOf(String file, String name) {
+        return file + Markdown.AT_ANCHOR + name;
     }
 
     /// The name of a page in double brackets: a link to it.

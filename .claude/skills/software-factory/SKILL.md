@@ -1,6 +1,6 @@
 ---
 name: software-factory
-description: The line a change moves down, from a rule of the plan to a release that runs, and the gate it passes at each station - Examples agreed, Spec signed, Spec green, In production, and the done gate every piece of work passes before it is reported. Use before the word done, fixed, ready, works, or green is written, in a reply, a plan file, or a message to a peer, when a task, a fix, a refactor, a plumbing step, a document, or a skill is finished, when a defect is found, before a finding is listed, before a sweep starts, when a gate is presented, signed, moved, or skipped, when a peer or a subagent reports done, and when a run turns red. The plan-and-supervise skill holds the method, each phase skill the checks of its gate, the review-standard skill the review; this skill holds that nothing passes a gate without the evidence of a run.
+description: The line a change moves down, from a rule of the plan to a release that runs, and the gate it passes at each station - Examples agreed, Spec signed, Spec green, In production, and the done gate every piece of work passes before it is reported. Use before the word done, fixed, ready, works, or green is written, in a reply, a plan file, or a message to a peer, when a task, a fix, a refactor, a plumbing step, a document, or a skill is finished, when a defect is found, before a finding is listed, before a sweep starts, when a gate is presented, signed, moved, or skipped, when a peer or a subagent reports done, when a run turns red, and when a change touches what a file of a page or an issue holds, what a pull reads, or what a push writes. The plan-and-supervise skill holds the method, each phase skill the checks of its gate, the review-standard skill the review; this skill holds that nothing passes a gate without the evidence of a run, and the round trip a pull and a push never break.
 ---
 
 # Software factory
@@ -53,6 +53,7 @@ document, a skill. A check that does not apply is named as such in the report, n
 | The shape | a part that gets a new shape, a class, a fixture, a format, a target, has its brief and its yes before it is built | the brief, and the yes | the `archie-brief` skill |
 | The rule | a behaviour stands in the plan before its code | the entry of the plan | the `plan-and-supervise` and `orchestrator` skills |
 | Test first | each behaviour has a test that was red for the reason the behaviour was missing, and is green | the test, by its name | the `testing` skill |
+| The round trip | a change to what a file of a page or an issue holds, what a pull reads, or what a push writes holds every row of The round trip | the test of each row, by its name | this skill, The round trip |
 | The build | `make check` on the tree as it is: the format, a compile without a warning, the unit tests, the jar | the test line | `CLAUDE.md`, The test line |
 | The standards | every file the change touches holds the `archie-dry`, `testing`, `code-comments`, and `voice` skills, as a whole, and the diff has no finding above Minor | "no findings", or each finding with its fix | the `review-standard` skill |
 | The kind | the defect the work fixes is gone from the whole tree, and so is each defect a check found on the way | the search, as the command that was run, and what it printed | this skill, A defect and its kind |
@@ -65,6 +66,32 @@ document, a skill. A check that does not apply is named as such in the report, n
 - The standards are checked by reading every changed file in full, and by the search the `review-standard` skill
   names. A look at the diff alone misses the copy in the file next to it.
 - What a check found is fixed before the gate, unasked, in the change and beside it: A defect and its kind.
+
+## The round trip
+
+`archie confluence` and `archie jira` keep a page and an issue in two places, and their design is one rule: a
+pull and then a push change no page, and a push loses nothing a page holds. It is never asked, and never
+traded: every change to what a file holds, what a pull reads, or what a push writes is held to it, in its map
+before it is built and by a test before it is reported. The README, Confluence, says the rule as its user reads
+it.
+
+| The file | Its page | Holds |
+|---|---|---|
+| holds what the change brings | holds it too, and nobody edited | a pull gives the file back character by character, and a push writes no version |
+| is of the release before, and holds none of it | holds it | `status` and `diff` have no line, a pull leaves no mark, and a push takes nothing off the page |
+| is of the release before, another line changed | holds it | a push writes that line, and the rest stays as Confluence holds it |
+| is of the release before, the words around it changed | holds it | it stays in the element written in its place, or the push is refused and names it |
+| is of the release before | was edited by a colleague where it stands | a pull brings the edit with it, and leaves no mark |
+| had it taken out | holds it | what the map says, as a rule with its example |
+
+- The file of the release before is the case a change breaks: a pull that reads more reads from the page what no
+  file holds yet. Its rows are examples of the map, the `discovery` skill, and cases of `RoundTripTest`,
+  `KeptTest`, and `PlanTest`, red before the code.
+- The rows are played through each command that reads both places: `status`, `diff`, `pull`, and `push`.
+- What a file cannot hold stays on the page. Where its element is written, it is carried to the element written
+  in its place, as a comment is, `Kept.carried`, or the push is refused. It is never dropped without a line.
+- A row that does not hold is a defect, fixed as its kind. A row that cannot hold is a question of the map, with
+  its facts, before the code is written.
 
 ## A defect and its kind
 

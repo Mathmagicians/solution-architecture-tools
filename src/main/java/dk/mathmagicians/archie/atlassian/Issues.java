@@ -15,14 +15,17 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import tools.jackson.databind.JsonNode;
 
 /// The issues of a folder against the issues of a project of Jira. A `.md` file is an issue: its
-/// header names the issue of Jira, its type, its labels, its priority, and its assignee, its `# `
-/// line is the summary, and the rest the description. A folder is an issue with children,
-/// `<folder>/<folder>.md`, the parent in Jira of every other file and folder in it. An issue is the
-/// same when the property the last push left on it holds the hash of what the file gives now.
+/// header names the issue of Jira, its type, its labels, its priority, its assignee, its
+/// components, its parent, and its links, its `# ` line is the summary, and the rest the
+/// description. A folder is an issue with children, `<folder>/<folder>.md`, the parent in Jira of
+/// every other file and folder in it. An issue is the same when the property the last push left on
+/// it holds the hash of what the file gives now.
 final class Issues {
 
     /// the property a push leaves on an issue: the hash of what it wrote
@@ -35,7 +38,21 @@ final class Issues {
     static final String LABELS = "labels";
     static final String PRIORITY = "priority";
     static final String ASSIGNEE = "assignee";
+    static final String COMPONENTS = "components";
+    static final String PARENT = "parent";
     static final String SYNC = "jira-sync";
+
+    /// a line of a header with another key, which names issues, is a link
+    private static final List<String> KEYS =
+            List.of(KEY, TYPE, LABELS, PRIORITY, ASSIGNEE, COMPONENTS, PARENT, SYNC);
+
+    /// the key of an issue, and what the line of a link names: keys, a space between them
+    private static final String A_KEY = "[A-Z][A-Z0-9_]*-\\d+";
+
+    private static final Pattern ISSUES_NAMED = Pattern.compile(A_KEY + "( +" + A_KEY + ")*");
+
+    /// between the components a header names: a name holds a space
+    static final String AND = ",";
 
     /// the type of an issue whose file names none
     static final String TASK = "Task";
@@ -45,6 +62,11 @@ final class Issues {
     static final String PROPERTY = OF_KEY + "/properties/" + HASH;
     static final String TRANSITIONS = OF_KEY + "/transitions";
     static final String COMMENTS = OF_KEY + "/comment";
+
+    /// a link between two issues, and the types of link a site has
+    static final String LINK_ISSUES = ISSUE + "Link";
+
+    static final String LINK_TYPES = LINK_ISSUES + "Type";
 
     /// The names Jira has for the parts of what it is sent and of what it answers.
     interface Field {
@@ -65,6 +87,19 @@ final class Issues {
         String ASSIGNEE = "assignee";
         String ACCOUNT = "accountId";
         String DISPLAY_NAME = "displayName";
+        String COMPONENTS = "components";
+
+        /// of a link of an issue: its type, the words each end is shown by, and the issue at an end
+        String LINKS = "issuelinks";
+
+        String LINK_TYPE = "type";
+        String INWARD = "inward";
+        String OUTWARD = "outward";
+        String INWARD_ISSUE = "inwardIssue";
+        String OUTWARD_ISSUE = "outwardIssue";
+
+        /// of the types of link of a site
+        String LINK_TYPES = "issueLinkTypes";
 
         /// of a comment
         String BODY = "body";
@@ -136,7 +171,12 @@ final class Issues {
                             Field.STATUS,
                             Field.PARENT,
                             Field.LABELS,
-                            Field.ASSIGNEE);
+                            Field.ASSIGNEE,
+                            Field.COMPONENTS,
+                            Field.LINKS);
+
+    /// an issue with the links it has
+    static final String LINKED = OF_KEY + "?" + asked(Field.LINKS);
 
     static final String DESCRIBED = OF_KEY + "?" + asked(Field.DESCRIPTION);
     static final String TYPED = OF_KEY + "?" + asked(Field.TYPE, Field.PARENT);
@@ -179,6 +219,9 @@ final class Issues {
     static final String NO_ASSIGNEE = "%s: assignee %s is not in %s";
     static final String HANGS_ON_NO_ISSUE = "%s: jira-sync: children needs jira-key";
     static final String PARENT_FIRST = "%s: its parent is not in Jira, push it first: %s";
+    static final String TWO_PARENTS =
+            "%s: its header names a parent, and its folder gives it one: %s";
+    static final String NO_LINK = "%s: no link says %s; a link of the site says: %s";
     static final String NO_TRANSITION = "%s: no transition to %s; it can go to: %s";
 
     static final String NO_TYPE = "%s has no issue type %s";
@@ -187,6 +230,29 @@ final class Issues {
 
     /// An issue of the folder: its file, and the file of its parent, none at the top.
     private record Issue(Path file, Path parent) {}
+
+    /// A link of an issue: the name of its type, whether the other issue is at its outward end, and
+    /// the key of that issue. Jira shows a link by the words of the end the other issue is at, so
+    /// `blocks: TRENCH-2` has TRENCH-2 at the outward end.
+    private record Link(String type, boolean outward, String other) {
+
+        /// The link as it is sent, from the issue of the key.
+        Map<String, Object> from(String key) {
+            Map<String, Object> link = new LinkedHashMap<>();
+            link.put(Field.LINK_TYPE, Map.of(Field.NAME, type));
+            link.put(Field.INWARD_ISSUE, Map.of(Field.KEY, outward ? key : other));
+            link.put(Field.OUTWARD_ISSUE, Map.of(Field.KEY, outward ? other : key));
+            return link;
+        }
+
+        /// The link as the hash of its issue takes it.
+        String hashed() {
+            return String.join(" ", type, outward ? Field.OUTWARD : Field.INWARD, other);
+        }
+    }
+
+    /// the types of link of the site, read once, by the first header that names a link
+    private List<JsonNode> linkTypes;
 
     private final Site site;
     private final Path folder;
@@ -222,6 +288,9 @@ final class Issues {
         for (Issue issue : issues) {
             if (Pages.title(issue.file()).isEmpty()) {
                 throw new Refused(NO_SUMMARY, issue.file());
+            }
+            if (issue.parent() != null && !header(issue.file(), PARENT).isEmpty()) {
+                throw new Refused(TWO_PARENTS, issue.file(), issue.parent());
             }
         }
         if (only != null) {
@@ -265,19 +334,32 @@ final class Issues {
             keys.put(file, key);
             return 0;
         }
-        String parentKey = "";
+        String parentKey = header(file, PARENT);
         if (issue.parent() != null) {
             parentKey = keys.getOrDefault(issue.parent(), header(issue.parent(), KEY));
             if (parentKey.isEmpty()) {
                 throw new Refused(PARENT_FIRST, file, issue.parent());
             }
         }
+        List<String> components =
+                Stream.of(header(file, COMPONENTS).split(AND))
+                        .map(String::strip)
+                        .filter(name -> !name.isEmpty())
+                        .toList();
+        List<Link> links = links(file);
         String description = Wiki.render(file);
         String hashed =
                 String.join("\n", summary, type, labels, priority, parentKey) + "\n" + description;
         // an issue without assignee keeps the hash it had
         if (!assigneeId.isEmpty()) {
             hashed += "assignee: " + assigneeId + "\n";
+        }
+        // and so does one whose header names no component and no link
+        if (!components.isEmpty()) {
+            hashed += Pages.SAYS.formatted(COMPONENTS, String.join(AND, components)) + "\n";
+        }
+        for (Link link : links) {
+            hashed += link.hashed() + "\n";
         }
         String hash = sha256(hashed);
 
@@ -294,10 +376,16 @@ final class Issues {
         if (!parentKey.isEmpty() && !parentKey.startsWith(Pages.NEW)) {
             fields.put(Field.PARENT, Map.of(Field.KEY, parentKey));
         }
+        if (!components.isEmpty()) {
+            fields.put(
+                    Field.COMPONENTS,
+                    components.stream().map(name -> Map.of(Field.NAME, name)).toList());
+        }
 
         int said = 1;
         String remoteHash = "";
-        if (key.isEmpty()) {
+        boolean created = key.isEmpty();
+        if (created) {
             out.println(CREATE.formatted(type, summary));
             if (push) {
                 fields.put(Field.PROJECT, Map.of(Field.KEY, project));
@@ -330,12 +418,98 @@ final class Issues {
         }
         keys.put(file, key);
         if (push && !remoteHash.equals(hash)) {
+            link(key, links, created);
             site.send(Site.PUT, PROPERTY.formatted(key), hash);
         }
         return said;
     }
 
-    /// An issue of Jira: its type, status, parent, labels, assignee, summary, and description.
+    /// The links the header of a file names: a line whose key is none of the tool's and whose value
+    /// is issues. Its key is the words the site shows a link by, in any case.
+    private List<Link> links(Path file) {
+        List<Link> links = new ArrayList<>();
+        List<String> lines = Text.lines(file);
+        for (int at = 1; at < Pages.body(lines) - 1; at++) {
+            String line = lines.get(at);
+            int colon = line.indexOf(':');
+            if (colon < 0) {
+                continue;
+            }
+            String words = line.substring(0, colon).strip();
+            String named = line.substring(colon + 1).strip();
+            if (KEYS.contains(words) || !ISSUES_NAMED.matcher(named).matches()) {
+                continue;
+            }
+            for (String other : named.split(" +")) {
+                Link link = shownBy(file, words, other);
+                if (!links.contains(link)) {
+                    links.add(link);
+                }
+            }
+        }
+        return links;
+    }
+
+    /// The link to the other issue that the words show: by the first type one end of which they
+    /// show, the outward end before the inward, so a type both ends show alike has one direction.
+    private Link shownBy(Path file, String words, String other) {
+        if (linkTypes == null) {
+            linkTypes = new ArrayList<>();
+            site.get(LINK_TYPES).path(Field.LINK_TYPES).forEach(linkTypes::add);
+        }
+        List<String> shown = new ArrayList<>();
+        for (JsonNode type : linkTypes) {
+            String outward = Site.text(type.path(Field.OUTWARD));
+            String inward = Site.text(type.path(Field.INWARD));
+            if (outward.equalsIgnoreCase(words) || inward.equalsIgnoreCase(words)) {
+                return new Link(
+                        Site.text(type.path(Field.NAME)), outward.equalsIgnoreCase(words), other);
+            }
+            shown.add(outward);
+            if (!inward.equals(outward)) {
+                shown.add(inward);
+            }
+        }
+        throw new Refused(NO_LINK, file, words, Refused.listed(shown));
+    }
+
+    /// Sets the links the issue has not, and removes none. An issue just created has none.
+    private void link(String key, List<Link> named, boolean created) {
+        if (named.isEmpty()) {
+            return;
+        }
+        Set<Link> has =
+                created
+                        ? Set.of()
+                        : linksOf(site.get(LINKED.formatted(key)).path(Field.FIELDS)).keySet();
+        for (Link link : named) {
+            if (!has.contains(link)) {
+                site.send(Site.POST, LINK_ISSUES, link.from(key));
+            }
+        }
+    }
+
+    /// The links Jira answers an issue has, in its order, each with the words it is shown by: the
+    /// words of the end the other issue is at.
+    private static Map<Link, String> linksOf(JsonNode fields) {
+        Map<Link, String> links = new LinkedHashMap<>();
+        for (JsonNode link : fields.path(Field.LINKS)) {
+            JsonNode type = link.path(Field.LINK_TYPE);
+            boolean outward = link.has(Field.OUTWARD_ISSUE);
+            String words = Site.text(type.path(outward ? Field.OUTWARD : Field.INWARD));
+            String other =
+                    Site.text(
+                            link.path(outward ? Field.OUTWARD_ISSUE : Field.INWARD_ISSUE)
+                                    .path(Field.KEY));
+            boolean alike =
+                    words.equals(Site.text(type.path(outward ? Field.INWARD : Field.OUTWARD)));
+            links.put(new Link(Site.text(type.path(Field.NAME)), outward || alike, other), words);
+        }
+        return links;
+    }
+
+    /// An issue of Jira: its type, status, and parent, its labels, assignee, components, and links,
+    /// each as a line of a header names it, its summary, and its description.
     void show(String key) {
         JsonNode fields = site.get(SHOWN.formatted(key)).path(Field.FIELDS);
         out.println(
@@ -350,6 +524,19 @@ final class Issues {
                 ASSIGNEE_LINE.formatted(
                         or(Site.text(fields.path(Field.ASSIGNEE).path(Field.DISPLAY_NAME))),
                         Site.text(fields.path(Field.ASSIGNEE).path(Field.ACCOUNT))));
+        List<String> components = new ArrayList<>();
+        fields.path(Field.COMPONENTS)
+                .forEach(component -> components.add(Site.text(component.path(Field.NAME))));
+        out.println(Pages.SAYS.formatted(COMPONENTS, String.join(AND + " ", components)));
+        Map<String, List<String>> linked = new LinkedHashMap<>();
+        linksOf(fields)
+                .forEach(
+                        (link, words) ->
+                                linked.computeIfAbsent(words, shown -> new ArrayList<>())
+                                        .add(link.other()));
+        linked.forEach(
+                (words, others) ->
+                        out.println(Pages.SAYS.formatted(words, String.join(" ", others))));
         out.println();
         out.println(Pages.TITLE + Site.text(fields.path(Field.SUMMARY)));
         out.println();

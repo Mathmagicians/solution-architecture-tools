@@ -104,6 +104,37 @@ final class StorageFixtures {
         return macro.replaceFirst(">", " ac:schema-version=\"1\" data-layout=\"wide\">");
     }
 
+    /// The macro of an anchor as a push writes it: its name is its one parameter, which has no name
+    /// of its own.
+    static String anchor(String name) {
+        return macro(Name.ANCHOR, parameter("", name));
+    }
+
+    /// The macro as Confluence holds one its editor wrote, with the ids no file writes.
+    static String ofTheEditor(String macro) {
+        return macro.replaceFirst(
+                ">", " ac:schema-version=\"1\" ac:local-id=\"held\" ac:macro-id=\"held\">");
+    }
+
+    /// A link to an anchor of the page it stands on, as a push writes it: the anchor, and the words
+    /// of the link.
+    static String anchorLink(String anchor, String words) {
+        return "<ac:link ac:anchor=\"%s\"><ac:link-body>%s</ac:link-body></ac:link>"
+                .formatted(anchor, words);
+    }
+
+    /// A link to an anchor of another page: the anchor, the whole title of that page, and the words
+    /// of the link.
+    static String anchorLink(String anchor, String title, String words) {
+        return anchorLink(anchor, words)
+                .replaceFirst(">", "><ri:page ri:content-title=\"%s\"/>".formatted(title));
+    }
+
+    /// The link as Confluence holds one its editor wrote, with the version no file writes.
+    static String savedAtAVersion(String link) {
+        return link.replaceFirst("\"/>", "\" ri:version-at-save=\"17\" />");
+    }
+
     /// The parameter Confluence gives such a macro: how wide the colleague made it.
     static String itsWidth() {
         return parameter("breakoutWidth", "1011");

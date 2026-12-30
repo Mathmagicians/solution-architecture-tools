@@ -16,6 +16,8 @@ zoom: 0.85
 
 Archie Diagnome thinks in pipes. Her enterprise thinks in pages, tickets, and steering committees.
 
+<img src="/images/archies-glasses.svg" alt="Archie's glasses, [0]-[0]" class="mt-4 h-8" />
+
 </div>
 <div class="shrink-0 rounded-lg overflow-hidden shadow-xl bg-[#1e1e2e] border border-gray-500 text-left">
 <div class="flex items-center gap-1.5 px-3 py-1.5 bg-[#313244]">

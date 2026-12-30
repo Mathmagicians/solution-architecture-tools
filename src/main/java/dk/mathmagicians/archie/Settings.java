@@ -114,6 +114,12 @@ public final class Settings {
         return ours != null ? ours : other;
     }
 
+    /// Whether `archie.yaml` itself names the setting, by a value or by entries, `{}` too. A
+    /// setting it leaves out, or names without a value, is the tool's.
+    public boolean names(String setting) {
+        return at(values, setting) != null;
+    }
+
     public boolean on(String section) {
         String own = account == null ? null : account.valueOr(line(section), null);
         return own != null ? Boolean.parseBoolean(own) : inTheRepository(section);

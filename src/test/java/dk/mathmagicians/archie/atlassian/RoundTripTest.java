@@ -100,6 +100,13 @@ class RoundTripTest {
                         "a link keeps a target that is still to be filled in",
                         Trench.STILL_TO_FILL_IN),
                 Arguments.of(
+                        "an anchor keeps its place, after the words of its heading",
+                        FileFixtures.heading(Trench.WHY + FileFixtures.anchor(Trench.THE_RUNG))),
+                Arguments.of(
+                        "a link to an anchor keeps its line",
+                        FileFixtures.link(
+                                Trench.THE_WAY_OUT, FileFixtures.anchorOf("", Trench.THE_RUNG))),
+                Arguments.of(
                         "a fence in a fold names its file, and holds nothing",
                         lines(
                                 Markdown.FOLD,

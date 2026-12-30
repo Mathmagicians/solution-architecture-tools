@@ -306,9 +306,12 @@ final class Trench {
         return who + " digs deeper.";
     }
 
-    /// What the page of the way out says: its heading, the two ways, the word of each that is bold
-    /// or that a colleague put a comment on, and the lines that follow the digging.
+    /// What the page of the way out says: its heading, as it is and with other words, the two ways,
+    /// the word of each that is bold or that a colleague put a comment on, and the lines that
+    /// follow the digging.
     static final String WHY = "Why";
+
+    static final String WHY_UPWARDS = "Why upwards";
 
     static final String UP = "up";
     static final String DOWN = "down";
@@ -328,6 +331,9 @@ final class Trench {
 
     static final String MEANS = "Means";
     static final String THE_WAY_OUT = "the way out";
+
+    /// the name of an anchor, the place of a page a link leads to
+    static final String THE_RUNG = "the-rung";
 
     /// the lines of a page in columns by where they stand, and a heading no code block follows
     static final String BEFORE = "Before.";
@@ -421,6 +427,11 @@ final class Trench {
 
     /// the labels as a header and a line of `show` name them
     static final String LABELLED = String.join(" ", LABELS);
+
+    /// the components of its project, one of them a name of two words, and as a header names them
+    static final List<String> COMPONENTS = List.of("Shoring", "Water Works");
+
+    static final String OF_COMPONENTS = String.join(Issues.AND + " ", COMPONENTS);
 
     private Trench() {}
 

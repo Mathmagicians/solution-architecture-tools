@@ -18,6 +18,7 @@ import static dk.mathmagicians.archie.SettingsFixtures.aSizeOfTheTool;
 import static dk.mathmagicians.archie.SettingsFixtures.named;
 import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
 import static dk.mathmagicians.archie.SettingsFixtures.settings;
+import static dk.mathmagicians.archie.SlidevFixtures.ANOTHER_PLACE;
 import static dk.mathmagicians.archie.SourcesFixtures.A_MARK;
 import static dk.mathmagicians.archie.SourcesFixtures.A_NUMBER;
 import static dk.mathmagicians.archie.SourcesFixtures.ITS_TWO_FACTS;
@@ -38,7 +39,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dk.mathmagicians.archie.atlassian.Anchors;
 import dk.mathmagicians.archie.atlassian.Confluence;
+import dk.mathmagicians.archie.atlassian.FileFixtures;
 import dk.mathmagicians.archie.atlassian.Jira;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -186,20 +189,22 @@ class LintTest {
         assertEquals(Archie.OK, lint(twoSets()), err.text());
     }
 
+    /// The settings with one set of pages, the guild's, in the folder of its name.
+    private static SettingsFixtures aSetOfPages() {
+        return settings()
+                .section(Confluence.COMMAND)
+                .set(
+                        Confluence.PAGES,
+                        GUILD,
+                        Settings.FOLDER,
+                        GUILD,
+                        Confluence.ROOT_PAGE,
+                        ANYTHING);
+    }
+
     @Test
     void theNamesOfTheSetsOfPagesAreTheRepositorysOwnAndNoFinding() throws IOException {
-        SettingsFixtures sets =
-                settings()
-                        .section(Confluence.COMMAND)
-                        .set(
-                                Confluence.PAGES,
-                                GUILD,
-                                Settings.FOLDER,
-                                GUILD,
-                                Confluence.ROOT_PAGE,
-                                ANYTHING);
-
-        assertEquals(Archie.OK, lint(sets), err.text());
+        assertEquals(Archie.OK, lint(aSetOfPages()), err.text());
     }
 
     @Test
@@ -210,6 +215,14 @@ class LintTest {
                         .entries(Confluence.SIZES, aSizeOfTheTool(), A_WIDTH, THUMB, ANOTHER_WIDTH);
 
         assertEquals(Archie.OK, lint(sizes), err.text());
+    }
+
+    @Test
+    void thePlacesADeckGetsAFolderAtAreTheRepositorysOwnAndNoFinding() throws IOException {
+        SettingsFixtures mounts =
+                settings().section(Slidev.SECTION).entries(Slidev.MOUNTS, ANOTHER_PLACE, A_FOLDER);
+
+        assertEquals(Archie.OK, lint(mounts), err.text());
     }
 
     @Test
@@ -250,6 +263,37 @@ class LintTest {
                 finding(3, Confluence.MIRRORED_FILES, Lint.NOT_THERE.formatted(under))
                         + finding(5, Jira.ISSUES, Lint.NOT_THERE.formatted(NOWHERE)),
                 err.portable());
+    }
+
+    /// A page of the folder whose link leads to an anchor no file places: it answers the finding.
+    private String aLinkToAnAnchorNoFilePlacesIn(String pages) throws IOException {
+        String page = FileFixtures.md(GUILD);
+        String leadsTo = FileFixtures.anchorOf("", NOWHERE);
+        Files.writeString(
+                Files.createDirectories(folder.resolve(pages)).resolve(page),
+                FileFixtures.file(
+                        FileFixtures.title(GUILD), "", FileFixtures.link(ANYTHING, leadsTo)));
+        return finding(path(pages, page), 3, leadsTo, Anchors.NOT_PLACED);
+    }
+
+    @Test
+    void aLinkOfAPageToAnAnchorNoFilePlacesIsAFindingWithItsFileAndItsLine() throws IOException {
+        String finding = aLinkToAnAnchorNoFilePlacesIn(A_FOLDER);
+
+        assertEquals(
+                Archie.REFUSED,
+                lint(settings().section(Confluence.COMMAND, Confluence.PAGES, A_FOLDER)));
+
+        assertEquals(finding, err.portable());
+    }
+
+    @Test
+    void aLinkOfAPageOfASetToAnAnchorNoFilePlacesIsAFinding() throws IOException {
+        String finding = aLinkToAnAnchorNoFilePlacesIn(GUILD);
+
+        assertEquals(Archie.REFUSED, lint(aSetOfPages()));
+
+        assertEquals(finding, err.portable());
     }
 
     @Test

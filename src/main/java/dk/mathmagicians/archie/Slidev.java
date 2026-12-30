@@ -10,7 +10,10 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -123,13 +126,19 @@ final class Slidev {
     /// between the parts of a path of the image, and of the address of a site
     private static final String SLASH = "/";
 
-    /// the setting of the folder of the drawings, and where Slidev serves them from
+    /// The setting of what a deck gets beside its decks: a place in the folder of the decks, and
+    /// the folder of the repository it gets there.
+    static final String MOUNTS = "slidev.mounts";
+
+    /// the setting of the folder of the drawings, and the place a deck gets them at where the
+    /// setting above names no folder: Slidev serves them from there
     private static final String DRAWINGS = Diagrams.DRAWINGS;
+
+    static final String DRAWN_AT = "public/diagrams";
 
     /// the packages of Slidev: the image brings its own, and the machine's stay out of it
     static final String PACKAGES = "node_modules";
 
-    private static final String IN_IMAGE_DRAWINGS = IN_IMAGE_DECKS + "/public/diagrams";
     private static final String IN_IMAGE_SITE = "/site";
     private static final String IN_IMAGE_EXPORTS = "/pdf";
 
@@ -397,21 +406,60 @@ final class Slidev {
         }
         List<String> mounts = new ArrayList<>(mount(written.getParent(), IN_IMAGE_DECKS));
         mounts.addAll(List.of(MOUNT, IN_IMAGE_DECKS + SLASH + PACKAGES));
-        for (Path beside : besideTheDecks()) {
-            mounts.addAll(mount(beside, IN_IMAGE_DECKS + SLASH + beside.getFileName() + READ_ONLY));
-        }
-        // the drawings archie diagrams generated, where there are some: a slide shows one as
-        // /diagrams/<name>.svg
-        Path drawings = folder.resolve(settings.value(DRAWINGS));
-        if (Files.isDirectory(drawings)) {
-            mounts.addAll(mount(drawings, IN_IMAGE_DRAWINGS + READ_ONLY));
-        }
+        beside(folder, settings)
+                .forEach(
+                        (place, given) ->
+                                mounts.addAll(
+                                        mount(given, IN_IMAGE_DECKS + SLASH + place + READ_ONLY)));
         return mounts;
+    }
+
+    /// What a deck gets beside its decks, each at its place in the folder of the decks: the folders
+    /// the setting names, or the drawings archie diagrams generated where it names none, and what
+    /// the folder of the decks holds. A folder that is not there is not given. A slide shows a
+    /// drawing as /diagrams/<name>.svg.
+    static Map<String, Path> beside(Path folder, Settings settings) {
+        Map<String, Path> named =
+                settings.names(MOUNTS)
+                        ? settings.named(MOUNTS)
+                        : Map.of(DRAWN_AT, folder.resolve(settings.value(DRAWINGS)));
+        Map<String, Path> beside = new TreeMap<>();
+        named.forEach(
+                (place, given) -> {
+                    if (Files.isDirectory(given)) {
+                        beside.put(place, given.toAbsolutePath());
+                    }
+                });
+        Set<String> mounted = Set.copyOf(beside.keySet());
+        for (Path entry : besideTheDecks(folder.resolve(settings.value(DECKS)))) {
+            give(beside, mounted, entry, entry.getFileName().toString());
+        }
+        return beside;
+    }
+
+    /// An entry of the folder of the decks, at its place: whole, or by what it holds where a mount
+    /// lands in it, since Docker makes no folder in one it only reads. An entry at the place of a
+    /// mount gives way to it.
+    private static void give(
+            Map<String, Path> beside, Set<String> mounted, Path entry, String place) {
+        if (mounted.contains(place)) {
+            return;
+        }
+        String in = place + SLASH;
+        if (!Files.isDirectory(entry) || mounted.stream().noneMatch(at -> at.startsWith(in))) {
+            beside.put(place, entry);
+            return;
+        }
+        try (Stream<Path> held = Files.list(entry)) {
+            held.forEach(inner -> give(beside, mounted, inner, in + inner.getFileName()));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /// What the folder of the decks holds beside its decks and the packages of the machine: the
     /// pictures, the components, and the package file a deck is played with.
-    private List<Path> besideTheDecks() {
+    private static List<Path> besideTheDecks(Path decks) {
         try (Stream<Path> files = Files.list(decks)) {
             return files.filter(
                             file -> {
