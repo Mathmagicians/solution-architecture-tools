@@ -76,15 +76,20 @@ holds for every file you write and every command you run here.
 
 ## The ground rules of the design
 
-themathmagician set four rules for the design of `archie`, and they are stated once, here. They hold for every
-command and every feature, in a release and in a fix, and none of them is asked, traded for a date, or parked.
+themathmagician set four rules for the design of `archie`. They are the constitution of the project, a decision
+record, and they are stated once, there, as its nugget `the-constitution`:
 
-| Rule | Holds when | Its detail |
-|---|---|---|
-| **A round trip changes nothing** | a pull and then a push change no page, and a push and then a pull no file; what a push sets, a command reads back | the `software-factory` skill, The round trip |
-| **Nothing breaks, and nothing is lost** | a file, a setting, and a command line of the release before give what they gave; what a page or an issue holds and its file cannot stays there, or the push is refused and names it; a push is all or nothing | the `software-factory` skill, The round trip |
-| **A command reads as `git` and `gh` read** | `archie <command> <subcommand> [flags] [--] [<file>...]`; a plan before a write; one word, one shape, and one order for one thing in every area; an argument that names nothing is refused, never taken as everything | `docs/adr/adr002-a-full-command-line-unix-style.md`; the `software-factory` skill, The command line |
-| **The help says what a command takes** | `--help` after every command lists each form it takes, its flags, what the sign of a line it prints means, and an example; a refusal answers with the forms the help lists; the README says the same | the same record, and the same rows |
+<!-- nugget: docs/adr/adr000-the-constitution-of-archie.md#the-constitution -->
+
+The nugget is read before the first change of a session, with the tool:
+`archie nugget docs/adr/adr000-the-constitution-of-archie.md#the-constitution`. The four hold for every command
+and every feature, in a release and in a fix, and none of them is asked, traded for a date, or parked.
+
+| Rule | Its detail |
+|---|---|
+| A round trip changes nothing; nothing breaks, and nothing is lost | the `software-factory` skill, The round trip |
+| A command reads as `git` and `gh` read; the help says what a command takes | `docs/adr/adr002-a-full-command-line-unix-style.md`; the `software-factory` skill, The command line |
+| DRY, one home per fact, the principle of architecture the record adopts, its nugget `dry` | the `dry` skill |
 
 - A feature is held to the four at every gate: in its map before it is built, the `discovery` skill; by a test
   that was red, before it is reported, the done gate of the `software-factory` skill; and in its review, the

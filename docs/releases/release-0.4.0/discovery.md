@@ -101,34 +101,26 @@ the last push or pull kept, read from Confluence. themathmagician, 2026-12-21.
   and so is a pulled file that git puts back as it was. Read in the code, not played.
 - A file that still holds a mark is merged again where its page was edited again: a pull of it is not refused.
 - The merge is not played on a site.
-- A push writes an element whose words the file changed as the file renders it, `Kept.of`, and carries what
-  the file does not hold of the element it replaces to the element written in its place, `Kept.carried`: a
-  comment on its words, a link to an anchor on its words where those hold no tag, an anchor after the words it
-  stood after, and a macro no pull reads on a line of its own.
-- A push loses nothing of a page without a line, built 2026-12-30, a row of release 0.3.0: a macro no pull
-  reads, `FromStorage.unread`, and a comment whose words the file breaks are named on a line `!` of `status`,
-  and stop a push that is not forced.
+- What a push keeps of a page is built, rows of release 0.3.0: a comment, an anchor, a link to one, and a macro
+  no pull reads stay, or `status` names them on a line `!` and the push is refused.
 - The part of a page that takes the day of the update is written whole, `Kept.of`: a macro no pull reads in
   the line under the day is named on every push that writes the page.
-- An anchor and a link to an anchor that a file does not hold stay on the page through `status`, `diff`,
-  `pull`, and `push`: built, a row of release 0.3.0. The tool does not know whether a file never held an anchor
-  or had it taken out: both leave the anchor on the page, and it leaves with the element it stands in, or in
-  Confluence.
+- The ids the editor puts on an element, `local-id`, `ac:local-id`, `ac:macro-id`, `ri:version-at-save`, are
+  written again by the editor, and a push leaves them out. themathmagician, 2026-12-29: "the ids dont matter".
 
 ### Rule: A push loses nothing of a page
 
-themathmagician, 2026-12-29: "losing content bec its not known to archie s a total no go", and "the ids dont
-matter": the ids the editor puts on an element, `local-id`, `ac:local-id`, `ac:macro-id`, `ri:version-at-save`,
-are written again by the editor, and a push leaves them out. themathmagician, 2026-12-30: "a roundtrip pull
-push doesnt change the page".
-
-A macro no pull reads and a comment are built, 2026-12-30: the row `A push loses nothing of a page without a
-line` of release 0.3.0. What is open of the rule is an element that is no macro:
+The rule is of [the constitution](../../adr/adr000-the-constitution-of-archie.md). What is open of it is what a
+pull does not read and is no macro, read in the code and not played:
 
 - a paragraph that holds a date, `<time>`, an emoticon, or a task, its words changed in the file: `status`
   names what goes on a line `!`, and `push` is refused
 - a paragraph that holds italic, underlined, or coloured words, its words changed in the file: the same, or the
   file holds the words as they are marked
+- a link to a page no file names, of another space or outside the tree, its words changed in the file: the
+  same, or the file names the page by its title, as a link to an anchor does
+- a paragraph of the page that opens with the mark of a list, a heading, a quote, or a row, `- no list`: a pull
+  writes the words as they are, the file reads as a list, and a push writes one once its words change
 
 **Questions**
 
@@ -138,6 +130,9 @@ line` of release 0.3.0. What is open of the rule is an element that is no macro:
    ones that hold content, a date, an emoticon, a task, and never a mark on words, italic, underlined,
    coloured? A pull reads none of them, `FromStorage.tag`, and which of them a site writes around the elements
    the tool reads is not checked: a list that is too short refuses a push that loses nothing.
+3. How a file writes a mark as text: with a backslash before it, as Markdown does and GitHub shows,
+   `\- no list`, as drawn; or the paragraph is named on a line `!`? A file has the backslash for a bar in a
+   cell alone, `\|`, and a backslash before another mark is pushed as it is typed.
 
 ## archie confluence, two columns, the picture beside its text
 

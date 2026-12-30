@@ -1,9 +1,12 @@
 ---
 name: dry
-description: The constitution of this repository. Every fact has one home and everything else refers to it by name. Use before adding, reviewing, or documenting anything, and when deciding where a value, a rule, a step, a resource, or a document belongs.
+description: DRY, the architecture principle the constitution of archie adopts, docs/adr/adr000-the-constitution-of-archie.md. Every fact has one home and everything else refers to it by name. Use before adding, reviewing, or documenting anything, and when deciding where a value, a rule, a step, a resource, or a document belongs.
 ---
 
 # DRY, one place to rule them all
+
+DRY is the principle of architecture the constitution of archie adopts, the nugget `dry` of its record:
+`archie nugget docs/adr/adr000-the-constitution-of-archie.md#dry`.
 
 The rules are the `archie-dry` skill's, the one `archie init brief` gives a repository: read it with this one,
 every time. This skill holds what is this repository's: the homes of its facts, what is off limits, and its

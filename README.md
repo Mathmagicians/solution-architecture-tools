@@ -812,6 +812,14 @@ A text and a drawing have one home, and the file that shows them takes them from
 - A drawing for every reader is an image line, `![the flow](../generated/diagrams/flow.svg)`, of a drawing
   `archie diagrams generate` drew: [Drawings](#drawings).
 
+## The constitution
+
+Four rules hold for every command and every feature: a round trip changes nothing, nothing breaks and nothing
+is lost, a command reads as `git` and `gh` read, and the help says what a command takes. They are
+[ADR000](docs/adr/adr000-the-constitution-of-archie.md), and `archie nugget
+docs/adr/adr000-the-constitution-of-archie.md#the-constitution` prints them. The record opens with what archie
+is for, and adopts DRY, one home per fact.
+
 ## Build it yourself
 
 ```bash
