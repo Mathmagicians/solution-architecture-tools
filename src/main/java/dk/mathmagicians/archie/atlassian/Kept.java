@@ -32,17 +32,30 @@ final class Kept {
 
     private static final String LINK_END = Storage.LINK_END;
 
-    /// a link to an anchor a colleague made, around the words it shows
-    private static final Pattern TO_AN_ANCHOR =
+    /// a link a colleague made, to a page or to an anchor, around the words it shows
+    private static final Pattern A_LINK_ON_WORDS =
             Pattern.compile(
                     LINK
-                            + " "
+                            + "(?: "
                             + Name.AC_ANCHOR
-                            + "=\"[^\"]*\"[^>]*>(?:<ri:page [^>]*/>)?"
+                            + "=\"[^\"]*\")?[^>]*>(?:<ri:page [^>]*/>)?(?:"
                             + Storage.LINK_BODY
                             + "([^<]+)"
                             + Storage.LINK_BODY_END
+                            + "|"
+                            + Pattern.quote(Storage.PLAIN_BODY)
+                            + "([^\\]]+)"
+                            + Pattern.quote(Storage.PLAIN_BODY_END)
+                            + ")"
                             + LINK_END);
+
+    /// a column of a table by its width, and a cell of a row
+    private static final Pattern A_COLUMN = Pattern.compile("<col[ /]");
+
+    private static final Pattern A_CELL = Pattern.compile("<t[hd][ >]");
+
+    /// where a link to a page leads, as its storage format says it: the title
+    private static final String TITLED = Name.CONTENT_TITLE + "=\"%s\"";
 
     /// where a link to an anchor leads: its anchor, and the title of the page it is on
     private static final Pattern LEADS_TO =
@@ -126,17 +139,16 @@ final class Kept {
     /// what a push loses, and the line of its file the part it stood in opens with
     static final String LOST = "%s, in \"%s\"";
 
-    /// what a part that goes holds and no file holds: a macro by its name, and a comment and a link
-    /// to an anchor by the words they stood on
-    static final String A_MACRO = "the macro %s";
-
+    /// what a part that goes holds and no file holds: a comment, and a link to a page or to an
+    /// anchor, by the words they stood on
     static final String A_COMMENT = "the comment on \"%s\"";
-    static final String A_LINK = "the link to an anchor on \"%s\"";
+
+    static final String A_LINK = "the link on \"%s\"";
 
     /// What a push writes of a page, and what it loses with a part it writes: a line each.
     record Written(String storage, List<String> lost) {}
 
-    /// What a part holds around words of it, a comment or a link to an anchor: how it opens, the
+    /// What a part holds around words of it, a comment or a link of Confluence: how it opens, the
     /// words as the part holds them, how it closes, and where the words start in the part.
     private record Around(String opens, String words, String closes, int at) {
 
@@ -160,17 +172,25 @@ final class Kept {
             return comments;
         }
 
-        /// The links to an anchor of a part.
-        static List<Around> toAnAnchor(String part) {
+        /// The links of a part to a page or to an anchor, each around the words it shows. A link to
+        /// a page by a name of it the files have is none: the file writes that link itself, and one
+        /// it does not write is taken off.
+        static List<Around> links(String part, Map<String, String> named) {
             List<Around> links = new ArrayList<>();
-            Matcher link = TO_AN_ANCHOR.matcher(part);
+            Matcher link = A_LINK_ON_WORDS.matcher(part);
             while (link.find()) {
+                int words = link.group(1) != null ? 1 : 2;
+                String title = TITLED.formatted(named.get(link.group(words)));
+                if (leadsTo(link.group()).equals(List.of(title))
+                        && !link.group().contains(Name.SPACE_KEY)) {
+                    continue;
+                }
                 links.add(
                         new Around(
-                                part.substring(link.start(), link.start(1)),
-                                link.group(1),
-                                part.substring(link.end(1), link.end()),
-                                link.start(1)));
+                                part.substring(link.start(), link.start(words)),
+                                link.group(words),
+                                part.substring(link.end(words), link.end()),
+                                link.start(words)));
             }
             return links;
         }
@@ -188,15 +208,25 @@ final class Kept {
     /// nothing of a part nothing is written in the place of
     private final List<StringBuilder> above = new ArrayList<>();
 
-    private Kept(Map<String, Integer> sizes) {
+    /// the names the files have for their pages, each with the title of its page
+    private final Map<String, String> named;
+
+    private Kept(Map<String, Integer> sizes, Map<String, String> named) {
         this.sizes = sizes;
+        this.named = named;
+    }
+
+    /// The storage format a push writes, where no file names a page.
+    static Written of(String live, String rendered, Map<String, Integer> sizes) {
+        return of(live, rendered, sizes, Map.of());
     }
 
     /// The storage format a push writes: what the file gives, `rendered`, with each part the page
     /// holds, `live`, that says the same in its place. A page that says what the file says comes as
     /// it is, with the day it was updated; the day is written where something else is.
-    static Written of(String live, String rendered, Map<String, Integer> sizes) {
-        Kept kept = new Kept(sizes);
+    static Written of(
+            String live, String rendered, Map<String, Integer> sizes, Map<String, String> named) {
+        Kept kept = new Kept(sizes, named);
         List<Part> held = kept.parts(live);
         List<Part> given = kept.parts(rendered);
         int[][] longest = new int[held.size() + 1][given.size() + 1];
@@ -255,29 +285,62 @@ final class Kept {
     }
 
     /// Puts what the parts that go hold and a file does not in the parts written in their place,
-    /// `texts` from `from` to `to`: a comment and a link to an anchor on their words, an anchor in
-    /// its place, which is the text of the count of its part where its words are not written, and
-    /// an element that says nothing and holds a macro no pull reads on a line of its own. A macro
-    /// no pull reads that is in none of those parts after that is lost, and named.
+    /// `texts` from `from` to `to`: a comment and a link to a page or to an anchor on their words,
+    /// an anchor in its place, which is the text of the count of its part where its words are not
+    /// written, the layout of a table on the next table written, and an element that says nothing
+    /// and holds a macro no pull reads on a line of its own. A macro and an element no pull reads
+    /// that is in none of those parts after that is lost, and named.
     private void carried(List<Part> gone, String[] texts, int from, int to) {
         int stood = above.get(from).length();
+        int table = from;
         for (int count = 0; count < gone.size(); count++) {
             Part part = gone.get(count);
             around(Around.comments(part.text), A_COMMENT, part, texts, from, to);
-            around(Around.toAnAnchor(part.text), A_LINK, part, texts, from, to);
+            around(Around.links(part.text, named), A_LINK, part, texts, from, to);
             anchored(part.text, texts, from, to, Math.min(from + count, to - 1));
+            if (part.text.startsWith(Plan.TABLE_OPENS)) {
+                while (table < to && !texts[table].startsWith(Plan.TABLE)) {
+                    table++;
+                }
+                if (table < to) {
+                    texts[table] = underItsLayout(part.text, texts[table]);
+                    table++;
+                }
+            }
         }
         List<String> stays = new ArrayList<>(FromStorage.unread(above.get(from).substring(stood)));
         for (int at = from; at < to; at++) {
             stays.addAll(FromStorage.unread(texts[at]));
         }
         for (Part part : gone) {
-            for (String macro : FromStorage.unread(part.text)) {
-                if (!stays.remove(macro)) {
-                    lost.add(LOST.formatted(A_MACRO.formatted(macro), opens(part)));
+            for (String unread : FromStorage.unread(part.text)) {
+                if (!stays.remove(unread)) {
+                    lost.add(LOST.formatted(unread, opens(part)));
                 }
             }
         }
+    }
+
+    /// The table a push writes in the place of a table, under what that one holds before its body:
+    /// the layout a colleague gave it, and the widths of its columns where the file gives it as
+    /// many columns as it had.
+    private static String underItsLayout(String held, String written) {
+        int body = held.indexOf(Plan.TABLE_BODY);
+        if (body < 0) {
+            return written;
+        }
+        String layout = held.substring(0, body);
+        int columns = count(A_COLUMN, layout);
+        int row = written.indexOf(Storage.ROW_END);
+        if (columns > 0 && columns != count(A_CELL, written.substring(0, Math.max(row, 0)))) {
+            layout = layout.substring(0, layout.indexOf('>') + 1);
+        }
+        return layout + written.substring(Plan.TABLE.length() - Plan.TABLE_BODY.length());
+    }
+
+    /// How often a pattern is found in a text.
+    private static int count(Pattern pattern, String text) {
+        return (int) pattern.matcher(text).results().count();
     }
 
     /// Puts what a part that goes holds around words of it around those words in the parts written
@@ -335,7 +398,7 @@ final class Kept {
     /// link, where both lead to the same anchor: the page has what no file writes of it, as the
     /// space of its page.
     private static String asThePageHoldsIt(String storage, int place, String held) {
-        Matcher written = TO_AN_ANCHOR.matcher(storage);
+        Matcher written = A_LINK_ON_WORDS.matcher(storage);
         while (written.find()) {
             if (written.start() <= place
                     && place < written.end()

@@ -7,8 +7,8 @@ The checks of the release, each with its evidence and its date. The catalog is
 
 | Check | Evidence | Date |
 |---|---|---|
-| `make check` | `BUILD SUCCESSFUL`, on `4ee27f0` | 2026-12-30 |
-| The release holds [the constitution](../../adr/adr000-the-constitution-of-archie.md) | the gaps the review and the plan named are fixed, each a row of the catalog with its test; what a pull does not read and is no macro waits on questions 2 and 3 of the map `archie confluence, a pull keeps what the file holds` of release 0.4.0 | 2026-12-30 |
+| `make check` | `BUILD SUCCESSFUL`, on `1042c5a` with the element no pull reads, the link to a page, the layout of a table, and the backslash before a mark | 2026-12-30 |
+| The release holds [the constitution](../../adr/adr000-the-constitution-of-archie.md) | the gaps the review and the plan named are fixed, each a row of the catalog with its test; an element no pull reads is named on a line `!`, a link to a page stays on its words, a table keeps its layout and the widths of its columns, and a paragraph that opens with the mark of a block comes back as that paragraph; what a colleague set on a cell or a paragraph, as the colour of a cell and a line break, is a row of the table Parked of release 0.4.0, and waits on what the editor of a site writes | 2026-12-30 |
 | `make install`, and the command line it put there | `archie --version` printed `archie 0.3.0-SNAPSHOT`, and `archie help` the commands | 2026-12-30 |
 | Each feature the release ships has its proof; the others moved | the rows of the catalog, and its section Moved on | 2026-12-30 |
 | Review findings above Nit resolved, or deferred with a reason | the review of the anchors: what it found is fixed, each with its test, or waits in the table Parked of release 0.4.0, under `archie confluence`, with what no site was asked for | 2026-12-30 |
@@ -20,7 +20,7 @@ The checks of the release, each with its evidence and its date. The catalog is
 | Check | Evidence | Date |
 |---|---|---|
 | The jobs of `cicd.yaml` | run 52841039949 on `4ee27f0`: `ci` passed, job 163574478835; `release` is skipped on every branch but `main` | 2026-12-30 |
-| The records the release decides, ADR000 and ADR004, are in review | open: both say Draft, and `archie adr review` moves them | |
+| The records the release decides, ADR000 and ADR004, are in review | `archie adr list` says In review for both | 2026-12-30 |
 | A deck of this repository, built on Docker by the command line that was installed, with its picture and its drawing | a step of the job `ci` of run 52841039949, which passed: `archie slidev build archies-journey` ended 0, and the site holds `images/archies-glasses.svg` and `diagrams/archies-journey.svg` | 2026-12-30 |
 
 ## After the merge

@@ -115,7 +115,9 @@ final class Plan {
 
     static final String STATE = "/wiki/rest/api/content/%s/state";
 
-    static final String TABLE = "<table><tbody>";
+    static final String TABLE_OPENS = "<table";
+    static final String TABLE_BODY = "<tbody>";
+    static final String TABLE = TABLE_OPENS + ">" + TABLE_BODY;
     static final String TABLE_END = "</tbody></table>";
     private static final Pattern HEADED = Pattern.compile("^<tr><th>.*<td>.*");
     static final String UPDATED_LINE = "<p>Updated: %s</p>";

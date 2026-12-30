@@ -110,29 +110,27 @@ the last push or pull kept, read from Confluence. themathmagician, 2026-12-21.
 
 ### Rule: A push loses nothing of a page
 
-The rule is of [the constitution](../../adr/adr000-the-constitution-of-archie.md). What is open of it is what a
-pull does not read and is no macro, read in the code and not played:
+The rule is of [the constitution](../../adr/adr000-the-constitution-of-archie.md). Built, rows of release
+0.3.0: an element no pull reads, a date, an emoticon, a task, words in italics or in colour, is named on a line
+`!`; a link to a page stays on its words; a table keeps its layout and the widths of its columns; and a
+paragraph that opens with the mark of a block comes back as that paragraph, `\- no list`. What is open of the
+rule, read in the code and not played:
 
-- a paragraph that holds a date, `<time>`, an emoticon, or a task, its words changed in the file: `status`
-  names what goes on a line `!`, and `push` is refused
-- a paragraph that holds italic, underlined, or coloured words, its words changed in the file: the same, or the
-  file holds the words as they are marked
-- a link to a page no file names, of another space or outside the tree, its words changed in the file: the
-  same, or the file names the page by its title, as a link to an anchor does
-- a paragraph of the page that opens with the mark of a list, a heading, a quote, or a row, `- no list`: a pull
-  writes the words as they are, the file reads as a list, and a push writes one once its words change
+- what a colleague set on a cell or a paragraph, its words changed in the file: the colour and the merge of a
+  cell, the alignment of a paragraph, and the widths of the columns where the file gives the table another
+  number of them. A pull reads no attribute of them, and a push writes the element as the file renders it
+- a line break a colleague made within a paragraph, `<br/>`, and two paragraphs in a cell or an item: a pull
+  writes a space, `FromStorage.tag`, and a push writes one paragraph once its words change
+- words in italics and words struck through: Markdown has a mark for each, and a file that held it would write
+  it, where a push is refused today
 
 **Questions**
 
 1. Where the number of the version a file last held is kept: on the page, as built; or per checkout, in
    `.archie.cache.yaml`, as git keeps `origin/main` in `.git`?
-2. Which elements a pull does not read stop a push: every one that is no structure of a page, as drawn; or the
-   ones that hold content, a date, an emoticon, a task, and never a mark on words, italic, underlined,
-   coloured? A pull reads none of them, `FromStorage.tag`, and which of them a site writes around the elements
-   the tool reads is not checked: a list that is too short refuses a push that loses nothing.
-3. How a file writes a mark as text: with a backslash before it, as Markdown does and GitHub shows,
-   `\- no list`, as drawn; or the paragraph is named on a line `!`? A file has the backslash for a bar in a
-   cell alone, `\|`, and a backslash before another mark is pushed as it is typed.
+2. What a colleague set on a cell or a paragraph, the colour of a cell, a line break: carried to the element
+   written in its place, as the layout of a table is, as drawn; or named on a line `!`? Which attributes the
+   editor of a site writes on every element is not checked: naming them all refuses every push of a table.
 
 ## archie confluence, two columns, the picture beside its text
 

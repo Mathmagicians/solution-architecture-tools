@@ -8,6 +8,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -178,8 +179,36 @@ final class FromStorage {
         return of(storage, who, images, pages, host, sizes, false, false);
     }
 
-    /// The names of the macros of the storage format that a pull does not read, in their order, one
-    /// as often as it stands there.
+    /// what a pull does not read is called: a macro by its name, and an element by its tag
+    static final String A_MACRO = "the macro %s";
+
+    static final String AN_ELEMENT = "the element %s";
+
+    /// the elements a pull reads through: each holds what its parts hold, and nothing of its own
+    private static final Set<String> READ_THROUGH =
+            Set.of(
+                    "tbody",
+                    "thead",
+                    "tfoot",
+                    "colgroup",
+                    "col",
+                    "ac:link-body",
+                    "ac:plain-text-link-body",
+                    "ac:rich-text-body",
+                    "ac:plain-text-body",
+                    "ac:layout",
+                    "ac:layout-section",
+                    "ac:layout-cell",
+                    "ac:inline-comment-marker",
+                    "ac:adf-node",
+                    "ac:adf-content",
+                    "ac:task",
+                    "ac:task-id",
+                    "ac:task-status",
+                    "ac:task-body");
+
+    /// What of the storage format a pull does not read, a macro and an element as each is called,
+    /// in their order, one as often as it stands there.
     static List<String> unread(String storage) {
         FromStorage markdown = new FromStorage(Map.of(), List.of(), Map.of(), "", Map.of(), false);
         markdown.read(storage);
@@ -380,6 +409,8 @@ final class FromStorage {
             } else {
                 parameter();
             }
+        } else if (!closing && !READ_THROUGH.contains(name)) {
+            unread.add(AN_ELEMENT.formatted(name));
         }
     }
 
@@ -507,7 +538,7 @@ final class FromStorage {
                     inWarning = true;
                 }
                 case Name.STATUS, Name.JIRA, Name.CHILDREN, Name.ANCHOR -> {}
-                default -> unread.add(macro);
+                default -> unread.add(A_MACRO.formatted(macro));
             }
             return;
         }
@@ -674,7 +705,8 @@ final class FromStorage {
 
     /// The paragraph that is gathered, wrapped at the width of a line, and an empty line after it.
     /// In an info panel a line leaves room for the marks of its quote. A line is longer where the
-    /// next one would break a link or an anchor, or open with what opens a block.
+    /// next one would break a link or an anchor, or open with what opens a block; the word the
+    /// paragraph opens with is written as text.
     private void flush() {
         String paragraph = trimmed();
         if (!paragraph.isEmpty()) {
@@ -682,7 +714,7 @@ final class FromStorage {
             String line = "";
             for (String word : Markdown.wordsToBreakAt(paragraph)) {
                 if (line.isEmpty()) {
-                    line = word;
+                    line = Markdown.asText(word);
                 } else if (marks + line.length() + 1 + word.length() > WIDTH
                         && !Markdown.opensABlock(word)) {
                     print(line);

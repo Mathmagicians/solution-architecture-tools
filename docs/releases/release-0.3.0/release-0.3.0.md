@@ -12,10 +12,12 @@ release are [its verification](verification.md). It follows
 |---|---|---|
 | A quote over an empty line is one info panel | `atlassian/Storage`, `FromStorage` | 2026-12-22, `StorageTest`, `FromStorageTest`, `RoundTripTest` |
 | An anchor and a link to one: placed, linked by a file or a title, pulled, and linted | `atlassian/Storage`, `FromStorage`, `Markdown`, `Anchors`, `Lint` | 2026-12-30, `StorageTest`, `FromStorageTest`, `RoundTripTest`, `AnchorsTest`, `LintTest` |
-| An anchor, a link to one, and a comment a file does not hold stay on the page | `atlassian/Kept`, `Pull` | 2026-12-30, `KeptTest`, `PlanTest` |
+| An anchor, a link to one or to a page, and a comment a file does not hold stay on the page | `atlassian/Kept`, `Pull` | 2026-12-30, `KeptTest`, `PlanTest` |
 | A whole title, a name of two sets of pages, and words with square brackets are a link each | `atlassian/Storage`, `Markdown` | 2026-12-30, `StorageTest`, `ConfluenceTest` |
 | A pull breaks no line within a link or an anchor, nor before what opens a block | `atlassian/FromStorage`, `Markdown` | 2026-12-30, `FromStorageTest` |
-| A push loses nothing of a page without a line: the letter `!`, the refusal, and `push --force` | `atlassian/Kept`, `FromStorage`, `Plan`, `Confluence` | 2026-12-30, `KeptTest`, `PlanTest`, `ConfluenceTest` |
+| A paragraph a colleague opens with the mark of a block comes back as that paragraph: a backslash before the mark | `atlassian/FromStorage`, `Markdown`, `Storage` | 2026-12-30, `RoundTripTest` |
+| A table whose rows change in its file keeps its layout and the widths of its columns | `atlassian/Kept` | 2026-12-30, `KeptTest` |
+| A push loses nothing of a page without a line, a macro and an element no pull reads: the letter `!`, the refusal, and `push --force` | `atlassian/Kept`, `FromStorage`, `Plan`, `Confluence` | 2026-12-30, `KeptTest`, `PlanTest`, `ConfluenceTest` |
 | A diff after a push is empty | `atlassian/Pull`, `Plan` | 2026-12-30, `RoundTripTest`, on every page of `example/` |
 | The header of an issue names its components, its parent, and its links, and `archie jira show` prints them | `atlassian/Issues` | 2026-12-30, `IssuesTest` |
 | The help of `confluence` and of `jira` lists every form, and two dashes with no file are answered with the usage | `atlassian/Atlassian`, `Confluence`, `Jira`, `Plan` | 2026-12-30, `ArchieTest`, `PlanTest` |

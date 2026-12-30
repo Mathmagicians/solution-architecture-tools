@@ -36,7 +36,9 @@ import static dk.mathmagicians.archie.atlassian.Trench.WHY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -72,6 +74,9 @@ class KeptTest {
                 paragraph(WE_DIG_A_WAY.formatted(StorageFixtures.link(Trench.AN_ADDRESS, UP)));
         String toTheLadder = anchorLink(THE_RUNG, Trench.LADDER.title(), UP);
         String ofAnotherSpace = StorageFixtures.ofTheSpace(toTheLadder, Trench.ANOTHER_SPACE);
+        String toTheCellar = StorageFixtures.pageLink(Trench.CELLAR.title(), UP);
+        String upAlone = oneColumn(UP);
+        String downAlone = oneColumn(Trench.DOWN);
         String upToTheRungOfTheLadder = withAnId(paragraph(WE_DIG_A_WAY.formatted(toTheLadder)));
         return Stream.of(
                 Arguments.of(
@@ -119,6 +124,12 @@ class KeptTest {
                         asHeld(upToTheRung),
                         paragraph(Trench.AND_THEN_WE_REST.formatted(UP)),
                         paragraph(Trench.AND_THEN_WE_REST.formatted(anchorLink(THE_RUNG, UP)))),
+                Arguments.of(
+                        "a link to a page no file names stays on its words where the line around"
+                                + " them changes",
+                        asHeld(withAnId(paragraph(WE_DIG_A_WAY.formatted(toTheCellar)))),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(UP)),
+                        paragraph(Trench.AND_THEN_WE_REST.formatted(toTheCellar))),
                 Arguments.of(
                         "a link to an anchor the file holds is written once where its line"
                                 + " changes",
@@ -197,6 +208,24 @@ class KeptTest {
                         asHeld(withAnId(why), withAnId(down), widenedTable(signs)),
                         why + up + signs,
                         written(withAnId(why), up, widenedTable(signs))),
+                Arguments.of(
+                        "a table a colleague widened keeps its layout and its widths where a row"
+                                + " of it changes",
+                        asHeld(widenedTable(upAlone)),
+                        downAlone,
+                        ConfluenceFixtures.widened(downAlone)),
+                Arguments.of(
+                        "a table a colleague widened keeps its layout where the file gives it"
+                                + " another column, and the widths go with the columns",
+                        asHeld(widenedTable(upAlone)),
+                        table(row(TD, UP, Trench.DOWN)),
+                        ConfluenceFixtures.ofWideLayout(table(row(TD, UP, Trench.DOWN)))),
+                Arguments.of(
+                        "a table a colleague widened keeps its layout where the file writes a"
+                                + " paragraph more above it",
+                        asHeld(withAnId(down), widenedTable(upAlone)),
+                        up + rest + downAlone,
+                        written(up, rest, ConfluenceFixtures.widened(downAlone))),
                 Arguments.of(
                         "a fold keeps its width where a line of its body changes, and that line"
                                 + " is written alone",
@@ -307,6 +336,16 @@ class KeptTest {
                         up,
                         List.of(theContentsLostIn(weDigDown))),
                 Arguments.of(
+                        "words a colleague marked with an element no pull reads lose the mark"
+                                + " where the paragraph changes",
+                        asHeld(
+                                withAnId(
+                                        paragraph(
+                                                WE_DIG_A_WAY.formatted(
+                                                        ConfluenceFixtures.italic(Trench.DOWN))))),
+                        up,
+                        List.of(ConfluenceFixtures.theItalicLostIn(weDigDown))),
+                Arguments.of(
                         "a macro no file holds goes with the heading it stands in, where the"
                                 + " file takes that out",
                         asHeld(withAnId(heading(WHY + contents())), withAnId(up)),
@@ -346,5 +385,21 @@ class KeptTest {
     void aPushSaysWhatGoesWithAPartItWritesThatNoFileHolds(
             String rule, String live, String rendered, List<String> lost) {
         assertEquals(lost, Kept.of(live, rendered, Trench.SIZES).lost());
+    }
+
+    /// A table of one column and one row, which holds the word.
+    private static String oneColumn(String word) {
+        return StorageFixtures.table(StorageFixtures.rowOf(StorageFixtures.cell(TD, word)));
+    }
+
+    @Test
+    void aLinkToAPageByANameTheFilesHaveComesOffWhereTheFileWritesTheNameAsWords() {
+        String guild = Trench.THE_GUILD.name();
+        String toTheGuild = StorageFixtures.pageLink(Trench.THE_GUILD.title(), guild);
+        String live = asHeld(withAnId(paragraph(WE_DIG_A_WAY.formatted(toTheGuild))));
+        String rendered = paragraph(Trench.AND_THEN_WE_REST.formatted(guild));
+        Map<String, String> named = Map.of(guild, Trench.THE_GUILD.title());
+
+        assertEquals(rendered, Kept.of(live, rendered, Trench.SIZES, named).storage());
     }
 }

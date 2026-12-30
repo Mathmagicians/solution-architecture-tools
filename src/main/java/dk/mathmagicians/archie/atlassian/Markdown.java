@@ -67,10 +67,19 @@ public final class Markdown {
 
     static final String QUOTED = QUOTE + " ";
 
-    /// a word that opens a block where it opens a line: the mark of an item, of a heading, and of a
-    /// quote, what opens with a bar, and what opens with a fence
-    private static final Pattern OPENS_A_BLOCK =
-            Pattern.compile("-|[0-9]+\\.|#+|" + QUOTE + "|\\" + BAR + ".*|" + FENCE + ".*");
+    /// the backslashes before a mark: the first makes text of the mark, as GitHub shows it
+    private static final String AS_TEXT = "(\\\\*)";
+
+    /// a word that opens a block where it opens a line, in three parts: what stands before the
+    /// backslashes, the backslashes, and the mark. The mark of an item, of a heading, and of a
+    /// quote, what opens with a bar, and what opens with a fence; and the number of an item, whose
+    /// backslashes stand before its dot
+    private static final List<Pattern> OPENS_A_BLOCK =
+            List.of(
+                    Pattern.compile(
+                            "()" + AS_TEXT + "(-|#+|" + QUOTE + "|\\" + BAR + ".*|" + FENCE
+                                    + ".*)"),
+                    Pattern.compile("([0-9]+)" + AS_TEXT + "(\\.)"));
 
     public static final String COMMENT_OPENS = "<!--";
     public static final String COMMENT_CLOSES = "-->";
@@ -91,8 +100,11 @@ public final class Markdown {
     static final String THEIRS_MARK = ">>>>>>> " + Pull.THEIRS;
     private static final Pattern CLOSING_COMMENT = Pattern.compile("^[ \\t]*<!--[ \\t]*/");
 
+    /// makes text of the mark it stands before
+    private static final String ESCAPE = "\\";
+
     /// a bar a cell holds, as a row writes it
-    private static final String BAR_OF_A_CELL = "\\" + BAR;
+    private static final String BAR_OF_A_CELL = ESCAPE + BAR;
 
     /// stands in for `\|`, a bar a cell holds, while a row is split at its bars
     static final String ESCAPED_BAR = "\u001c";
@@ -186,10 +198,42 @@ public final class Markdown {
         return words;
     }
 
-    /// Whether a word that opens a line opens a block there: an item, a heading, a quote, a row, or
-    /// a fence.
+    /// Whether a word that opens a line holds the mark of a block there, an item, a heading, a
+    /// quote, a row, or a fence: as the mark, or as text behind a backslash.
     static boolean opensABlock(String word) {
-        return OPENS_A_BLOCK.matcher(word).matches();
+        return marked(word) != null;
+    }
+
+    /// The word in its three parts where it opens a line with the mark of a block, or else null.
+    private static Matcher marked(String word) {
+        for (Pattern mark : OPENS_A_BLOCK) {
+            Matcher marked = mark.matcher(word);
+            if (marked.matches()) {
+                return marked;
+            }
+        }
+        return null;
+    }
+
+    /// The word a paragraph opens with, as a file writes it: with a backslash before the mark of a
+    /// block, so the line stays the paragraph it is.
+    static String asText(String word) {
+        Matcher marked = marked(word);
+        return marked == null ? word : marked.group(1) + ESCAPE + marked.group(2) + marked.group(3);
+    }
+
+    /// The line of a paragraph as its page shows it: without the backslash that makes text of the
+    /// mark it opens with.
+    static String shown(String line) {
+        int ends = line.indexOf(' ');
+        String word = ends < 0 ? line : line.substring(0, ends);
+        Matcher marked = marked(word);
+        return marked == null || marked.group(2).isEmpty()
+                ? line
+                : marked.group(1)
+                        + marked.group(2).substring(ESCAPE.length())
+                        + marked.group(3)
+                        + line.substring(word.length());
     }
 
     /// What each line says as text, a line each: nothing of the header, of a fence, and of a

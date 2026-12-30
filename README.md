@@ -475,6 +475,8 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
   page says stays as the file writes it, with its line breaks, its links, and its comments. A page nobody
   edited gives its file back character by character. A block a pull writes keeps a link and an anchor whole
   on a line, and no line of it opens with what opens a list, a heading, a quote, or a row.
+- A paragraph a colleague opens with such a mark stays a paragraph: a pull writes a backslash before the mark,
+  `\- no list` and `2\. no step`, as GitHub shows it, and a push reads the line as its words.
 - A pull merges as git does: it compares the file as it is on your disk, committed or not, with the page, and
   with the version of the page the file last held, which Confluence keeps. A block you changed since the last
   push or pull stays, beside the blocks a colleague edited in Confluence.
@@ -495,15 +497,20 @@ A line of `status` starts with a letter, as a line of `git status` does, and a p
 - A push is all or nothing: with a page marked `U`, nothing is pushed. `pull` brings the edit into its file, and
   `push --force` writes over it.
 - A push writes what changed and leaves the rest: an element of the page that says what its file says stays as
-  Confluence holds it, with the width and the layout a colleague gave it. A page that says what its file says
-  has no line and gets no version, and its line `Updated` keeps its day.
+  Confluence holds it, with the width and the layout a colleague gave it. A table whose rows change in the
+  file keeps its layout, and the widths of its columns as long as it has as many columns. A page that says
+  what its file says has no line and gets no version, and its line `Updated` keeps its day.
 - A comment a colleague put on words of the page stays on them, as long as the file has those words: on words
   that are bold, a link, or code too.
-- A push loses nothing of a page without a word. A macro the tool does not read, as the contents of a page,
-  stays where its file says what its element says, and one on a line of its own stays above the text written
-  under it. Where a push writes the element it stands in, `status` names it on a line `!`, with the file and
-  the line, and nothing is pushed: change the line in Confluence and pull, or `push --force` writes the page
-  without it. A comment whose words the file breaks, with bold in the middle of them, is named the same way.
+- A push loses nothing of a page without a word. What a colleague put there and the tool does not read, a
+  macro as the contents of a page, a date, an emoticon, a task, words in italics or in colour, stays where
+  its file says what its element says, and one on a line of its own stays above the text written under it.
+  Where a push writes the element it stands in, `status` names it on a line `!`, with the file and the line,
+  and nothing is pushed: change the line in Confluence and pull, or `push --force` writes the page without
+  it. A comment whose words the file breaks, with bold in the middle of them, is named the same way.
+- A link a colleague made to a page stays on its words, where the file changes the words around them: a link
+  to a page no file names, and one on other words than the name of its page. A link by a name of a page comes
+  off where the file writes the name as words.
 - An anchor a colleague placed, and a link to one, stay on the page: a file that holds none takes none off.
   Where the file changes the words around them, the anchor is in the element written in their place, and the
   link on its words, with the space of its page where that is another. An anchor leaves a page with the

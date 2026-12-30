@@ -347,6 +347,9 @@ final class Trench {
     /// the name of a macro Confluence has and no file holds: the contents of a page
     static final String CONTENTS = "toc";
 
+    /// the element a colleague marks words italic with: no pull reads it
+    static final String ITALIC = "em";
+
     /// the lines of a page in columns by where they stand, and a heading no code block follows
     static final String BEFORE = "Before.";
 

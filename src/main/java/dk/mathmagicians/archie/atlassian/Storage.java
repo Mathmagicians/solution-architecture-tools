@@ -103,6 +103,7 @@ final class Storage {
         String AC_ANCHOR = "ac:anchor";
 
         String CONTENT_TITLE = "ri:content-title";
+        String SPACE_KEY = "ri:space-key";
 
         /// of a macro
         String CODE = "code";
@@ -159,6 +160,14 @@ final class Storage {
     static final String LINK_END = "</ac:link>";
     static final String LINK_BODY = "<ac:link-body>";
     static final String LINK_BODY_END = "</ac:link-body>";
+
+    /// how a row of a table closes
+    static final String ROW_END = "</tr>";
+
+    /// the words of a link as plain text: how they open, and how they close
+    static final String PLAIN_BODY = "<ac:plain-text-link-body><![CDATA[";
+
+    static final String PLAIN_BODY_END = "]]></ac:plain-text-link-body>";
 
     /// a link to an anchor, as a site holds one: the anchor, the page it is on, none for the page
     /// that links, and the words of the link
@@ -373,7 +382,7 @@ final class Storage {
     /// What a push writes of a page: the storage format of its file, with each element the page
     /// holds that says the same left as Confluence holds it, and what it loses.
     Kept.Written kept(String held, String rendered) {
-        return Kept.of(held, rendered, sizes);
+        return Kept.of(held, rendered, sizes, pages);
     }
 
     /// The paths the page names its images by, as written; an image named by its URL is none.
@@ -611,7 +620,8 @@ final class Storage {
                     closeQuote();
                     closeLists();
                     closeTable();
-                    paragraph = paragraph.isEmpty() ? line : paragraph + " " + line;
+                    String shown = Markdown.shown(line);
+                    paragraph = paragraph.isEmpty() ? shown : paragraph + " " + shown;
                 }
             }
             closeAll();
@@ -835,7 +845,7 @@ final class Storage {
                 }
                 out.append(ELEMENT.formatted(tag, inline(cell)));
             }
-            print("</tr>");
+            print(ROW_END);
         }
 
         private void item(String written) {
@@ -1087,9 +1097,9 @@ final class Storage {
             return LINK_OPENS
                     + ">"
                     + ON_THE_PAGE.formatted(pages.get(name))
-                    + "<ac:plain-text-link-body><![CDATA["
+                    + PLAIN_BODY
                     + name
-                    + "]]></ac:plain-text-link-body>"
+                    + PLAIN_BODY_END
                     + LINK_END;
         }
 

@@ -150,7 +150,17 @@ final class ConfluenceFixtures {
 
     /// What a push loses with the macro of the contents, and the line of its file it stood in.
     static String theContentsLostIn(String line) {
-        return Kept.LOST.formatted(Kept.A_MACRO.formatted(Trench.CONTENTS), line);
+        return Kept.LOST.formatted(FromStorage.A_MACRO.formatted(Trench.CONTENTS), line);
+    }
+
+    /// Words as a colleague marked them italic on a page: no file holds the mark.
+    static String italic(String words) {
+        return StorageFixtures.cell(Trench.ITALIC, words);
+    }
+
+    /// What a push loses with words marked italic, and the line of its file they stand in.
+    static String theItalicLostIn(String line) {
+        return Kept.LOST.formatted(FromStorage.AN_ELEMENT.formatted(Trench.ITALIC), line);
     }
 
     /// What a push loses with a comment on the words, and the line of its file they stand in.
@@ -188,9 +198,21 @@ final class ConfluenceFixtures {
     /// The table as Confluence holds it after a colleague widened it: on one line, with its layout
     /// and the width of a column, which no file writes.
     static String widenedTable(String table) {
-        String widened = before(">", asHeld(table), " data-layout=\"wide\"");
-        return StorageFixtures.onItsLine(
-                before("<tbody>", widened, "<colgroup><col style=\"width: 90px;\" /></colgroup>"));
+        return StorageFixtures.onItsLine(widened(asHeld(table)));
+    }
+
+    /// A table under the layout and the width of a column a colleague gave it: what a push writes
+    /// of the rows its file gives in the place of a widened table.
+    static String widened(String table) {
+        return before(
+                Plan.TABLE_BODY,
+                ofWideLayout(table),
+                "<colgroup><col style=\"width: 90px;\" /></colgroup>");
+    }
+
+    /// A table with the layout a colleague gave it, and no width of a column.
+    static String ofWideLayout(String table) {
+        return before(">", table, " data-layout=\"wide\"");
     }
 
     /// The fold as Confluence holds it after a colleague widened it: with the id of its macro and

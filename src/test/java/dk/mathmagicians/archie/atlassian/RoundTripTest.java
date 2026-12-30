@@ -46,6 +46,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /// The invariant of a round trip: a page a push wrote, which nobody edited in Confluence, is pulled
 /// as its file, character by character.
@@ -208,6 +209,21 @@ class RoundTripTest {
         String pulled = pulled(folder, ladder, pushed -> pushed.replace(DEEP, DEEPER));
 
         assertEquals(file(title(LADDER.title()), "", quote(DEEPER, theSteps)), pulled);
+    }
+
+    /// The marks, typed here: that a paragraph a colleague opens with one is pushed back as that
+    /// paragraph is what the test proves, with the backslash a colleague typed before one.
+    @ParameterizedTest
+    @ValueSource(strings = {"-", "2.", "#", ">", "|", "\\-", "2\\."})
+    void aParagraphAColleagueOpensWithWhatOpensABlockIsPushedBackAsThatParagraph(String mark)
+            throws IOException {
+        Path ladder = theLadder(DEEP);
+        String theirs = StorageFixtures.escaped(String.join(" ", mark, DEEP));
+        Storage storage = Confluence.storage(folder, Settings.of(folder).path(Confluence.PAGES));
+
+        Files.writeString(ladder, pulled(folder, ladder, pushed -> pushed.replace(DEEP, theirs)));
+
+        assertEquals(paragraph(theirs), storage.render(ladder));
     }
 
     @Test

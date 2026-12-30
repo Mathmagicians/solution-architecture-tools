@@ -61,9 +61,9 @@ final class StorageFixtures {
         return macro + FileFixtures.LINE_BREAK;
     }
 
-    /// A text as the storage format holds it: its ampersand and its angle as entities.
+    /// A text as the storage format holds it: its ampersand and its angles as entities.
     static String escaped(String text) {
-        return text.replace("&", Storage.AMP).replace("<", Storage.LT);
+        return text.replace("&", Storage.AMP).replace("<", Storage.LT).replace(">", Storage.GT);
     }
 
     static String codeOf(String language, String line) {
