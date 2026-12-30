@@ -183,22 +183,29 @@ one round at a time; the plan and the file follow the sign-off.
 ## What is open, at the end of a report
 
 A reply is tweet size, about 280 characters, unless themathmagician asks for more. While something is open it
-ends with the two lists that are themathmagician's, last: the open questions and the tasks, three of each at
-most, the most urgent and blocking first, each list headed with its count, `(1-3 of 12)`. The others are held
-back, not dropped. "Mine, next" is one line, when it is said at all.
+ends with up to three lists, last; an approval question comes after them, in a paragraph of its own, without
+links.
 
-1. **Mine, next**: what Claude does next, in the order it does it.
-2. **Open questions**: what is themathmagician's to decide, numbered `1.`, `2.`, and on.
-3. **Your tasks, @themathmagician**: what only themathmagician can do, a command to run, a commit, a merge, an
-   approval, a site to set up. Numbered `M1`, `M2`, and on, so that themathmagician acks one by its number.
+| List | Holds | Heading |
+|---|---|---|
+| `M<n>` | what waits for themathmagician: a fact or a choice they have not given, a command only they run, a commit, a merge | `**M (5 of 12)**` |
+| `O<n>` | what is open and nobody acts on | `**O (2 of 2)**` |
+| `@O<n>` | what this session is doing | `**@O (1 of 1)**` |
 
-- Each item is one line that stands on its own: the task or the question in bold, then the context a reader
-  needs who has read nothing else, the command, the file, the consequence of leaving it.
-- An item never points at the text around it: no "the run above", "as before", "the same with", and no number
-  of another item in place of what that item says. A command is written out whole, ready to run.
-- A number stays with its item for the session: an item that is done or answered leaves the list, and the others
-  keep their numbers. A new item takes the next number, never a freed one.
-- "M3 done" or "4: yes" from themathmagician is the ack. Claude checks what an ack claims where it can, a file
+- A list shows five items at most, the most urgent and blocking first; the heading counts what it shows and all
+  that is open. The others are held back, not dropped.
+- An item is written `- M221. <text>`: never `1. M221:`, a number twice, and never `- 1. <text>`, which renders
+  as a nested letter.
+- A number only grows. A new item takes the next number after the highest the session used; an item keeps its
+  number until it is closed, and a closed number is not used again.
+- An item is one decision: no letters under one number.
+- An item stands alone: what it is about, what is there today, what it becomes, in plain words, with the
+  command written out whole, ready to run. It never points at the text around it: no "see above", "as last
+  suggested", "as before", a bare "close it?", or the number of another item in place of what that item says.
+- What themathmagician already said is no `M`. An instruction is the go: it is done and reported. A choice their
+  rules decide is made and reported in one line. An item answered y is not asked again.
+- An item answered or done is said so once, in the reply that closes it, and leaves the list.
+- "M3 done" or "M4: y" from themathmagician is the ack. Claude checks what an ack claims where it can, a file
   that is there, a run that is green, and says what it found.
 - An item is listed until it is acked, answered, or withdrawn with a reason.
 - What a standard decides is no open question: the README, CLAUDE.md, and the skills are read first, and a
