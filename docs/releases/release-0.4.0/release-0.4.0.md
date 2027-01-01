@@ -62,6 +62,5 @@ What waits beside the rows, each for the release themathmagician names for it.
 | archie slidev | one slide of a deck is written as a PNG | `archie slidev export [<deck>...]` gives a deck as a PDF and a PowerPoint, and takes no format and no slide; asked for by a repository that takes the tool, 2026-12-31 |
 | | the first slide of `archies-journey` is whole in its PDF | `zoom: 0.85`, `docs/slides/archies-journey.md:9` |
 | | a make target that exports the decks | `docs/generated/slides` is committed, and no target writes it |
-| the executable | a command beyond its version is played by the executable of each machine: one that reads the settings, one that calls a site, and `archie lint` of the Java sources | a leg of the job `native` asks the executable for its version alone, and the unit tests play on the jar |
-| | an executable for Linux on arm64, and for an Intel Mac | GraalVM Community Edition 25.6.5.1 has an archive for Linux on arm64 and none for an Intel Mac; such a machine runs `archiew` |
+| archie in Docker | a minimal image that holds archie and a Java cut to what it runs on, for a machine without a Java | a release holds the jar and its wrapper, and no Java; named by themathmagician, 2027-01-01 |
 | Archie's voice | the help of every command but `adr` and `diagrams`, and the line of a section that is off | the lines of `archie adr` have it |

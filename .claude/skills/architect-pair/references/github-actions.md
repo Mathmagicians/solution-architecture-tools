@@ -28,17 +28,13 @@ or given a permission. What it means for a workflow:
   says that version. A job after it takes the version as an output of `ci`, and starts no Gradle. A candidate is
   never a pre-release, and never in a registry.
 - The tests play once, in `ci`, where the jar is built. A job after it plays no unit test and compiles no source.
-- A runner of a machine does what only that machine does, and nothing else: a matrix of the machines, each leg
-  building the executable of its machine from the staged jar and asking it for its version, `make native-check`.
-  That is the whole smoke test. `fail-fast: false`, and `shell: bash` as the default of the job, which on
-  Windows is the bash Git brings.
-- No Java is taken from this repository. A machine without Java gets archie as a native executable, and a
-  machine with Java 25 the wrapper: a zip with a runtime is never built.
-- What ends up inside a file of a release is named by its version and held to its SHA-256 in the Makefile, as
-  GraalVM is: `make graalvm-fetch` takes the archive, and `actions/setup-java` with `distribution: jdkfile`
-  unpacks it. A setup action that is given a major alone installs the version it finds.
-- An executable is named as the tool, `archie`. Where the files of several machines stand beside each other, on
-  a release, the file carries the machine, and the line that takes it saves it as `archie`.
+- A runner of a machine does what only that machine does, and nothing else. No job needs one: a release holds
+  nothing built for a machine.
+- archie is handed out, and no Java: one jar on the Java 25 of the machine, by the wrapper in a repository and
+  by `java -jar` in a folder that is none. A zip with a runtime and an executable per machine are never built;
+  ADR003 says why, under The options left behind.
+- What ends up inside a file of a release is named by its version and held to its SHA-256. A setup action that
+  is given a major alone installs the version it finds.
 - The job that publishes holds what it took to the version it releases before it writes, `make release-check`.
 - One job writes, `cd`: the tag, the release, the package, the site. It comes last, with `needs:` on every job
   before it, runs on `main` alone, and names its permissions. No other job holds a token that writes.
@@ -46,16 +42,18 @@ or given a permission. What it means for a workflow:
   each file on it, and publishes it. That step makes the release: what `cd` does before it reads, and pushes
   the tag. Never a release created first and its files put after.
 - A release says how to get it, and names its features: its notes open with the README's section How to get
-  archie, its nugget `get-archie`, with that release where the README says the latest, and go on with the
+  archie, its nugget `get-archie`, as it is, and go on with the
   catalog of the release under the heading Features, the nugget `features` of its overview. `ci` stages the
   text beside the jar, and `cd` passes it as `--notes`, which `gh` puts before the notes it generates. A link
   or a button that leads to a release leads to an instruction.
 - `cd` attests the files of a release before it publishes them, `actions/attest`, with the permissions
   `id-token: write` and `attestations: write`: `gh attestation verify <file> -R <owner>/<repository>` says
   which run of which commit built a file.
-- The README of `main` says how to get the latest release, and names no version: a file is taken from
-  `releases/latest/download/<name>`, under a name without a version. No job commits a version into the README.
-- A file is where its reader takes it. What a repository or a person takes, the wrapper and the executables, is
+- The README names the release it gets: a line of How to get archie takes a file from
+  `releases/download/v<version>/<name>`, never from `releases/latest`. The pull request of a release writes its
+  version there, `make next-version`, and `make release-stage` is red in `ci` on a README that names another.
+  No job commits a version into the README.
+- A file is where its reader takes it. What a repository or a user takes, the wrapper and the jar, is
   on the release, which asks no token. What a build takes as a dependency is a package of GitHub Packages,
   which asks one; the staged files go up as they are, `make gh-packages-publish`. Maven Central is not used.
 - A release does not change. A tag, a release, and a file of a release that are there are left as they are, so a
@@ -107,8 +105,8 @@ or given a permission. What it means for a workflow:
 
 - The README, Release, says how a version is named: the merge releases the next patch, the line `release=` of
   `gradle.properties` names a minor or a major, and the input `version` of the workflow the version of one run.
-- A release is checked after the merge by the `verification` skill: the tag, the release with its jar, its
-  wrapper, and an executable per machine, the package, and the site.
+- A release is checked after the merge by the `verification` skill: the tag, the release with its jar and its
+  wrapper, the package, and the site.
 - Badges: `actions/workflows/<file>/badge.svg?branch=main` for pull-request workflows, without the branch for a
   scheduled one.
 

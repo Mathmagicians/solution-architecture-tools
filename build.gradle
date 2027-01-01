@@ -116,7 +116,7 @@ application {
 }
 
 // The jar archiew downloads: the tool and what it stands on in one file, run with java -jar on the Java 25 of a
-// machine, the same file on every operating system. The executable of a machine is built from it, make native.
+// machine, the same file on every operating system.
 tasks.register('runnableJar', Jar) {
     description = 'The tool and its dependencies as one jar that java -jar runs.'
     group = 'distribution'

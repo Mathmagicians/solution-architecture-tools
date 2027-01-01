@@ -1,12 +1,10 @@
 name: cicd
 
 # One pipeline, and one build. ci builds the jar, and on main the site, once, at the version they are released
-# as, checks them, and hands them to the run as artifacts. native builds archie as an executable from that jar,
-# on a runner of each machine, and asks each executable for its version: a runner of a machine does what only
-# that machine does. cd takes the artifacts and builds nothing: what is released is what ci checked. Handing an
-# artifact on is no publishing: until cd writes, a build is a candidate, the files of its run. cd alone writes,
-# the tag, the release with its files, the package, and the site, when ci and native are green. The record is
-# docs/adr/adr003, The pipeline.
+# as, checks them, and hands them to the run as artifacts. cd takes the artifacts and builds nothing: what is
+# released is what ci checked. Handing an artifact on is no publishing: until cd writes, a build is a candidate,
+# the files of its run. cd alone writes, the tag, the release with its files, the package, and the site, when
+# ci is green. The record is docs/adr/adr003, The pipeline.
 on:
   pull_request:
     branches: [main]
@@ -42,7 +40,6 @@ jobs:
     timeout-minutes: 60
     outputs:
       release: ${{ steps.release.outputs.version }}
-      version: ${{ steps.built.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -67,10 +64,6 @@ jobs:
       - name: tag the commit, on the runner only
         if: github.ref == 'refs/heads/main'
         run: make git-tag-local RELEASE="$RELEASE"
-      # the version this run builds the jar as, on a pull request too: a leg of native holds its executable to it
-      - name: name the version of the build
-        id: built
-        run: echo "version=$(make -s version)" >> "$GITHUB_OUTPUT"
       - name: check the build
         run: make check
       - name: lint the Dockerfile of the decks
@@ -121,70 +114,12 @@ jobs:
         if: always()
         run: make disk-show
 
-  # archie as an executable that needs no Java, one per machine, on every push: GraalVM builds it from the jar
-  # ci staged, on a runner of that machine, and the executable is asked for its version there. A leg does what
-  # only its machine does: it compiles no source, starts no Gradle, and plays no unit test. The jar is ci's, and
-  # the version the executable answers is held to the one ci built
-  native:
-    name: native ${{ matrix.machine }}
-    needs: ci
-    strategy:
-      fail-fast: false   # a machine that is red says so beside the two that are not
-      matrix:
-        include:         # MACHINES of the Makefile, each with a runner that is one, and GRAALVM_FILE there
-          - machine: linux-x64
-            runner: ubuntu-24.04   # the older Ubuntu: an executable starts on the C library it is linked against, and on a newer one
-            graalvm: build/graalvm.tar.gz
-          - machine: macos-aarch64
-            runner: macos-latest
-            graalvm: build/graalvm.tar.gz
-          - machine: windows-x64
-            runner: windows-latest
-            graalvm: build/graalvm.zip
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      actions: read    # it takes the artifact of the run
-    defaults:
-      run:
-        shell: bash    # on Windows the bash Git brings, where make runs
-    env:
-      MACHINE: ${{ matrix.machine }}
-      VERSION: ${{ needs.ci.outputs.version }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    steps:
-      - uses: actions/checkout@v7
-      - name: take GraalVM, held to the SHA-256 the Makefile names
-        run: make graalvm-fetch
-      - uses: actions/setup-java@v6   # unpacks the archive make took, and puts its native-image on the path
-        with:
-          distribution: jdkfile
-          jdk-file: ${{ matrix.graalvm }}
-          java-version: 25
-      - name: take the jar ci staged
-        run: make release-fetch RUN="$GITHUB_RUN_ID"
-      - name: build the executable from that jar, and ask it for its version
-        run: make native-check VERSION="$VERSION"
-      - name: hand the executable to the run
-        uses: actions/upload-artifact@v7
-        with:
-          name: archie-${{ matrix.machine }}   # ARTIFACT of the Makefile, and the machine
-          path: build/native/archie-${{ matrix.machine }}*   # archie-<machine>, with .exe on Windows
-          if-no-files-found: error   # a runner of another machine builds another name
-          compression-level: 0       # an executable is handed on as it is
-          overwrite: true
-      - name: write the executable into the summary
-        env:
-          BUILT_ON: ${{ matrix.runner }}
-        run: printf '### Built on %s\n\n| Executable | Says |\n|---|---|\n| `archie-%s` | `archie %s` |\n' "$BUILT_ON" "$MACHINE" "$VERSION" >> "$GITHUB_STEP_SUMMARY"
-
-  # the one job that writes, on main, when ci and every leg of native are green: the tag, the release with the
-  # jar and the wrapper ci staged and the executables, the package, and the site ci built. No Java is set up
-  # here, and nothing is built. The release is made by the step that publishes it with its files: before it,
-  # the build is a candidate. Run again, the job leaves what is there and puts what is missing
+  # the one job that writes, on main, when ci is green: the tag, the release with the jar and the wrapper ci
+  # staged, the package, and the site ci built. No Java is set up here, and nothing is built. The release is
+  # made by the step that publishes it with its files: before it, the build is a candidate. Run again, the job
+  # leaves what is there and puts what is missing
   cd:
-    needs: [ci, native]
+    needs: ci
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -203,16 +138,14 @@ jobs:
           fetch-depth: 0   # a tag that is there is held to this commit, and the commit of the site goes on top of gh-pages
       - name: take the files of the release ci staged
         run: make release-fetch RUN="$GITHUB_RUN_ID"
-      - name: take the executable of each machine
-        run: make native-fetch RUN="$GITHUB_RUN_ID"
       - name: take the package ci staged
         run: make gh-packages-fetch RUN="$GITHUB_RUN_ID"
       - name: hold them to the version of the release
         run: make release-check RELEASE="$RELEASE"
       - name: take the site ci built
         run: make gh-pages-fetch RUN="$GITHUB_RUN_ID"
-      # the jar, the wrapper, and the executables, each by its SHA-256: gh attestation verify <file> says which
-      # run of which commit built it
+      # the jar and the wrapper, each by its SHA-256: gh attestation verify <file> says which run of which commit
+      # built it
       - name: attest the files of the release
         uses: actions/attest@v4
         with:
