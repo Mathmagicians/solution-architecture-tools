@@ -12,10 +12,16 @@ import java.nio.file.attribute.PosixFilePermissions;
 import org.yaml.snakeyaml.Yaml;
 
 /// `archie wrapper`: the tool in a repository, without an install. It writes `archiew`, a script
-/// that downloads the jar of one version of the tool once and runs it, `archiew.bat`, its twin for
-/// Windows, and `archiew.properties`, which names that version. The three are committed, so a
-/// checkout runs the tool with `./archiew`.
+/// that downloads the jar of one version of the tool once and runs it, `archiew.bat`, which does
+/// the same on Windows, and `archiew.properties`, which names that version. The three are
+/// committed, so a checkout runs the tool with `./archiew`.
 final class Wrapper {
+
+    /// The variables of a machine the two scripts read: its mirror of GitHub, a base address with
+    /// its trailing slash, and the folder it keeps the jar in.
+    static final String MIRROR = "ARCHIEW_MIRROR";
+
+    static final String JARS = "ARCHIEW_HOME";
 
     static final String HELP =
             """
@@ -24,6 +30,10 @@ final class Wrapper {
             version once, from the release, checks it against the SHA-256 the properties name, and
             runs it on the Java 25 of the machine. On Windows, archiew.bat does the same in cmd and
             PowerShell. A colleague and a pipeline need no install of archie.
+
+            Behind a proxy of a company, a machine names its mirror of GitHub once, with its
+            trailing slash, and ./archiew takes the jar of every repository from there:
+            %s=https://<mirror>/. %s names another folder for the jar than ~/.cache/archiew.
 
             USAGE
               archie wrapper
@@ -35,13 +45,14 @@ final class Wrapper {
               $ archie wrapper
               $ ./archiew confluence status
               > archiew.bat confluence status
-            """;
+            """
+                    .formatted(MIRROR, JARS);
 
     static final String SCRIPT = "archiew";
     static final String FOR_WINDOWS = "archiew.bat";
     static final String PROPERTIES = "archiew.properties";
     private static final String RUNS = "rwxr-xr-x";
-    private static final String VERSIONED =
+    static final String VERSIONED =
             """
             # The version of archie ./archiew runs, and the SHA-256 of its jar on the release. Without the SHA-256,
             # ./archiew runs nothing, and says the one of the jar it downloaded. archie wrapper writes this file.
@@ -51,22 +62,22 @@ final class Wrapper {
 
     private Wrapper() {}
 
-    /// Writes the script, its twin for Windows, and their properties into the folder, and prints
-    /// the three files.
+    /// Writes the script, the one for Windows, and their properties into the folder, and prints the
+    /// three files.
     static void run(Path folder, PrintStream out) {
         Path script = folder.resolve(SCRIPT);
         try (InputStream brought = Archie.resource(SCRIPT);
-                InputStream twin = Archie.resource(FOR_WINDOWS)) {
+                InputStream forWindows = Archie.resource(FOR_WINDOWS)) {
             Files.write(script, brought.readAllBytes());
             try {
                 Files.setPosixFilePermissions(script, PosixFilePermissions.fromString(RUNS));
             } catch (UnsupportedOperationException e) {
-                // Windows knows no such right, and runs the twin
+                // Windows knows no such right, and runs archiew.bat
             }
             // cmd reads a script whose lines end with a carriage return and a line feed
             Files.writeString(
                     folder.resolve(FOR_WINDOWS),
-                    new String(twin.readAllBytes(), StandardCharsets.UTF_8)
+                    new String(forWindows.readAllBytes(), StandardCharsets.UTF_8)
                             .replace("\r\n", "\n")
                             .replace("\n", "\r\n"));
             Files.writeString(

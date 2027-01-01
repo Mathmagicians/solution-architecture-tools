@@ -3,6 +3,7 @@
 plugins {
     id 'java'
     id 'application'
+    id 'maven-publish'
     id 'com.diffplug.spotless' version '8.10.4'
 }
 
@@ -114,8 +115,8 @@ application {
     mainClass = 'dk.mathmagicians.archie.Archie'
 }
 
-// the launcher starts the Java that is beside it, the folder runtime of the download, before the machine's
-tasks.named('startScripts') {
+// a launcher starts the Java that is beside it, the folder runtime of the download, before the machine's
+tasks.withType(CreateStartScripts).configureEach {
     doLast {
         unixScript.text = unixScript.text.replace(
                 '# Determine the Java command to use to start the JVM.',
@@ -148,8 +149,36 @@ tasks.register('runnableJar', Jar) {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-// The download: the tool with a Java of its own, cut by jlink to the modules the tool runs on, so a machine needs
-// no Java. jlink cuts for the machine it runs on, so the download is built once per operating system.
+// The package: that jar on GitHub Packages, for a build that takes the tool as a dependency. It is staged as a
+// Maven repository of files, which make names too, and the job that publishes puts the files up as they are.
+publishing {
+    publications {
+        archie(MavenPublication) {
+            artifactId = 'archie'
+            artifact tasks.named('runnableJar')
+            pom {
+                name = 'archie'
+                description = 'A command line for a solution architect.'
+                url = 'https://github.com/Mathmagicians/solution-architecture-tools'
+                licenses {
+                    license {
+                        name = 'MIT'
+                        url = 'https://github.com/Mathmagicians/solution-architecture-tools/blob/main/LICENSE'
+                    }
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = 'staged'
+            url = layout.buildDirectory.dir('staged-package')
+        }
+    }
+}
+
+// The download: the jar with a Java of its own, cut by jlink to the modules the tool runs on, so a machine needs
+// no Java. jlink cuts for the machine it runs on, so a download is packed on a machine of its kind.
 // java.logging is what SnakeYAML logs with, java.net.http what calls Atlassian, and jdk.compiler what archie lint
 // reads the Java sources with.
 def runtimeModules = 'java.base,java.logging,java.net.http,jdk.compiler'
@@ -174,19 +203,42 @@ def osName = System.getProperty('os.name').toLowerCase()
 def machine = (osName.contains('mac') ? 'macos' : osName.contains('win') ? 'windows' : 'linux') + '-' +
         (System.getProperty('os.arch') in ['aarch64', 'arm64'] ? 'aarch64' : 'x64')
 
-distributions {
-    standalone {
-        distributionBaseName = 'archie'
-        distributionClassifier = machine
-        contents {
-            with distributions.main.contents
-            // an archive gives a file no right to run unless it is said: java, and what java starts a program with
-            from(tasks.named('runtime')) {
-                into 'runtime'
-                eachFile { file ->
-                    if (file.file.canExecute()) {
-                        file.permissions { unix('rwxr-xr-x') }
-                    }
+// the jar a download is packed around: the one of this build, or with -Pstaged=<folder> the one that folder
+// holds, which another job built and checked, so nothing is compiled again
+def staged = providers.gradleProperty('staged').orNull
+def packed = staged == null
+        ? tasks.named('runnableJar').flatMap { it.archiveFile }
+        : layout.projectDirectory.file("${staged}/archie-${version}.jar")
+
+tasks.register('downloadScripts', CreateStartScripts) {
+    description = 'The launchers of the download, which start its one jar.'
+    group = 'distribution'
+    applicationName = 'archie'
+    mainClass = 'dk.mathmagicians.archie.Archie'
+    classpath = files(packed)
+    outputDir = layout.buildDirectory.dir('download-scripts').get().asFile
+}
+
+tasks.register('download', Zip) {
+    description = 'The download for this machine: the jar, its launchers, and the Java jlink cut.'
+    group = 'distribution'
+    archiveFileName = "archie-${machine}.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    into("archie-${machine}") {
+        from(packed) {
+            into 'lib'
+        }
+        // an archive gives a file no right to run unless it is said: a launcher, java, and what java starts a
+        // program with
+        from(tasks.named('downloadScripts')) {
+            into 'bin'
+            filePermissions { unix('rwxr-xr-x') }
+        }
+        from(tasks.named('runtime')) {
+            into 'runtime'
+            eachFile { file ->
+                if (file.file.canExecute()) {
+                    file.permissions { unix('rwxr-xr-x') }
                 }
             }
         }

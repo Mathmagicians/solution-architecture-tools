@@ -6,7 +6,8 @@ description: How a deck is built, worded, and drawn. Use when writing or changin
 # Slides
 
 A deck tells a story to an audience that reads a slide in seconds. Every line on a slide is a fact the audience
-needs. themathmagician owns the story and the wording; Claude draws, lays out, checks, and exports.
+needs. themathmagician owns the story and the wording; Claude draws, lays out, checks, and exports. A title and
+a line of a slide are proposed in chat, and written into the deck after the ack.
 
 `archie slides` is on the roadmap: its map is `archie slides` in the release's `discovery.md`. Until it is
 built, this skill holds what a slide says and how it looks.
@@ -21,6 +22,10 @@ built, this skill holds what a slide says and how it looks.
 ## The words on a slide
 
 - State the claim. The contrast "X, not Y", "not Y but X", "X rather than Y" is never written.
+- A title says what the picture under it does not: why it matters to the one who looks. It never retells the
+  drawing, and never says that something is drawn.
+- A slide that asks for something has one call to action, a button or a line, and it leads to where the reader
+  can do it without asking.
 - One fact per cell or label: a name, an owner, a number. A subtitle stays when it adds a second fact. A caption
   that repeats the picture goes.
 - A technology is named, with its owner.

@@ -63,7 +63,22 @@ final class SlidevFixtures {
     /// the Dockerfile of the repository, beside its decks, and what it holds
     static final String DOCKERFILE = path(DECKS, "Dockerfile");
 
-    static final String FROM_SCRATCH = lines("FROM scratch");
+    /// the line a Dockerfile opens with, its base, which no test pulls
+    static final String ITS_BASE = Dockerfile.FROM + " scratch";
+
+    static final String FROM_SCRATCH = dockerfile();
+
+    /// A user a Dockerfile names that is not root, one the build names, and root as a Dockerfile
+    /// names it: by its name and by its number, alone and before a group.
+    static final String A_USER = "digger";
+
+    static final String NAMED_BY_THE_BUILD = "${" + Slidev.OWNER + "}";
+    static final List<String> AS_ROOT =
+            List.of(
+                    Dockerfile.ROOT,
+                    Dockerfile.ROOT_BY_NUMBER,
+                    Dockerfile.ROOT + ":" + Dockerfile.ROOT,
+                    Dockerfile.ROOT_BY_NUMBER + ":" + Dockerfile.ROOT_BY_NUMBER);
 
     /// What a deck gets beside its decks: where it gets the drawings, the folder of the decks that
     /// place is in, the pictures the decks keep there, and one of them.
@@ -109,8 +124,19 @@ final class SlidevFixtures {
     private static final String FROM_THE_DOCKERFILE =
             " -f" + IN_THE_REPOSITORY + DOCKERFILE + IN_THE_REPOSITORY + DECKS;
 
-    /// The commands Docker is given: the image built, and the decks that are up asked for.
-    static final String IMAGE_BUILT = TAGGED + FROM_THE_DOCKERFILE;
+    /// whom the folders of the machine belong to, a user and a group by their numbers
+    static final String THE_OWNER = "501:20";
+
+    /// how a build argument of the image opens, and the one that names who plays the decks
+    private static final String TAKES = " --build-arg ";
+
+    private static final String FOR_THE_OWNER = TAKES + Slidev.OWNER + "=" + THE_OWNER;
+
+    /// The commands Docker is given: the image built, for the owner and on a machine whose folders
+    /// have none, and the decks that are up asked for.
+    static final String IMAGE_BUILT = TAGGED + FOR_THE_OWNER + FROM_THE_DOCKERFILE;
+
+    static final String IMAGE_BUILT_FOR_NOBODY = TAGGED + FROM_THE_DOCKERFILE;
 
     static final String DECKS_UP = String.join(" ", Slidev.Docker.up(CONTAINER));
 
@@ -144,9 +170,25 @@ final class SlidevFixtures {
         return file.substring(DECKS.length() + 1);
     }
 
+    /// A Dockerfile: its base, and the lines after it.
+    static String dockerfile(String... afterItsBase) {
+        return lines(
+                Stream.concat(Stream.of(ITS_BASE), Stream.of(afterItsBase)).toArray(String[]::new));
+    }
+
+    /// The line of a Dockerfile that names the user its container plays as.
+    static String user(String named) {
+        return Dockerfile.USER + " " + named;
+    }
+
     /// The image built with its base from the mirror.
     static String imageBuiltFrom(String mirror) {
-        return TAGGED + " --build-arg MCR=" + mirror + FROM_THE_DOCKERFILE;
+        return TAGGED + TAKES + Slidev.MIRROR + "=" + mirror + FOR_THE_OWNER + FROM_THE_DOCKERFILE;
+    }
+
+    /// The place a mount lands at, in the folder of the written decks.
+    static String landsAt(String place) {
+        return path(WRITTEN_IN, place);
     }
 
     /// What Docker answers for the decks that are up: a container each.

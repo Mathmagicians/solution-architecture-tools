@@ -40,7 +40,7 @@ the version says which one it is, the hash which bytes, and a bump changes both,
 
 | Part | Comes from | Named in | Checked against |
 |---|---|---|---|
-| the tool, in a repository that uses it | GitHub Releases, by `./archiew` | `archiew.properties` | the SHA-256 beside the version |
+| the tool, in a repository that uses it | GitHub Releases, or the mirror of GitHub a machine names, by `./archiew` | `archiew.properties` | the SHA-256 beside the version |
 | a library and a plugin of the build | Maven Central and Gradle's plugin portal, by Gradle | [`build.gradle`](../../build.gradle) | the SHA-256 of each jar and of its metadata, in [`gradle/verification-metadata.xml`](../../gradle/verification-metadata.xml) |
 | Gradle | Gradle's distributions, by its wrapper | [`Makefile`](../../Makefile) | the SHA-256 Gradle publishes for the distribution |
 | the base of the decks' image | Microsoft's registry | [`docs/slides/Dockerfile`](../slides/Dockerfile) | the digest of its tag |
@@ -53,6 +53,18 @@ the version says which one it is, the hash which bytes, and a bump changes both,
 `archie wrapper` writes `archiew`, `archiew.bat`, and `archiew.properties` into a repository. The properties name
 the version and the SHA-256 of the jar. The wrapper downloads that jar once, and checks it against the SHA-256 on
 every run.
+
+A company sends what its machines download through a proxy, as Artifactory, which reaches GitHub by a mirror. A
+machine names that mirror once, `ARCHIEW_MIRROR=<base address>/`, and the wrapper takes the jar of every
+repository from there, under the path of its release. Two drivers decide where the mirror is named:
+
+| Driver | What it asks | How the variable of the machine holds it |
+|---|---|---|
+| Proxies | a proxy is a fact of a company and of its machines, never of a repository | it stands on the machine: the committed files keep the public address, in a repository with a public upstream too |
+| Ease of use | the one who uses the tool does the least, and does it once | it is set once, for every repository and every version of the tool; an upgrade of the wrapper changes nothing of it |
+
+The SHA-256 holds the jar of a mirror to the jar of the release. A line `url=` of the properties still names the
+jar of one repository, where it is at another address.
 
 ### The libraries, with Gradle
 
@@ -83,8 +95,16 @@ published nowhere.
 
 A Dockerfile downloads its base and the packages of its lockfile, and nothing else.
 
+A container writes as the one who runs the tool, and never as root. The tool makes the folders a deck is written
+into and the places a mount lands at, so Docker makes none, and it builds the image of the decks for the owner of
+those folders, a user and a group by their numbers: the Dockerfile takes them as `ARG OWNER` and plays as
+`USER ${OWNER}`. A make target whose container writes into the repository names its user, the one who runs
+make, with `--user`.
+
 `make docker-lint` holds every Dockerfile to hadolint, red on a warning, and the pipeline runs it. hadolint runs in
-its image, without a network.
+its image, without a network. hadolint is red on a last user that is root, and silent on a Dockerfile that names
+no user: whom a container writes as is held on Docker, by the step of the pipeline that builds a deck,
+[ADR004](adr004-what-only-docker-shows-is-proven-on-docker.md).
 
 A team names its own the same way: another Kroki with the settings `diagrams.image` and `diagrams.mermaid-image`,
 by tag and digest, as the comments of `archie.yaml` show, and the base of the Dockerfile `slidev.dockerfile` names.
@@ -97,9 +117,36 @@ lockfile, with the npm of the image the decks play in, and runs no script of a p
 
 ### The pipeline
 
-The actions of the workflows are GitHub's own, `actions/checkout` and `actions/setup-java`, and Gradle's,
-`gradle/actions/setup-gradle`, each by its major version. A job reads the repository and writes nothing; the two
-jobs that write say what they write, the release and the approval of a record.
+A build makes artifacts, and the pipeline promotes them. The job that checks a commit, `ci`, builds the jar once,
+at the version it is released as, and hands it on as its artifact. The job `download` packs that jar with a Java,
+on a runner of each machine a download is for, and builds no jar. One job publishes, `cd`: it takes those
+artifacts as they are, and builds nothing again, so what a team downloads is what the checks ran on, byte for
+byte.
+
+| The pipeline holds | By |
+|---|---|
+| A build is made once | `ci` builds the jar, and on `main` the site, checks them, and stages them: `make release-stage`, the jar with the wrapper it writes, and `make gh-packages-stage`, the jar as a package. A download is that jar with a Java `jlink` cuts on the machine it runs on, so `download` packs it on a runner of each machine, around the staged jar, `make download-check STAGED=yes`. `cd` takes them all from the run, and sets up no Java |
+| A candidate is the files of its run | until `cd` publishes it, a build is a candidate: a job takes it by its run, `make release-fetch RUN=<run id>`, and holds it to its version, which the tool says: `make install-check`, `make download-check`, `make release-check`. On a pull request the version ends in `-SNAPSHOT`. On `main`, `ci` names the version of the release and tags the commit on its runner, `make git-tag-local`, before it builds, so the jar is built as that version. No name holds `rc`, and a candidate is on no release and in no registry: no repository takes one |
+| The tests play once | the unit tests play in `ci`, where the jar is built. A job after it plays none: `download` asks each download for its version, on the machine it is for, and `cd` holds what it took to the version of the release |
+| Only `cd` publishes | an artifact of the run is the run's, and to hand it on is not to publish. `ci` and `download` write no tag, no release, no package, and no branch; `cd` alone writes, on `main`, after a green `ci` and a green `download`: the tag, the release, the package, and the site |
+| One step makes the release | `make gh-release` is one command of `gh`, which makes a draft, puts the jar, its wrapper, and the downloads on it, and publishes it, [the manual of `gh`](https://cli.github.com/manual/gh_release_create). Before it, `cd` reads, and pushes the tag; after it, the package and the site follow. No release is out without its files |
+| A release says how to get it | its notes open with How to get archie, the section of the README, with that release where the README says the latest, which `ci` stages beside the jar. The one who lands on a release knows what to do |
+| The README of `main` is right at every release | How to get archie names no version: the wrapper and a download are taken from the latest release, `releases/latest/download`, under names without a version, `archiew` and `archie-<machine>.zip`, [linking to releases](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases). No commit writes a version into the README, and the section is right the moment a release is published |
+| A file is where its reader takes it | the wrapper and the downloads are on the release, which asks no token. The jar is a package of GitHub Packages too, for a build that takes archie as a dependency, and a registry asks a token to read, [the Maven registry of GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-apache-maven-registry). `make gh-packages-publish` puts the staged files up as they are |
+| A release does not change | a tag that is on the commit is left as it is, one on another commit is refused, and a file its release holds is left as it is, as is a version of the package the registry holds. GitHub holds a published release to it, its files and its tag, by the setting of `.github/immutable-releases.json`: a wrapper holds the jar of a version to its SHA-256. A job run again puts what is missing |
+| A release has a version of its own | one run on `main` at a time: the version of a release is the next after the tag the run before it pushed, and a tag is pushed after its build is checked |
+| A job may do the least it needs | a job reads the repository. A job that writes says what it writes: `cd` the tag, the release, the package, and the branch `gh-pages`, and the approval of a record its commit |
+| A step runs the same everywhere | a step of a job is a make target, the one a laptop runs, [ADR001](adr001-the-tool-and-its-stack.md) |
+
+These are the practices of release engineering, as their sources state them: only build packages once, and deploy
+the same way everywhere, [the patterns of continuous delivery](https://continuousdelivery.com/implementing/patterns/);
+a build and a release are apart, and a release is never changed,
+[the twelve-factor app](https://12factor.net/build-release-run); a token may do the least a job needs,
+[GitHub's secure use of Actions](https://docs.github.com/en/actions/reference/security/secure-use).
+
+GitHub's own actions are trusted, and named by their major version: `actions/checkout`, `actions/setup-java`, and
+`actions/upload-artifact`. Gradle's, `gradle/actions/setup-gradle`, is named by its major version too. A job
+takes an artifact of its run with `gh`, which the runner brings.
 
 ### The programs of the machine
 
@@ -118,6 +165,29 @@ The options left behind:
 - A version alone: the name stays, and the bytes behind it are the publisher's to change.
 - A hash alone: nobody reads which version runs.
 - hadolint installed on a machine: one more program for a machine to bring, where Docker is there for the decks.
+- One job that builds, checks, tags, releases, and publishes the site: a step that is red after the tag leaves a
+  release half out, and what the job built is gone with its runner.
+- A job of its own that builds what it releases: what is released is then another build than the one checked.
+- A job per thing that is published, one for the release and one for the site: two jobs hold a token that
+  writes, where one does.
+- A release that is created, and its files put on it after: the release is out without its jar until they are
+  there.
+- A file of a release put again: the bytes behind a version change, and a wrapper that holds the jar to its
+  SHA-256 runs nothing.
+- A candidate as a pre-release, or in a registry before its checks: it is published before a test says so, and
+  a repository can take it.
+- The unit tests on every machine, or in `cd`: a test plays once, where the jar is built.
+- A download packed for a machine on another: nothing asks it for its version on the machine it is for.
+- The version written into the README, by `cd` or by the pull request: the README is wrong until that commit
+  lands, and the one a jar brings names the version before.
+- Maven Central: a jar for a build is a package where the repository is, on GitHub Packages.
+- A jar fetched by hand as a way to get archie: the wrapper takes it, and holds it to its SHA-256.
+- The mirror as a line of `archiew.properties`: the address of a company is committed, in a public repository
+  too, and `archie wrapper` writes the file whole at every version.
+- The address of the jar, `url=`, as the one way behind a proxy: it names a version, so every repository changes
+  it at every version.
+- A container that plays as root: what it writes into a folder of the repository is root's, and the one who ran
+  the tool cannot remove it.
 
 ## Consequences
 
@@ -132,3 +202,10 @@ The options left behind:
 - `make gradle-verification` adds to the file and keeps what it holds, so the line of a jar that left stays.
 - The jar of a release holds SnakeYAML and Jackson: what `./archiew` checks is made of what Gradle checked.
 - `make docker-lint` needs Docker, on a machine and in the pipeline.
+- A red job is run again alone: `cd` takes the artifacts of its run, as long as the run holds them, leaves what
+  is there, and puts what is missing.
+- The job that writes runs on `main` alone. A pull request proves `ci` and `download`, and with them the files
+  a release puts out: `make release-fetch RUN=<run id>` and `make download-fetch RUN=<run id>` take them to a
+  laptop.
+- A download is for a machine a runner is: another machine has none, and runs `archiew` on its Java 25.
+- A build that takes the package names a token, and a repository that takes the wrapper names none.

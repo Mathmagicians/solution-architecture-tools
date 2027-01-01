@@ -205,6 +205,9 @@ final class Storage {
     static final String LT = "&lt;";
     static final String GT = "&gt;";
 
+    /// a quote as an attribute holds it
+    static final String QUOT = "&quot;";
+
     /// what an attribute says, in its quotes, as a pattern after its name
     static final String IN_QUOTES = "=\"([^\"]*)\"";
 
@@ -893,7 +896,7 @@ final class Storage {
             String rest = text;
             Matcher image = IMAGE.matcher(rest);
             while (image.find()) {
-                String alt = image.group(1).replace("\"", "&quot;");
+                String alt = image.group(1).replace("\"", QUOT);
                 String path = image.group(2);
                 String shown =
                         Markdown.web(path)
@@ -1010,7 +1013,7 @@ final class Storage {
             if (title == null) {
                 return LINK_TO.formatted(url, "", label);
             }
-            String page = title.isEmpty() ? "" : ON_THE_PAGE.formatted(escape(title));
+            String page = title.isEmpty() ? "" : ON_THE_PAGE.formatted(inAnAttribute(title));
             return TO_AN_ANCHOR.formatted(Markdown.anchorIn(url), page, label);
         }
 
@@ -1096,7 +1099,7 @@ final class Storage {
         private String pageLink(String name) {
             return LINK_OPENS
                     + ">"
-                    + ON_THE_PAGE.formatted(pages.get(name))
+                    + ON_THE_PAGE.formatted(inAnAttribute(pages.get(name)))
                     + PLAIN_BODY
                     + name
                     + PLAIN_BODY_END
@@ -1130,6 +1133,11 @@ final class Storage {
 
     static String escape(String text) {
         return text.replace("&", AMP).replace("<", LT).replace(">", GT);
+    }
+
+    /// The text as an attribute holds it: a quote would close the attribute.
+    static String inAnAttribute(String text) {
+        return escape(text).replace("\"", QUOT);
     }
 
     /// The text as it is typed, of what `escape` made of it.

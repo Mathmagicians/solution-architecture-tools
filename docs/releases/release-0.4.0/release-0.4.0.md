@@ -37,6 +37,7 @@ What waits beside the rows, each for the release themathmagician names for it.
 | | Gradle's verification by signature; the release published in one step | |
 | | the pipeline builds from an empty Gradle home, so a jar `gradle/verification-metadata.xml` does not hold is red in the pull request that brings it | `gradle/actions/setup-gradle` restores the jars Gradle downloaded, its page read 2026-12-29; no build has run from an empty Gradle home |
 | archie init | an `archie.yaml` that is there gets the comments of the template of the tool that runs, and keeps its values | `archie init` leaves a file that is there, but for the line `enabled`; a comment sets nothing, so a file of an older template runs as it is; asked for by a repository that takes the tool, 2026-12-30 |
+| archie lint | a bug to resolve: a link to a heading of its page, `[the ladder](#The-ladder)` under `## The ladder`, is named as leading to an anchor no file places, and a pull writes that link where a colleague linked to the heading in Confluence | `Anchors.placed` reads the marks `<a name>` alone, and a pull writes the `ac:anchor` of a link as it is, `FromStorage.java`; the links read are the words of the heading joined by dashes, with their capitals; Atlassian's pages on links and on the macro `anchor` name no rule for the anchor of a heading of Cloud, read 2026-12-31; found by a repository that takes the tool, 2026-12-31 |
 | archie confluence | a push refuses a page that names a drawing behind its source, and `push --force` sends it | decided 2026-12-14 |
 | | a page left out of the sync by a line of its header or a setting | `confluence-sync: children` leaves the page of a folder, and takes its children |
 | | `status`, `diff`, `pull`, and `push` take more than one file, as `render` does | each takes one, and a second is answered with the usage, which the help lists since 0.3.0 |
@@ -55,7 +56,9 @@ What waits beside the rows, each for the release themathmagician names for it.
 | archie diagrams | a source that cannot be drawn leaves the others drawn, and the command ends red | |
 | | a style that turns the drawing itself for a dark page; the options of Kroki as settings | the style the tool brings paints paper under a drawing |
 | | `archie diagrams list`; a mirror for the registry of Kroki's images | `adr`, `jira`, and `slidev` have a `list`; `MCR` is a mirror for the decks only |
-| archie slidev | the first slide of `archies-journey` is whole in its PDF | `zoom: 0.85`, `docs/slides/archies-journey.md:9` |
+| archie wrapper | the pin of a repository moves to a named release from the archie the repository runs, without a download by hand, its SHA-256 held to the release | `archie wrapper` takes no version, and writes the pin of the archie that runs it: the jar of the next release is on the machine first; asked for by a repository that takes the tool, 2026-12-31 |
+| archie slidev | one slide of a deck is written as a PNG | `archie slidev export [<deck>...]` gives a deck as a PDF and a PowerPoint, and takes no format and no slide; asked for by a repository that takes the tool, 2026-12-31 |
+| | the first slide of `archies-journey` is whole in its PDF | `zoom: 0.85`, `docs/slides/archies-journey.md:9` |
 | | a make target that exports the decks | `docs/generated/slides` is committed, and no target writes it |
 | the download | a checksum per zip on the release, SHA-256 | asked for by a repository that takes the tool, 2026-12-12 |
 | Archie's voice | the help of every command but `adr` and `diagrams`, and the line of a section that is off | the lines of `archie adr` have it |

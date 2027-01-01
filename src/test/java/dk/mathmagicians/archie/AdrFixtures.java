@@ -217,6 +217,11 @@ final class AdrFixtures {
         return String.join(" ", Markdown.BAR, FileFixtures.row(cells));
     }
 
+    /// A row of the qualities nobody scored: its name, and that many cells, empty.
+    static String unscored(String name, int cells) {
+        return String.join(" ", Markdown.BAR, name, FileFixtures.emptyRow(cells));
+    }
+
     /// A record as its file holds it: its title, and the rows of the table it opens with.
     static String aRecord(String title, String... rows) {
         List<String> lines = new ArrayList<>(List.of(title));

@@ -16,10 +16,13 @@ import static dk.mathmagicians.archie.SlidevFixtures.DOCKERFILE;
 import static dk.mathmagicians.archie.SlidevFixtures.FROM_SCRATCH;
 import static dk.mathmagicians.archie.SlidevFixtures.GUIDE;
 import static dk.mathmagicians.archie.SlidevFixtures.IMAGE_BUILT;
+import static dk.mathmagicians.archie.SlidevFixtures.IMAGE_BUILT_FOR_NOBODY;
 import static dk.mathmagicians.archie.SlidevFixtures.PORT;
 import static dk.mathmagicians.archie.SlidevFixtures.ROOT;
 import static dk.mathmagicians.archie.SlidevFixtures.RUNS;
+import static dk.mathmagicians.archie.SlidevFixtures.SITE;
 import static dk.mathmagicians.archie.SlidevFixtures.STALE;
+import static dk.mathmagicians.archie.SlidevFixtures.THE_OWNER;
 import static dk.mathmagicians.archie.SlidevFixtures.THE_RECORD;
 import static dk.mathmagicians.archie.SlidevFixtures.THE_REPOSITORY;
 import static dk.mathmagicians.archie.SlidevFixtures.THE_USER_GUIDE;
@@ -33,8 +36,10 @@ import static dk.mathmagicians.archie.SlidevFixtures.deck;
 import static dk.mathmagicians.archie.SlidevFixtures.exportedAsPdf;
 import static dk.mathmagicians.archie.SlidevFixtures.exportedAsPowerPoint;
 import static dk.mathmagicians.archie.SlidevFixtures.imageBuiltFrom;
+import static dk.mathmagicians.archie.SlidevFixtures.landsAt;
 import static dk.mathmagicians.archie.SlidevFixtures.listed;
 import static dk.mathmagicians.archie.SlidevFixtures.pdf;
+import static dk.mathmagicians.archie.SlidevFixtures.placeOf;
 import static dk.mathmagicians.archie.SlidevFixtures.played;
 import static dk.mathmagicians.archie.SlidevFixtures.powerPoint;
 import static dk.mathmagicians.archie.SlidevFixtures.servedUnder;
@@ -54,6 +59,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -91,6 +97,23 @@ class SlidevTest {
                 .in(folder);
     }
 
+    /// whom the folders of the machine belong to: nobody, on a machine whose folders have no owner
+    private Optional<String> owner = Optional.of(THE_OWNER);
+
+    /// The machine, with Docker faked: a command ends 0, and a folder belongs to the owner.
+    private final Slidev.Docker machine =
+            new Slidev.Docker() {
+                @Override
+                public Answer run(List<String> command) {
+                    return docker(command);
+                }
+
+                @Override
+                public Optional<String> owner(Path folder) {
+                    return owner;
+                }
+            };
+
     private Slidev.Docker.Answer docker(List<String> command) {
         commands.add(
                 typed(command)
@@ -105,7 +128,7 @@ class SlidevTest {
     }
 
     private void run(String base, String... words) {
-        Slidev.run(folder, account(), out.stream(), this::docker, base, List.of(words));
+        Slidev.run(folder, account(), out.stream(), machine, base, List.of(words));
     }
 
     private String printed() {
@@ -135,6 +158,30 @@ class SlidevTest {
         run(BASE, Slidev.BUILD, DECK.name());
 
         assertEquals(imageBuiltFrom(A_MIRROR), commands.get(0));
+    }
+
+    @Test
+    void onAMachineWhoseFoldersHaveNoOwnerTheImageIsBuiltAsItsDockerfileSays() {
+        owner = Optional.empty();
+
+        run(BASE, Slidev.BUILD, DECK.name());
+
+        assertEquals(IMAGE_BUILT_FOR_NOBODY, commands.get(0));
+    }
+
+    @Test
+    void buildMakesTheFolderOfTheSiteSoDockerMakesNoneAsRoot() {
+        run(BASE, Slidev.BUILD, DECK.name());
+
+        assertTrue(Files.isDirectory(folder.resolve(SITE)));
+    }
+
+    @Test
+    void thePlaceAMountLandsAtIsMadeAsWhatIsMountedThereSoDockerMakesNoneAsRoot() {
+        run(BASE, Slidev.BUILD, DECK.name());
+
+        assertTrue(Files.isDirectory(folder.resolve(landsAt(Slidev.PACKAGES))));
+        assertTrue(Files.isRegularFile(folder.resolve(landsAt(placeOf(DOCKERFILE)))));
     }
 
     @Test

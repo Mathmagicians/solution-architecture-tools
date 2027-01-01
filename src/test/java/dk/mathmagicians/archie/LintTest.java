@@ -19,6 +19,13 @@ import static dk.mathmagicians.archie.SettingsFixtures.named;
 import static dk.mathmagicians.archie.SettingsFixtures.ofASite;
 import static dk.mathmagicians.archie.SettingsFixtures.settings;
 import static dk.mathmagicians.archie.SlidevFixtures.ANOTHER_PLACE;
+import static dk.mathmagicians.archie.SlidevFixtures.AS_ROOT;
+import static dk.mathmagicians.archie.SlidevFixtures.A_USER;
+import static dk.mathmagicians.archie.SlidevFixtures.DOCKERFILE;
+import static dk.mathmagicians.archie.SlidevFixtures.ITS_BASE;
+import static dk.mathmagicians.archie.SlidevFixtures.NAMED_BY_THE_BUILD;
+import static dk.mathmagicians.archie.SlidevFixtures.dockerfile;
+import static dk.mathmagicians.archie.SlidevFixtures.user;
 import static dk.mathmagicians.archie.SourcesFixtures.A_MARK;
 import static dk.mathmagicians.archie.SourcesFixtures.A_NUMBER;
 import static dk.mathmagicians.archie.SourcesFixtures.ITS_TWO_FACTS;
@@ -46,6 +53,7 @@ import dk.mathmagicians.archie.atlassian.Jira;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -311,6 +319,61 @@ class LintTest {
                                         ANYTHING)));
 
         assertEquals(3, err.text().lines().count(), err.text());
+    }
+
+    /// The Dockerfile of the decks, with these lines after its base, is linted: the setting names
+    /// it.
+    private int lintTheDockerfile(String... afterItsBase) throws IOException {
+        Path file = folder.resolve(DOCKERFILE);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, dockerfile(afterItsBase));
+        return lint(settings().section(Slidev.SECTION, Slidev.DOCKERFILE, DOCKERFILE));
+    }
+
+    @Test
+    void aDockerfileOfTheDecksThatNamesNoUserIsAFindingAtItsBase() throws IOException {
+        assertEquals(Archie.REFUSED, lintTheDockerfile());
+
+        assertEquals(finding(DOCKERFILE, 1, Dockerfile.FROM, Dockerfile.NO_USER), err.portable());
+    }
+
+    static Stream<String> root() {
+        return AS_ROOT.stream();
+    }
+
+    @ParameterizedTest
+    @MethodSource("root")
+    void aDockerfileOfTheDecksWhoseLastUserIsRootIsAFindingAtItsLine(String root)
+            throws IOException {
+        assertEquals(Archie.REFUSED, lintTheDockerfile(user(A_USER), user(root)));
+
+        assertEquals(finding(DOCKERFILE, 3, user(root), Dockerfile.AS_ROOT), err.portable());
+    }
+
+    @Test
+    void aDockerfileOfTheDecksWhoseLastUserIsAnotherThanRootHasNoFinding() throws IOException {
+        assertEquals(Archie.OK, lintTheDockerfile(user(Dockerfile.ROOT), user(A_USER)), err.text());
+    }
+
+    @Test
+    void aUserTheBuildNamesIsNoFinding() throws IOException {
+        assertEquals(Archie.OK, lintTheDockerfile(user(NAMED_BY_THE_BUILD)), err.text());
+    }
+
+    @Test
+    void aUserOfAStageBeforeTheLastIsNotTheOneAContainerPlaysAs() throws IOException {
+        assertEquals(Archie.REFUSED, lintTheDockerfile(user(A_USER), ITS_BASE));
+
+        assertEquals(finding(DOCKERFILE, 3, Dockerfile.FROM, Dockerfile.NO_USER), err.portable());
+    }
+
+    @Test
+    void anInstructionInSmallLettersIsReadAsInCapitals() throws IOException {
+        String user = user(Dockerfile.ROOT).toLowerCase(Locale.ROOT);
+
+        assertEquals(Archie.REFUSED, lintTheDockerfile(user));
+
+        assertEquals(finding(DOCKERFILE, 2, user, Dockerfile.AS_ROOT), err.portable());
     }
 
     @Test

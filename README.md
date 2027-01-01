@@ -81,22 +81,28 @@ draws the diagrams. One deck plays at a time, on the port of the setting `slidev
 stops the deck that plays and plays that one in its place. `archie check` says what is up, and `archie down`
 stops it.
 
+<!-- nugget: get-archie -->
 ## How to get archie
 
-The tool is one jar, `archie-<version>.jar`, on
-[the releases](https://github.com/Mathmagicians/solution-architecture-tools/releases). It runs on the Java 25 of
-your machine, the same file on macOS, Linux, and Windows.
+The tool is one jar, which runs on a Java 25, the same file on macOS, Linux, and Windows.
+[A release](https://github.com/Mathmagicians/solution-architecture-tools/releases/latest) brings it three ways:
 
-In a repository, the tool comes with the checkout, and nobody installs it:
+| You want archie | You get | You do |
+|---|---|---|
+| in a repository, at one version for everyone who checks it out | `archiew`, the wrapper, committed with the repository | one line, once |
+| on your own machine | `archie-<machine>.zip`, which brings a Java of its own | download the zip of your machine, and unpack it |
+| in a build, as a dependency | the package `dk.mathmagicians.tools:archie` | name the registry and the package in your build |
 
-1. Once, in the repository, one line takes the jar of a release and has it write the wrapper:
+**`archiew`, in a repository.** The tool comes with the checkout, and nobody installs it:
+
+1. Once, in the repository, one line takes the wrapper from the release:
 
    ```bash
-   curl -fsSLO https://github.com/Mathmagicians/solution-architecture-tools/releases/download/v<version>/archie-<version>.jar && java -jar archie-<version>.jar wrapper && rm archie-<version>.jar
+   curl -fsSL --remote-name-all "https://github.com/Mathmagicians/solution-architecture-tools/releases/latest/download/{archiew,archiew.bat,archiew.properties}" && chmod +x archiew
    ```
 
-2. Commit the three files it wrote, `archiew`, `archiew.bat`, and `archiew.properties`. The properties name the
-   version and the SHA-256 of the jar that wrote them; compare it with the one the release shows beside the jar.
+2. Commit the three files it took, `archiew`, `archiew.bat`, and `archiew.properties`. The properties name the
+   version and the SHA-256 of its jar; compare it with the one the release shows beside the jar.
 
 3. Everyone runs the tool through the wrapper: `./archiew` in a shell, `archiew.bat` in `cmd` and PowerShell on
    Windows.
@@ -107,17 +113,44 @@ In a repository, the tool comes with the checkout, and nobody installs it:
    archiew.bat help        # on Windows
    ```
 
-- `./archiew` downloads the jar of that version once, into `~/.cache/archiew`, and checks it against the
-  SHA-256 on every run. Without the SHA-256 it runs nothing.
+- `./archiew` downloads the jar of that version once, from its release, into `~/.cache/archiew`, and checks it
+  against the SHA-256 on every run, then runs it on the Java 25 of the machine. Without the SHA-256 it runs
+  nothing.
 - `archiew.bat` does the same with `curl` and `certutil`, which Windows brings, and keeps the jar in the same
   folder, `%USERPROFILE%\.cache\archiew`.
-- A new version of the tool is a change of those two lines: the line of step 1, with that version, writes the
-  three files again, and the release shows the SHA-256 beside its jar.
+- A new version of the tool is the line of step 1 again: it takes the three files of the release it names, and
+  the two lines of `archiew.properties` are what changes.
+- Behind a proxy of your company, as Artifactory, your machine names its mirror of GitHub once, with its
+  trailing slash, `export ARCHIEW_MIRROR=https://<mirror>/`: `./archiew` takes the jar of every repository from
+  there, and the line of step 1 takes the wrapper there too, with that address in place of
+  `https://github.com/`. The files you commit keep the public address, and the SHA-256 holds the jar to the
+  jar of the release.
+- A line `url=<the address of the jar>` of `archiew.properties` names the jar of one repository, where it is
+  at another address.
 
-On a machine of your own, the jar runs as it is: download it, and `java -jar archie-<version>.jar help`.
+**`archie`, on your own machine.** The zip of your machine brings its own Java; put its `bin` on your path:
 
-On Linux without Java, the release has a zip that brings its own, `archie-<version>-linux-x64.zip`: unpack it,
-and put its `bin/archie` on your path.
+| Your machine | Its download |
+|---|---|
+| Linux, x64 | `archie-linux-x64.zip` |
+| macOS, Apple silicon | `archie-macos-aarch64.zip` |
+| Windows, x64 | `archie-windows-x64.zip` |
+
+```bash
+curl -fsSLO https://github.com/Mathmagicians/solution-architecture-tools/releases/latest/download/archie-linux-x64.zip
+unzip archie-linux-x64.zip
+archie-linux-x64/bin/archie help
+```
+
+On Windows the launcher is `archie-windows-x64\bin\archie.bat`. On another machine, `archiew` runs archie on
+its Java 25.
+
+**`archie`, in a build.** A build that takes archie as a dependency takes the package
+`dk.mathmagicians.tools:archie`, at the version of a release, from the Maven registry of this repository on
+GitHub Packages, `https://maven.pkg.github.com/mathmagicians/solution-architecture-tools`. GitHub Packages asks
+a token to read a package, a public one too: a personal access token (classic) with the scope `read:packages`,
+and in a workflow its `GITHUB_TOKEN` with `packages: read`. The wrapper and the downloads ask none.
+<!-- /nugget -->
 
 ### Additional tools
 
@@ -126,7 +159,7 @@ The jar and a Java 25 are all `archie help`, `archie init`, `archie nugget`, and
 
 | For | You need | Without it |
 |---|---|---|
-| `archie lint`, the sources the setting `lint.sources` names | a JDK, whose compiler reads the Java; the download for Linux brings it | the command says this Java brings no compiler |
+| `archie lint`, the sources the setting `lint.sources` names | a JDK, whose compiler reads the Java; a download brings it | the command says this Java brings no compiler |
 | `archie adr decide`, your name as the approver | [`gh`](https://cli.github.com), the command line of GitHub, logged in | name yourself: `--approver`, or the line `ADR_APPROVER` of `.archie` |
 | `archie adr diff`, `archie adr update` | git, with the history of the repository | the command says git is not on this machine |
 | `archie adr update --ai-summary` | [`claude`](https://code.claude.com/docs/en/cli-reference), as `archie brief` needs it, and the section `brief` on | write the summary yourself: `archie adr update <number> <summary>` |
@@ -276,6 +309,7 @@ reads no token and calls no site.
 | `archie.yaml` | a setting the tool does not know, and a folder or a file a setting names that is not there |
 | the pages of the folder the setting `confluence.pages` names, or of each set | a link to an anchor that no file places |
 | the Java sources of the folder the setting `lint.sources` names | a text a class types that stands in two places |
+| the Dockerfile the setting `slidev.dockerfile` names | a last stage that names no `USER`, and a last `USER` that is root |
 
 A link of a page to an anchor is held to an anchor its page places, [How a page is written](#the-text). A link
 that stands over two lines is read as a push reads it, and named at the line it opens on:
@@ -305,6 +339,15 @@ src/main/java/Ladder.java:12: "the way out": is spelled again in src/test/java/L
 
 - The tool lints the repository it is built in: ours are [`archie.yaml`](archie.yaml) and
   [`src/two-facts.txt`](src/two-facts.txt).
+
+A Dockerfile is held to a user that is not root, so what a container writes into your folders is yours. Root is
+named by its name or its number, and a user the build names, `USER ${OWNER}`, is no finding,
+[Slideware](#slideware):
+
+```
+docs/slides/Dockerfile:2: FROM: is followed by no USER: a container writes as the user of its base
+docs/slides/Dockerfile:9: USER root: plays as root: what a container writes is root's
+```
 
 **EXIT STATUS**
 
@@ -632,6 +675,10 @@ page, a named part of it, and never a copy: the text and the drawing have one ho
 - On a machine that may not pull from Microsoft's registry, the line `MCR=<mirror>/` of your `.archie` names a
   mirror of it, with its trailing slash: the image of the decks takes its base from there. A Dockerfile of your
   own takes it as `ARG MCR`, as ours does.
+- What Slidev writes is yours, and never root's: the tool makes the folders a deck is written into, and builds
+  the image for their owner, a user and a group by their numbers. A Dockerfile of your own takes them as
+  `ARG OWNER` and plays as `USER ${OWNER}`, as ours does; without the two lines it plays as the user its image
+  has.
 - `archie slidev export` writes each deck as a PDF and a PowerPoint under `docs/generated/slides`, to commit,
   and `archie slidev build` as a site; both put the nuggets in place the same way.
 
@@ -835,6 +882,9 @@ make check         # format, compile, unit tests, jar: what the pipeline runs
 make install       # the command line from this checkout, under ~/.local; PREFIX=<folder> for another place
 make download-check   # the download for this machine, unpacked and run on the Java it brings
 make docker-lint      # the Dockerfile of the decks, held to hadolint's rules; it needs Docker
+make slides-mounts-check   # a deck built on Docker by the command line of this checkout, held to what its mounts bring; it needs Docker
+make docker-root-check     # security: no file a container wrote under build is root's; after slides-mounts-check
+make release-stage    # the files of a release ci builds, the jar after its check, its wrapper, and how to get archie, in build/staged
 make gradle-verification   # after a change of a dependency: the SHA-256 Gradle holds every jar to
 archie help
 ```
@@ -846,9 +896,16 @@ On Windows, `make` runs in Git Bash, the shell Git for Windows brings: `make ins
 
 - A merge to `main` is a release: the pipeline checks it and tags it `v<version>`, with the version Gradle
   reads from the last tag, the next patch, `make version`. The first one is `0.1.0`.
-- A release is one build. The pipeline builds it once, at the version it is released as, and checks it; that
-  build is the jar and the download on the release, and the tool that publishes the site, whose line gets that
-  release.
+- A release is one build. The job `ci` builds the jar once, at the version it is released as, checks it, and
+  hands it on. The job `download` packs that jar with a Java, on a runner of each machine a download is for,
+  and asks each download for its version. The job `cd` alone publishes, and builds nothing: the tag, the
+  release with the jar, its wrapper, and the downloads on it, the package on GitHub Packages, and the site.
+- Until `cd` publishes it, a build is a candidate: the files of its run, which no repository takes. The step
+  of `cd` that creates the release on GitHub, with its files, is what makes it a release.
+- A release is published with its files, and does not change: a file it holds stays as it is. It says how to
+  get it: its notes open with [How to get archie](#how-to-get-archie), with that release where this page says
+  the latest. The record is [ADR003](docs/adr/adr003-toolchain-security-and-dependency-management.md), The
+  pipeline.
 - The next minor or major is named once, by the line `release=0.3.0` of `gradle.properties`: it is the next
   release while it is above the next patch of the last tag, and the patches count on from there. The input
   `version` of the workflow `cicd` names the version of one run, as `gh workflow run cicd -f version=0.3.0`.
@@ -866,8 +923,10 @@ On Windows, `make` runs in Git Bash, the shell Git for Windows brings: `make ins
 - hadolint 2.16.1, `hadolint/hadolint`, in Docker - holds the Dockerfile of the decks to its rules
 - An image is named by its tag and the digest of that tag, a jar by its version and its SHA-256:
   [ADR003](docs/adr/adr003-toolchain-security-and-dependency-management.md)
-- GNU make - the entry point for humans and the pipeline
-- GitHub Actions, GitHub Releases, GitHub Packages - the pipeline, the downloads, and the tool as a dependency
+- GNU make - the entry point for users and the pipeline
+- GitHub Actions - the pipeline
+- GitHub Releases - the files of a release: the jar, its wrapper, and a download per machine
+- GitHub Packages - the jar as a package, for a build that takes archie as a dependency
 
 ## Licence
 

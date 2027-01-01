@@ -503,6 +503,25 @@ class StorageTest {
     }
 
     @Test
+    void aTitleThatHoldsAQuoteIsWrittenWithTheQuoteAsAnEntityWhereALinkLeadsToItsPage()
+            throws IOException {
+        String deepEnd = md(Trench.DEEP_END);
+        Files.writeString(pages.resolve(deepEnd), file(title(Trench.THE_DEEP_END)));
+        String title = StorageFixtures.inAnAttribute(Trench.THE_DEEP_END);
+        String toTheRung = FileFixtures.anchorOf(deepEnd, Trench.THE_RUNG);
+
+        assertEquals(
+                paragraph(see(pageLink(title, Trench.THE_DEEP_END)))
+                        + paragraph(
+                                StorageFixtures.anchorLink(Trench.THE_RUNG, title, THE_WAY_OUT)),
+                rendered(
+                        file(
+                                see(Trench.THE_DEEP_END),
+                                "",
+                                FileFixtures.link(THE_WAY_OUT, toTheRung))));
+    }
+
+    @Test
     void anImageThatIsNoFileIsRefused() {
         Refused refused = assertThrows(Refused.class, () -> rendered(file(image(A_HAT, NO_HAT))));
         assertEquals(Storage.NO_IMAGE.formatted(pages.resolve(PAGE), NO_HAT), refused.getMessage());

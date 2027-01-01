@@ -1,7 +1,11 @@
 name: cicd
 
-# A pull request is built and checked. A merge to main is a release: one build, at the version it is released
-# as, is checked, and that build is the jar, the download, and the tool that publishes the site.
+# One pipeline, and one build. ci builds the jar, and on main the site, once, at the version they are released
+# as, checks them, and hands them to the run as artifacts. download packs that jar with a Java on a runner of
+# each machine, and asks each download for its version. cd takes the artifacts and builds nothing: what is
+# released is what ci checked. Handing an artifact on is no publishing: until cd writes, a build is a candidate,
+# the files of its run. cd alone writes, the tag, the release with its files, the package, and the site, when
+# ci and download are green. The record is docs/adr/adr003, The pipeline.
 on:
   pull_request:
     branches: [main]
@@ -16,12 +20,27 @@ on:
 permissions:
   contents: read
 
+# who a tag and the commit of the site are by: ci tags on its runner, and cd tags and commits
+env:
+  GIT_AUTHOR_NAME: github-actions[bot]
+  GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+  GIT_COMMITTER_NAME: github-actions[bot]
+  GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+
+# one run on main at a time: the version of a release is the next after the tag the run before it pushed. A run
+# of a pull request waits for none
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'release' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
-  # the check main requires of a pull request, by this name
+  # the check main requires of a pull request, by this name; it runs on every push, on main too, and writes
+  # nowhere
   ci:
-    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      release: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -33,99 +52,167 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           add-job-summary: never
-      - name: compile, formatting check, unit tests, jar
+      # on main the build of this job is the release's: the tag stays on the runner, and cd pushes it
+      - name: name the version of the release
+        id: release
+        if: github.ref == 'refs/heads/main'
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version=${INPUT_VERSION:-$(make -s next-version)}
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "RELEASE=$version" >> "$GITHUB_ENV"
+      - name: tag the commit, on the runner only
+        if: github.ref == 'refs/heads/main'
+        run: make git-tag-local RELEASE="$RELEASE"
+      - name: check the build
         run: make check
-      - name: every Dockerfile held against hadolint's rules
+      - name: lint the Dockerfile of the decks
         run: make docker-lint
-      - name: the command line, as make install puts it on a machine
-        run: make install PREFIX="$RUNNER_TEMP/archie"
-      - name: the command line answers, its help and its version
-        run: |
-          "$RUNNER_TEMP/archie/bin/archie" help
-          "$RUNNER_TEMP/archie/bin/archie" --version
-      # what only Docker shows: the folders a deck gets are mounted, and the site holds what they bring
-      - name: a deck of this repository, built on Docker by the command line that was installed, with its picture and its drawing
-        run: |
-          "$RUNNER_TEMP/archie/bin/archie" slidev build archies-journey
-          test -f build/site/archies-journey/images/archies-glasses.svg
-          test -f build/site/archies-journey/diagrams/archies-journey.svg
-      - name: the download, unpacked and run on the Java it brings
-        run: make download-check
-      - name: the jar archiew downloads, run with java -jar
-        run: make jar
-      - name: the version into the job summary
-        run: printf '### Built\n\n| Tool | Version |\n|---|---|\n| `archie` | `%s` |\n' "$("$RUNNER_TEMP/archie/bin/archie" --version)" >> "$GITHUB_STEP_SUMMARY"
-      - name: the room left on the runner's disk at the end, and what Docker holds
+      - name: install the tool, and ask it for its help and its version
+        run: make install-check PREFIX="$RUNNER_TEMP/archie"
+      - name: build a deck on Docker, and hold it to what its mounts bring
+        run: make slides-mounts-check PREFIX="$RUNNER_TEMP/archie"
+      - name: "security: no file Docker wrote is root's"
+        run: make docker-root-check
+      - name: build the jar, check it, and stage it with its wrapper as the files of a release
+        run: make release-stage
+      - name: hold the staged files to the version of the release
+        if: github.ref == 'refs/heads/main'
+        run: make release-check RELEASE="$RELEASE"
+      - name: hand the staged files to the run
+        uses: actions/upload-artifact@v7
+        with:
+          name: archie           # ARTIFACT of the Makefile
+          path: build/staged
+          if-no-files-found: error
+          compression-level: 0   # a jar is compressed already
+          overwrite: true        # a job run again stages them again
+      - name: stage the jar as a package
+        run: make gh-packages-stage
+      - name: hand the package to the run
+        uses: actions/upload-artifact@v7
+        with:
+          name: package          # PACKAGE_ARTIFACT of the Makefile
+          path: build/staged-package
+          if-no-files-found: error
+          overwrite: true
+      - name: build the site
+        if: github.ref == 'refs/heads/main'
+        run: make gh-pages-build
+      - name: hand the site to the run
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: site             # SITE_ARTIFACT of the Makefile
+          path: build/site
+          include-hidden-files: true   # .nojekyll is one
+          if-no-files-found: error
+          overwrite: true
+      - name: write the version into the summary
+        run: printf '### Built\n\n| Tool | Version |\n|---|---|\n| `archie` | `%s` |\n' "$(make -s version)" >> "$GITHUB_STEP_SUMMARY"
+      - name: show the disk of the runner
         if: always()
-        run: df -h / && docker system df
+        run: make disk-show
 
-  # one job, so one build: every step after the tag works on what the steps before it built
-  release:
+  # a download per machine, on every push: the jar ci staged, packed with a Java that jlink cuts on a runner of
+  # that machine, unpacked, and asked for its version there. It compiles nothing and plays no unit test: the jar
+  # is ci's, and the version it answers is held to the one ci built
+  download:
+    needs: ci
+    strategy:
+      fail-fast: false   # a machine that is red says so beside the two that are not
+      matrix:
+        include:         # MACHINES of the Makefile, each with a runner that is one
+          - machine: linux-x64
+            runner: ubuntu-latest
+          - machine: macos-aarch64
+            runner: macos-latest
+          - machine: windows-x64
+            runner: windows-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read    # it takes the artifact of the run
+    defaults:
+      run:
+        shell: bash    # on Windows the bash Git brings, where make runs
+    env:
+      RELEASE: ${{ needs.ci.outputs.release }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the version comes from git tags
+      - uses: actions/setup-java@v6   # jlink, which cuts the Java of the download
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: never
+      # on main the build says the version ci built the jar as: the same tag, on this runner only
+      - name: tag the commit, on the runner only
+        if: github.ref == 'refs/heads/main'
+        run: make git-tag-local RELEASE="$RELEASE"
+      - name: take the files of the release ci staged
+        run: make release-fetch RUN="$GITHUB_RUN_ID"
+      - name: pack the download around the staged jar, and run it on the Java it brings
+        run: make download-check STAGED=yes
+      - name: hand the download to the run
+        uses: actions/upload-artifact@v7
+        with:
+          name: archie-${{ matrix.machine }}   # ARTIFACT of the Makefile, and the machine
+          path: build/distributions/archie-${{ matrix.machine }}.zip
+          if-no-files-found: error   # a runner of another machine packs another name
+          compression-level: 0       # a zip is compressed already
+          overwrite: true
+      - name: write the download into the summary
+        env:
+          PACKED_ON: ${{ matrix.runner }}
+          PACKED_FOR: ${{ matrix.machine }}
+        run: printf '### Packed on %s\n\n| Download | Says |\n|---|---|\n| `archie-%s.zip` | `archie %s` |\n' "$PACKED_ON" "$PACKED_FOR" "$(make -s version)" >> "$GITHUB_STEP_SUMMARY"
+
+  # the one job that writes, on main, when ci and every download are green: the tag, the release with the jar
+  # and the wrapper ci staged and the downloads, the package, and the site ci built. No Java is set up here, and
+  # nothing is built. The release is made by the step that publishes it with its files: before it, the build
+  # is a candidate. Run again, the job leaves what is there and puts what is missing
+  cd:
+    needs: [ci, download]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: write
-    # one release at a time, each on top of the one before
-    concurrency:
-      group: release
-      cancel-in-progress: false
+      packages: write
+      actions: read    # it takes the artifacts of the run
     env:
+      RELEASE: ${{ needs.ci.outputs.release }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GIT_AUTHOR_NAME: github-actions[bot]
-      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-      GIT_COMMITTER_NAME: github-actions[bot]
-      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0   # the version comes from git tags
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          add-job-summary: never
-      - name: the release version, the workflow_dispatch input, the version of a HEAD that carries a release tag, or Gradle's next
-        id: release
+          fetch-depth: 0   # a tag that is there is held to this commit, and the commit of the site goes on top of gh-pages
+      - name: take the files of the release ci staged
+        run: make release-fetch RUN="$GITHUB_RUN_ID"
+      - name: take the download of each machine
+        run: make download-fetch RUN="$GITHUB_RUN_ID"
+      - name: take the package ci staged
+        run: make gh-packages-fetch RUN="$GITHUB_RUN_ID"
+      - name: hold them to the version of the release
+        run: make release-check RELEASE="$RELEASE"
+      - name: take the site ci built
+        run: make gh-pages-fetch RUN="$GITHUB_RUN_ID"
+      - name: push the tag
+        run: make git-tag RELEASE="$RELEASE"
+      - name: publish the release with its files
+        run: make gh-release RELEASE="$RELEASE"
+      - name: publish the package to GitHub Packages
         env:
-          INPUT_VERSION: ${{ inputs.version }}
-        run: echo "version=${INPUT_VERSION:-$(make -s next-version)}" >> "$GITHUB_OUTPUT"
-      - name: the git tag of the release, on the runner only, so the build says the version it is released as
-        run: make git-tag-local RELEASE=${{ steps.release.outputs.version }}
-      - name: compile, formatting check, unit tests, jar
-        run: make check
-      - name: every Dockerfile held against hadolint's rules
-        run: make docker-lint
-      - name: the command line, as make install puts it on a machine
-        run: make install PREFIX="$RUNNER_TEMP/archie"
-      - name: the command line answers, and says the version of the release
-        run: |
-          "$RUNNER_TEMP/archie/bin/archie" help
-          test "$("$RUNNER_TEMP/archie/bin/archie" --version)" = "archie ${{ steps.release.outputs.version }}"
-      # what only Docker shows: the folders a deck gets are mounted, and the site holds what they bring
-      - name: a deck of this repository, built on Docker by the command line that was installed, with its picture and its drawing
-        run: |
-          "$RUNNER_TEMP/archie/bin/archie" slidev build archies-journey
-          test -f build/site/archies-journey/images/archies-glasses.svg
-          test -f build/site/archies-journey/diagrams/archies-journey.svg
-      - name: the download, unpacked and run on the Java it brings
-        run: make download-check
-      - name: the jar archiew downloads, run with java -jar
-        run: make jar
-      - name: the git tag of the release, on origin, now that its build is checked
-        run: make git-tag RELEASE=${{ steps.release.outputs.version }}
-      - name: the release on GitHub Releases, where the downloads are put
-        run: make gh-release RELEASE=${{ steps.release.outputs.version }}
-      - name: the jar that was checked, on the release
-        run: make gh-release-jar RELEASE=${{ steps.release.outputs.version }}
-      - name: the download that was checked, on the release
-        run: make gh-release-download RELEASE=${{ steps.release.outputs.version }}
-      - name: the site, built by the tool that was checked, with the line that gets this release, onto the branch gh-pages
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: make gh-packages-publish
+      - name: publish the site
         run: make gh-pages-publish
-      - name: the release into the job summary
-        run: printf '### Released\n\n| Git tag | Download | Site |\n|---|---|---|\n| `v%s` | https://github.com/%s/releases/tag/v%s | https://%s.github.io/%s/ |\n' "${{ steps.release.outputs.version }}" "$GITHUB_REPOSITORY" "${{ steps.release.outputs.version }}" "${GITHUB_REPOSITORY_OWNER,,}" "${GITHUB_REPOSITORY#*/}" >> "$GITHUB_STEP_SUMMARY"
-      - name: the room left on the runner's disk at the end, and what Docker holds
-        if: always()
-        run: df -h / && docker system df
+      - name: write the release and the site into the summary
+        run: printf '### Released\n\n| Git tag | Download | Site |\n|---|---|---|\n| `v%s` | https://github.com/%s/releases/tag/v%s | https://%s.github.io/%s/ |\n' "$RELEASE" "$GITHUB_REPOSITORY" "$RELEASE" "${GITHUB_REPOSITORY_OWNER,,}" "${GITHUB_REPOSITORY#*/}" >> "$GITHUB_STEP_SUMMARY"

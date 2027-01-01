@@ -15,6 +15,26 @@ public final class FileFixtures {
 
     private FileFixtures() {}
 
+    private static final String HERE = "dk.mathmagicians.archie.atlassian.FileFixtures#";
+
+    /// the marks a test walks, as its `@MethodSource` names them
+    static final String THE_MARKS = HERE + "theMarks";
+
+    static final String THE_MARKS_A_COLLEAGUE_TYPES = HERE + "theMarksAColleagueTypes";
+
+    /// The marks that open a block where they open a line, typed here: an item, a numbered item, a
+    /// heading, a quote, and a row.
+    static List<String> theMarks() {
+        return List.of("-", "2.", "#", ">", "|");
+    }
+
+    /// The marks, and a mark behind the backslash a colleague typed before it.
+    static List<String> theMarksAColleagueTypes() {
+        List<String> typed = new ArrayList<>(theMarks());
+        typed.addAll(List.of("\\-", "2\\."));
+        return typed;
+    }
+
     /// The header of a file: a key and what it says, and the next key.
     public static List<String> header(String... keysAndValues) {
         List<String> lines = new ArrayList<>(List.of(Pages.HEADER));
@@ -166,7 +186,7 @@ public final class FileFixtures {
     }
 
     /// The first row of a table without a header, for that many columns: its cells are empty.
-    static String emptyRow(int columns) {
+    public static String emptyRow(int columns) {
         return Markdown.BAR + (" " + Markdown.BAR).repeat(columns);
     }
 

@@ -102,7 +102,7 @@ slidev:
   enabled: false
   # The folder of the decks, from this file: a .md file is a deck. Leave it out for docs/slides
   # decks: docs/slides
-  # Your own Dockerfile for Slidev, a file from this file, built and played in place of the tool's image
+  # The Dockerfile for Slidev, a file from this file: the tool builds its image, and plays the decks in it
   # dockerfile:
   # The one port archie slidev up plays a deck on: one deck plays at a time
   # port: 3333

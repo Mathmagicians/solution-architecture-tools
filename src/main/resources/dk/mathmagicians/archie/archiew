@@ -1,8 +1,9 @@
 #!/bin/sh
 # archiew runs archie at the version archiew.properties names, beside this file. It downloads the jar of that
-# version once, from the release, into the folder of the user, and checks it against the SHA-256 of the
-# properties on every run; without that SHA-256 it runs nothing. A machine needs Java 25, curl, and nothing
-# installed of archie. archie wrapper writes both files.
+# version once, from the release, into ~/.cache/archiew, and checks it against the SHA-256 of the properties
+# on every run; without that SHA-256 it runs nothing. A machine needs Java 25 and curl, and nothing of archie
+# installed. Behind a proxy, ARCHIEW_MIRROR names the machine's mirror of GitHub, with its trailing slash.
+# archie wrapper writes this file and its properties.
 set -eu
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -20,8 +21,9 @@ home=${ARCHIEW_HOME:-$HOME/.cache/archiew}
 jar=$home/archie-$version.jar
 
 if [ ! -f "$jar" ]; then
+  # a line url= of the properties names the jar; without it the jar is on its release, on GitHub or the mirror
   url=$(value url)
-  url=${url:-https://github.com/Mathmagicians/solution-architecture-tools/releases/download/v$version/archie-$version.jar}
+  url=${url:-${ARCHIEW_MIRROR:-https://github.com/}Mathmagicians/solution-architecture-tools/releases/download/v$version/archie-$version.jar}
   mkdir -p "$home"
   curl -fsSL -o "$jar.part" "$url" || { rm -f "$jar.part"; echo "archiew: no download of $url" >&2; exit 1; }
   mv "$jar.part" "$jar"

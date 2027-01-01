@@ -57,6 +57,7 @@ import static dk.mathmagicians.archie.AdrFixtures.titleOfTheTemplate;
 import static dk.mathmagicians.archie.AdrFixtures.titled;
 import static dk.mathmagicians.archie.AdrFixtures.twoSets;
 import static dk.mathmagicians.archie.AdrFixtures.typed;
+import static dk.mathmagicians.archie.AdrFixtures.unscored;
 import static dk.mathmagicians.archie.AdrFixtures.updated;
 import static dk.mathmagicians.archie.AdrFixtures.usage;
 import static dk.mathmagicians.archie.AdrFixtures.words;
@@ -441,18 +442,15 @@ class AdrTest {
 
     /// The parts of the template, typed here: that the template holds them is what the test proves.
     static Stream<String> whatTheTemplateOfTheToolHolds() {
+        String[] qualities = {
+            "Usability", "Simplicity", "Reliability", "Security", "Evolvability", "In total"
+        };
         return Stream.of(
                 lines(titleOfTheTemplate()),
-                headed(
-                        "Usability",
-                        "Simplicity",
-                        "Reliability",
-                        "Security",
-                        "Evolvability",
-                        "In total"),
-                row("Before", "<2>"),
-                row("After", "<4>"),
-                row(bold("Score"), bold("<+2>")),
+                headed(qualities),
+                unscored("Before", qualities.length),
+                unscored("After", qualities.length),
+                unscored(bold("Score"), qualities.length),
                 heading("Context"),
                 Burrow.ITS_HEADING,
                 heading("Consequences"));

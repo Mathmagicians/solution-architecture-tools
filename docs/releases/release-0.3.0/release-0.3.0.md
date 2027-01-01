@@ -2,7 +2,7 @@
 
 | **Version** | **Date** | **Updated** | **Branch** |
 |---|---|---|---|
-| 0.3.0 | 2026-12-12 | 2026-12-30 | `tool-evolves-as-dog-food` |
+| 0.3.0 | 2026-12-12 | 2027-01-01 | `tool-evolves-as-dog-food` |
 
 What a command does is in the README; a row here is where it lives and what proves it. The checks of the
 release are [its verification](verification.md). It follows
@@ -26,6 +26,14 @@ release are [its verification](verification.md). It follows
 | The download brings the compiler `archie lint` reads the sources with | `build.gradle`, `Makefile` | `make download-check` |
 | Kroki 0.39.0, which fixes five advisories against 0.38.0 | `defaults.yaml` | 2026-12-30, `archie diagrams generate` drew the two drawings, and the mark of each names the images |
 | A deck gets the folders `slidev.mounts` names beside its decks | `Slidev`, `Settings`, `Lint` | 2026-12-30, `SlidevMountsTest`, `LintTest`; on Docker by a step of `cicd.yaml`, [ADR004](../../adr/adr004-what-only-docker-shows-is-proven-on-docker.md) |
+| What Slidev writes in Docker belongs to the one who runs the tool, and never to root: the image is built for the owner, and the tool makes the folders a mount lands at | `Slidev`, `docs/slides/Dockerfile`, `Makefile` | 2026-12-31, `SlidevTest`; on Docker by the same step, open in [its verification](verification.md) |
+| `archie lint` reads the Dockerfile the setting `slidev.dockerfile` names, and holds it to a user that is not root: a last stage that names no `USER` is a finding at its `FROM`, and a last `USER` that is root, by its name or its number, a finding at its line; a `USER` the build names, `USER ${OWNER}`, is none | `Dockerfile`, `Lint` | 2026-12-31, `LintTest`; `DryTest` plays it on the Dockerfile of this repository |
+| A release is one build, promoted: `ci` runs on every push, builds the jar and the site once, and hands them to the run; `cd` alone publishes what it takes, the release with its files, the package, and the site, and a file of a release stays as it is | `cicd.yaml`, `Makefile`, [ADR003](../../adr/adr003-toolchain-security-and-dependency-management.md), The pipeline | written 2027-01-01, `make release-stage` and `make release-check` played on a laptop; its runs are open in [its verification](verification.md) |
+| A download for Linux, macOS, and Windows: the job `download` packs the jar `ci` staged with a Java, on a runner of each machine, and asks each download for its version there; it compiles nothing and plays no unit test | `cicd.yaml`, `build.gradle`, `Makefile` | written 2027-01-01, `make download-check STAGED=yes` played on a Mac; on a runner of each machine, open in [its verification](verification.md) |
+| A release says how to get archie: its notes open with the section How to get archie of the README, with that release where the README says the latest, so the button I want Archie of a deck lands on what to do | `Makefile`, the nugget `get-archie` of `README.md` | written 2027-01-01, staged by `make release-stage`; on a release, open in [its verification](verification.md) |
+| How to get archie names no version, so the README of `main` is right at every release: one line takes the wrapper, `archiew`, `archiew.bat`, and `archiew.properties`, from the latest release, and a download is `archie-<machine>.zip` | `README.md`, `Makefile`, `build.gradle` | written 2027-01-01, `make release-check` holds the staged wrapper to its version and its SHA-256; the line, open in [its verification](verification.md) |
+| The jar is a package of GitHub Packages, `dk.mathmagicians.tools:archie`, for a build that takes archie as a dependency; Maven Central is not used | `build.gradle`, `Makefile`, `cicd.yaml` | written 2027-01-01, staged by `make gh-packages-stage`; published by `cd`, open in [its verification](verification.md) |
+| Behind a proxy of a company, as Artifactory, a machine names its mirror of GitHub once, `ARCHIEW_MIRROR=<base address>/`, and `./archiew` takes the jar of every repository from there; the committed files keep the public address, and a line `url=` of the properties still names the jar | `archiew`, `archiew.bat` | 2027-01-01, `WrapperTest`, which plays `archiew` on a folder as the mirror |
 
 ## Decided in this release
 

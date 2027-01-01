@@ -27,9 +27,9 @@ import org.yaml.snakeyaml.nodes.NodeTuple;
 import org.yaml.snakeyaml.nodes.ScalarNode;
 import org.yaml.snakeyaml.nodes.Tag;
 
-/// The linter of a repository, its `archie.yaml` and the pages and the sources that file names: a
-/// line per finding, every finding in one run. It reads no token and calls no site. The settings
-/// the tool knows are those its template and its defaults name.
+/// The linter of a repository, its `archie.yaml` and the pages, the sources, and the Dockerfile
+/// that file names: a line per finding, every finding in one run. It reads no token and calls no
+/// site. The settings the tool knows are those its template and its defaults name.
 final class Lint {
 
     static final String HELP =
@@ -50,6 +50,11 @@ final class Lint {
             text two facts spell alike has a line in the file two-facts.txt of that folder: the
             text as it is typed, and what the facts are. A line whose text stands in one place
             again is a finding too.
+
+            With the setting slidev.dockerfile, it reads that Dockerfile too, for the user a
+            container of it writes as: a last stage that names no USER is a finding at its FROM,
+            and a last USER that is root, by its name or its number, a finding at its line. A
+            user the build names, USER ${OWNER}, is none.
 
             USAGE
               archie lint
@@ -131,6 +136,10 @@ final class Lint {
         Path sources = settings.pathOr(SOURCES, null);
         if (sources != null && Files.isDirectory(sources)) {
             findings.addAll(Sources.findings(folder, sources));
+        }
+        Path dockerfile = settings.pathOr(Slidev.DOCKERFILE, null);
+        if (dockerfile != null && Files.isRegularFile(dockerfile)) {
+            findings.addAll(Dockerfile.findings(folder, dockerfile));
         }
         findings.forEach(err::println);
         return findings.isEmpty() ? Archie.OK : Archie.REFUSED;

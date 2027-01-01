@@ -33,10 +33,12 @@ After the merge:
 
 | Check | How |
 |---|---|
-| `v<version>` is on the merge commit, and the release holds a download per machine | `gh api repos/<repo>/tags`; the release's page |
-| The download runs on each machine it is built for | `archie --version` and `archie help` from the download |
+| `v<version>` is on the merge commit, and the release holds its jar, its wrapper, and a download per machine | `gh api repos/<repo>/tags`; the release's page |
+| The download runs on each machine it is built for | the job `download` of the run on `main`, a leg per machine: each packed it and asked it for its version |
+| The line of How to get archie takes the wrapper of the release, and the wrapper runs it | the line of the README, run in an empty folder, then `./archiew --version` |
+| The package is on GitHub Packages at the version | the step of `cd` that publishes it, and the page of the package |
 
-Evidence presented: the runs by id, the PR's checks, and what each download printed.
+Evidence presented: the runs by id, the PR's checks, what each download printed, and what the wrapper said.
 `*verification.md` records each check with its evidence and date. On the yes, the release is in production, and the
 bookkeeping below closes it.
 

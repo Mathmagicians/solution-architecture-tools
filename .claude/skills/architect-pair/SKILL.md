@@ -53,9 +53,18 @@ Docs move in the same change: the README line, the `##` comment that feeds `make
 
 ## Release
 
-Merge to `main` tags the next patch by itself. A minor or major version pauses `cicd.yaml` around the merge, then a
-dispatch with the version; the exact sequence is in the README under Git and CI. Never a version injected into the
-build, never a tag before the test, never a force push, never a deleted tag.
+A merge to `main` is a release, and the README, Release, says how its version is named. The decision is
+`docs/adr/adr003`, The pipeline: a build makes artifacts, and the pipeline promotes them. It is read, with the
+sources it names and `references/github-actions.md`, Stages, before a job, a step, or a release target changes,
+and a change that does not hold it is not done.
+
+- Built once, by the job that checks it, `ci`, at the version it is released as; the one job that publishes,
+  `cd`, takes that build.
+- Never a job that skips on `main`, never a job that builds what another built, never a second job that writes,
+  never a tag pushed before its build is checked, never a release out without its files, never a file of a
+  release put again, never a force push, never a deleted tag.
+- What a workflow does is a make target, the one a laptop runs. A line of shell in a `run:` writes a summary or
+  an output of the job, and nothing else.
 
 ## Something external
 
@@ -83,11 +92,17 @@ repository's address.
 - Docs say what we do, once. Code is the documentation. No version-source remarks, no tool names in the team's
   files.
 - What a tool declared is verified by name, one lookup each, never by listing what else lives there.
-- A release is one build pushed through one job: tagged, built and checked once at its version, and that build
-  is every artifact the release hands out. Two workflows that each build what a release needs are a finding.
+- A release is one build, promoted: built and checked once at its version by `ci`, handed on as artifacts of the
+  run, and published by `cd` alone, which builds nothing. Two jobs or two workflows that each build what a
+  release needs are a finding, and so are a job that builds what it publishes and a second job that writes.
+- The name of a target says what it is for, to one who reads `make help` cold. A name that needs its recipe to
+  be understood is a finding, and so is a security check that does not say it is one.
+- A design of the pipeline is held to what is written before it is drawn: the record, this skill, the sibling
+  repository's pipeline where it solved the same, and the publisher's documentation, each read that day.
 
 ## References
 
-- `references/github-actions.md`: secrets and variables, summaries, artifacts, required checks, triage.
+- `references/github-actions.md`: secrets and variables, the stages of a pipeline and its artifacts, summaries,
+  required checks, triage, releases.
 - `references/cucumber-junit-platform.md`: the runner and the reports.
 - `references/gradle-make.md`: floating versions, the make conventions.

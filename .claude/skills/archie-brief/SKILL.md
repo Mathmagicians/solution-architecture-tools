@@ -39,8 +39,14 @@ No option names the kind: the question says it.
 
 - A question is checked to be one before it is briefed. What the README, the plan, or a decision answers is
   given as the answer, with its source, and no alternative is drawn.
+- An explanation opens with its verdict and its effect: whether the part stays, and what happens without it.
+  What a source says stands under the answer, as its source, and never in its place.
 - A choice opens with its drivers, on one example of the area: what each alternative builds, what it can break,
   and what it gives up.
+- A choice that is not understood is told again as one case, step by step: who does what, on which machine,
+  and what each alternative has them do there.
+- An answer that is asked for names the option the one who uses the tool does least for, and says how a
+  project beside this one solves the same, read in its files.
 - A driver is a fact that bears on the choice, with its source: a standard of the README, a rule of the plan, what
   a library documents, what a user of the tool does. The measure it weighs on and its weight stand beside it.
 - An alternative is named in the words of the area and stands as a whole: what it is, what it changes in the
@@ -199,8 +205,8 @@ The same parts hold for every area. What they are made of differs:
   pattern of its arguments and options. A form the table leaves out is a form the design did not think about.
 - **Simple and consistent.** One way to do one thing, one word for one thing. The parts at one level are of one
   kind, and two areas that do the same read alike: the same word, the same shape, the same order.
-- **Every case of the pattern.** A brief covers each place its change touches, found by a search, and a twin
-  area follows in the same brief.
+- **Every case of the pattern.** A brief covers each place its change touches, found by a search, and an area
+  that does the same follows in the same brief.
 - **The one who calls comes before the insides.** What a call, a push, or a run does is said before the classes
   and the steps that do it.
 - **A baseline is a capability.** What is taken over from a script or another repository is what its workflow
