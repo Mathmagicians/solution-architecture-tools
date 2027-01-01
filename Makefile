@@ -21,10 +21,10 @@ GITHUB_REPO = $(eval GITHUB_REPO := $(shell git remote -v 2>/dev/null | awk '/^o
 
 .DEFAULT_GOAL := help
 .PHONY: help check build test gradle-verification gradle-wrapper format clean version next-version install uninstall git-tag gh-init gh-settings gh-main-protection gh-check gh-settings-check gh-main-protection-check gh-pages gh-pages-check
-.PHONY: download download-check jar git-tag-local
+.PHONY: jar git-tag-local graalvm-fetch native native-check native-fetch
 .PHONY: adr-check adr-decide adr-approve gh-release slides-lock docker-lint gh-pages-build gh-pages-publish
 .PHONY: install-check slides-mounts-check docker-root-check disk-show
-.PHONY: release-stage release-fetch release-check gh-pages-fetch download-fetch
+.PHONY: release-stage release-fetch release-check gh-pages-fetch
 .PHONY: gh-packages-stage gh-packages-fetch gh-packages-publish
 
 # sections are the ##@ lines, targets the ## comments
@@ -46,7 +46,7 @@ test:      ## unit tests
 # Gradle holds every build to this file once it is there. The tasks are the ones the targets of this file run, so
 # what a task resolves while it runs is in it; a run adds to the file and keeps what it holds
 gradle-verification:   ## write gradle/verification-metadata.xml, the SHA-256 of every jar the build resolves and of its metadata; after a change of a dependency, a plugin, or Gradle
-	@$(GRADLE) -q --write-verification-metadata sha256 build installDist runnableJar download
+	@$(GRADLE) -q --write-verification-metadata sha256 build installDist runnableJar
 	@echo "gradle/verification-metadata.xml, $$(grep -c '<sha256 ' gradle/verification-metadata.xml) checksums"
 
 # Gradle, by its version and the SHA-256 Gradle publishes for that binary-only ZIP, and a bump changes both:
@@ -90,46 +90,16 @@ install-check: install   ## make install, then ask the command line under PREFIX
 uninstall:   ## remove what make install put under PREFIX
 	@rm -rf "$(PREFIX)/lib/$(NAME)" "$(PREFIX)/bin/$(NAME)"
 
-##@ The download: the jar with a Java of its own, cut by jlink to what the tool runs on, for a machine without Java
-# the machines a release brings a download for, each packed on a runner of its kind, which cicd.yaml types too
-MACHINES := linux-x64 macos-aarch64 windows-x64
-# the machine this build is on, one of MACHINES, and its download: a name without a version, so the address of
-# the download of the latest release stays the same
-MACHINE = $(eval MACHINE := $(shell $(GRADLE) -q :machine))$(MACHINE)
-DOWNLOAD = build/distributions/$(NAME)-$(MACHINE).zip
+##@ The files of a release, the jar, its wrapper, and the executable of each machine: ci builds, checks, and stages the jar and its wrapper, a leg of the job native builds an executable from that jar, and cd releases them
 JAR = build/distributions/$(NAME)-$(VERSION).jar
-# STAGED=yes packs the download around the jar build/staged holds, the one a run built and checked, and compiles
-# nothing; empty, around the jar of this checkout
-STAGED ?=
-
-download:   ## the download for this machine, build/distributions/archie-<machine>.zip; STAGED=yes packs it around the jar make release-fetch took, and builds none
-	@$(if $(STAGED),test -f $(STAGED_FILES)/$(notdir $(JAR)) || { echo "$(STAGED_FILES) holds no $(notdir $(JAR)): make release-fetch RUN=<run id> takes the jar a run staged"; exit 1; })
-	@$(GRADLE) -q download $(if $(STAGED),-Pstaged=$(STAGED_FILES))
-	@echo "$(DOWNLOAD), $$(du -h $(DOWNLOAD) | cut -f1)"
-
-# the download unpacked, and its launcher: the script on macOS and Linux, and on Windows archie.bat, which cmd runs.
-# No JAVA_HOME, and a path without a Java: the tool starts on the Java it brings, or not at all
-UNPACKED = build/download-check/$(NAME)-$(MACHINE)
-LAUNCHER = $(if $(findstring windows,$(MACHINE)),"$$COMSPEC" //c '$(subst /,\,$(UNPACKED)/bin/$(NAME).bat)',$(UNPACKED)/bin/$(NAME))
-ON_ITS_JAVA = env -u JAVA_HOME -u JAVA_TOOL_OPTIONS PATH=/usr/bin:/bin $(LAUNCHER)
-
-# cmd ends a line with a carriage return, which is no part of the version
-download-check: download   ## unpack the download and run it without the Java of the machine: its version, held to the version of this build, a command that reads the settings, and archie lint, which reads the sources with the compiler of that Java; STAGED=yes as make download takes it
-	@rm -rf build/download-check && mkdir -p build/download-check && unzip -q $(DOWNLOAD) -d build/download-check
-	@test -x $(UNPACKED)/runtime/bin/java$(if $(findstring windows,$(MACHINE)),.exe) || { echo "the Java of the download may not run: runtime/bin/java"; exit 1; }
-	@said=$$($(ON_ITS_JAVA) --version | tr -d '\r'); test "$$said" = "$(NAME) $(VERSION)" || { echo "the download says $$said, and this build is $(NAME) $(VERSION)"; exit 1; }
-	@$(ON_ITS_JAVA) adr list > /dev/null
-	@$(ON_ITS_JAVA) lint
-	@echo "$(DOWNLOAD) is $(NAME) $(VERSION), on its own Java: $$($(UNPACKED)/runtime/bin/java --list-modules | tr '\r\n' '  ')"
 
 jar:   ## the tool as one jar that java -jar runs on a Java 25, build/distributions/archie-<version>.jar: what ./archiew downloads; then its version, said by the jar
 	@$(GRADLE) -q runnableJar
 	@java -jar $(JAR) --version
 	@echo "$(JAR), $$(du -h $(JAR) | cut -f1)"
 
-##@ The files of a release, the jar, its wrapper, and a download per machine: staged by the job that builds and checks the jar, ci, packed by the job download, and taken by the job that releases them, cd
 # the folder they are staged in, and the names a run of the workflow cicd holds them and the site under, which
-# cicd.yaml types too: the download of a machine is the artifact archie-<machine>
+# cicd.yaml types too: the executable of a machine is the artifact archie-<machine>
 STAGED_FILES := build/staged
 ARTIFACT := archie
 SITE_ARTIFACT := site
@@ -137,42 +107,103 @@ SITE_ARTIFACT := site
 # version and the SHA-256 of the jar
 PROPERTIES := archiew.properties
 WRAPPER := archiew archiew.bat $(PROPERTIES)
-# what a release says of itself: how to get it. The text has one home, the README, its nugget get-archie. The
-# README names the latest release and takes a file from it, so it names no version; the notes of a release name
-# that release
-NOTES := $(STAGED_FILES)/how-to-get-archie.md
+# the machines a release brings an executable for, each built on a runner of its kind, which cicd.yaml types too
+MACHINES := linux-x64 macos-aarch64 windows-x64
+# the executable is archie, and archie.exe on Windows. A release holds the three beside each other, so the file of
+# a machine carries the machine in its name there, and the one who takes it saves it as archie
+exe = $(if $(filter windows-%,$(1)),.exe)
+native-file = $(NAME)-$(1)$(call exe,$(1))
+# what a release says of itself: how to get it, and its features. Each text has one home: the README, its nugget
+# get-archie, and the overview of the release under docs/releases, its nugget features. The README names the
+# latest release and takes a file from it, so it names no version; the notes of a release name that release
+NOTES := $(STAGED_FILES)/release-notes.md
 GET_ARCHIE := README.md\#get-archie
 LATEST := releases/latest
 THIS_RELEASE = s|$(LATEST)/download|releases/download/v$(VERSION)|g; s|$(LATEST)|releases/tag/v$(VERSION)|g
-# the jar, the wrapper, and the download of each machine
-RELEASE_FILES = $(addprefix $(STAGED_FILES)/,$(NAME)-$(RELEASE).jar $(WRAPPER) $(foreach machine,$(MACHINES),$(NAME)-$(machine).zip))
+# the overview of a release is the one of its minor, which holds its patches too, in docs/releases or archived
+MINOR = $(word 1,$(subst ., ,$(VERSION))).$(word 2,$(subst ., ,$(VERSION))).0
+OVERVIEW = $(firstword $(wildcard docs/releases/release-$(MINOR)/release-$(MINOR).md docs/releases/archived/release-$(MINOR)/release-$(MINOR).md))
+# a link of the overview leads to a file beside it: in the notes of a release it leads to that file at the tag
+AT_ITS_TAG = s|](\([^\#):][^):]*\))|](https://github.com/$(GITHUB_REPO)/blob/v$(VERSION)/$(dir $(OVERVIEW))\1)|g
+# the jar, the wrapper, and the executable of each machine
+RELEASE_FILES = $(addprefix $(STAGED_FILES)/,$(NAME)-$(RELEASE).jar $(WRAPPER) $(foreach machine,$(MACHINES),$(call native-file,$(machine))))
 # a target that takes from a run is told which
 a-run = test -n "$(RUN)" || { echo "RUN names the run of the workflow cicd: make $@ RUN=<run id>"; exit 1; }
 
-release-stage: jar   ## the files of a release ci builds, into build/staged: the jar of this build, after its check, the wrapper that jar writes, and how to get archie, the section of the README, with this version where the README says the latest; ci hands the folder to its run
+release-stage: jar   ## the files of a release ci builds, into build/staged: the jar of this build, after its check, the wrapper that jar writes, and the notes of the release, how to get archie, the section of the README, with this version where the README says the latest, and the features, the catalog of the release; ci hands the folder to its run
 	@rm -rf $(STAGED_FILES) && mkdir -p $(STAGED_FILES) && cp $(JAR) $(STAGED_FILES)
 	@cd $(STAGED_FILES) && java -jar $(notdir $(JAR)) wrapper > /dev/null
 	@$(tool) nugget $(GET_ARCHIE) | sed '$(THIS_RELEASE)' > $(NOTES)
 	@test -s $(NOTES) || { echo "README.md has no nugget get-archie: a release says how to get it"; exit 1; }
+	@test -n "$(OVERVIEW)" || { echo "docs/releases has no release-$(MINOR)/release-$(MINOR).md: a release names its features"; exit 1; }
+	@features=$$($(TOOL) nugget $(OVERVIEW)\#features | sed '$(AT_ITS_TAG)') && test -n "$$features" || { echo "$(OVERVIEW) has no nugget features: a release names its features"; exit 1; }; \
+	 printf '\n## Features\n\n%s\n' "$$features" >> $(NOTES)
 	@ls -lh $(STAGED_FILES)
 
-release-fetch:   ## the files of a release as the run RUN of the workflow cicd staged them, into build/staged, where the job download packs the jar and cd releases it, and neither builds one; it needs gh, with a token that reads the run
+release-fetch:   ## the files of a release as the run RUN of the workflow cicd staged them, into build/staged, where a leg of the job native builds an executable from the jar and cd releases it, and neither builds a jar; it needs gh, with a token that reads the run
 	@$(a-run)
 	@rm -rf $(STAGED_FILES) && $(GH) run download $(RUN) --repo $(GITHUB_REPO) --name $(ARTIFACT) --dir $(STAGED_FILES)
 	@ls -lh $(STAGED_FILES)
 
-download-fetch:   ## the download of each machine of MACHINES, as the run RUN of the workflow cicd packed and checked it on a runner of that kind, into build/staged beside the jar; red when a machine has none
-	@$(a-run)
-	@for machine in $(MACHINES); do $(GH) run download $(RUN) --repo $(GITHUB_REPO) --name $(ARTIFACT)-$$machine --dir $(STAGED_FILES) || exit 1; done
-	@ls -lh $(STAGED_FILES)
-
-release-check:   ## red when build/staged does not hold the jar of the version v<RELEASE>, the wrapper that names that version and the SHA-256 of its jar, and how to get that release: what is released is what was staged under that version
+release-check:   ## red when build/staged does not hold the jar of the version v<RELEASE>, the wrapper that names that version and the SHA-256 of its jar, and the notes of that release, how to get it and its features: what is released is what was staged under that version
 	@test -f $(STAGED_FILES)/$(NAME)-$(RELEASE).jar || { echo "$(STAGED_FILES) holds no $(NAME)-$(RELEASE).jar, it holds: $$(ls $(STAGED_FILES) 2>/dev/null | tr '\n' ' ')"; exit 1; }
 	@for file in $(WRAPPER); do test -f $(STAGED_FILES)/$$file || { echo "$(STAGED_FILES) holds no $$file, a file of the wrapper"; exit 1; }; done
 	@grep -qx 'version=$(RELEASE)' $(STAGED_FILES)/$(PROPERTIES) || { echo "$(PROPERTIES) does not name the version $(RELEASE): $$(grep '^version=' $(STAGED_FILES)/$(PROPERTIES))"; exit 1; }
 	@grep -qxE 'sha256=[0-9a-f]{64}' $(STAGED_FILES)/$(PROPERTIES) || { echo "$(PROPERTIES) names no SHA-256 of the jar: without it ./archiew runs nothing"; exit 1; }
 	@grep -qF "releases/download/v$(RELEASE)/" $(NOTES) 2>/dev/null || { echo "$(NOTES) does not say how to get the release v$(RELEASE)"; exit 1; }
-	@echo "$(STAGED_FILES) holds the jar of $(RELEASE), its wrapper, and how to get that release"
+	@grep -qx '## Features' $(NOTES) || { echo "$(NOTES) does not name the features of the release"; exit 1; }
+	@echo "$(STAGED_FILES) holds the jar of $(RELEASE), its wrapper, and the notes of that release"
+
+##@ The executable: archie as one file that needs no Java, built from the staged jar by GraalVM, on a machine of its kind
+# GraalVM Community Edition, of Oracle and its contributors, GPL-2.0 with the Classpath Exception. What it builds
+# holds its runtime, so it is named by its version and held to the SHA-256 GitHub shows for the archive of a
+# machine, and a bump changes them all: https://github.com/graalvm/graalvm-ce-builds/releases
+GRAALVM := 25.6.5.1
+GRAALVM_JDK := 25i6-25.0.5.1
+GRAALVM_SHA256_linux-x64 := d792848db26f1602f0a5cf2cd9279d9a652d32ab450d891ce616c9ca67e359d0
+GRAALVM_SHA256_macos-aarch64 := 19ef5175f18fe2a957a5ec4cc3dd263a164e88ae621cf80ee1c715ede72469f0
+GRAALVM_SHA256_windows-x64 := 1f534c46337f838880553c47f973a3d769b4058036288afcec930e2abddf06a1
+# the machine make runs on, as MACHINES names one; a leg of the pipeline names its own
+MACHINE ?= $(if $(filter Darwin,$(shell uname -s)),macos,$(if $(filter Linux,$(shell uname -s)),linux,windows))-$(if $(filter arm64 aarch64,$(shell uname -m)),aarch64,x64)
+# its archive, a zip for Windows, and the file it is kept as, whose two names cicd.yaml types too
+ZIPPED = $(if $(filter windows-%,$(MACHINE)),zip,tar.gz)
+GRAALVM_ARCHIVE = graalvm-community-jdk-$(GRAALVM_JDK)_$(MACHINE)_bin.$(ZIPPED)
+GRAALVM_FILE = build/graalvm.$(ZIPPED)
+GRAALVM_SHA256 = $(GRAALVM_SHA256_$(MACHINE))
+
+# the SHA-256 is taken as archiew takes the one of its jar
+graalvm-fetch:   ## take the GraalVM that builds the executable of this machine, its archive as build/graalvm.tar.gz, a zip on Windows, held to the SHA-256 this file names; red on another SHA-256, and for a machine this file names no GraalVM for
+	@test -n "$(GRAALVM_SHA256)" || { echo "the Makefile names no GraalVM for $(MACHINE): an executable is built for $(MACHINES)"; exit 1; }
+	@mkdir -p $(dir $(GRAALVM_FILE))
+	@curl -fsSL -o $(GRAALVM_FILE) https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-$(GRAALVM)/$(GRAALVM_ARCHIVE)
+	@got=$$( (sha256sum $(GRAALVM_FILE) 2> /dev/null || shasum -a 256 $(GRAALVM_FILE)) | cut -d' ' -f1); \
+	 test "$$got" = "$(GRAALVM_SHA256)" || { rm -f $(GRAALVM_FILE); echo "$(GRAALVM_ARCHIVE) has the SHA-256 $$got, and the Makefile says $(GRAALVM_SHA256)"; exit 1; }
+	@echo "$(GRAALVM_FILE) is GraalVM $(GRAALVM) for $(MACHINE)"
+
+# native-image is a script of cmd on Windows, which bash starts by its whole name
+NATIVE_IMAGE = native-image$(if $(filter windows-%,$(MACHINE)),.cmd)
+# the jar the executable is built from, and the executable where it is built
+STAGED_JAR = $(STAGED_FILES)/$(NAME)-$(VERSION).jar
+NATIVE = build/native/$(NAME)$(call exe,$(MACHINE))
+
+# -march=compatibility, so the executable starts on a processor older than the one it is built on
+native:   ## archie as the executable of this machine, build/native/archie: GraalVM builds it from the jar build/staged holds, which make release-stage staged or make release-fetch took, and compiles no source; it needs native-image of GraalVM on the path, and the C compiler of the machine
+	@test -f $(STAGED_JAR) || { echo "$(STAGED_FILES) holds no $(notdir $(STAGED_JAR)): make release-stage stages the jar of this checkout, and make release-fetch RUN=<run id> takes the one a run staged"; exit 1; }
+	@mkdir -p $(dir $(NATIVE))
+	@$(NATIVE_IMAGE) --version
+	@$(NATIVE_IMAGE) -march=compatibility -jar $(STAGED_JAR) -o build/native/$(NAME)
+	@echo "$(NATIVE), $$(du -h $(NATIVE) | cut -f1)"
+
+# cmd ends a line with a carriage return, which is no part of the version
+native-check: native   ## make native, then ask the executable for its version, held to the version of the jar it is built from, and name it as a release holds it, build/native/archie-<machine>
+	@said=$$($(NATIVE) --version | tr -d '\r'); test "$$said" = "$(NAME) $(VERSION)" || { echo "the executable says $$said, and its jar is $(NAME) $(VERSION)"; exit 1; }
+	@cp $(NATIVE) build/native/$(call native-file,$(MACHINE))
+	@echo "build/native/$(call native-file,$(MACHINE)) is $(NAME) $(VERSION)"
+
+native-fetch:   ## the executable of each machine of MACHINES, as the run RUN of the workflow cicd built it and asked it for its version on a runner of that kind, into build/staged beside the jar; red when a machine has none
+	@$(a-run)
+	@for machine in $(MACHINES); do $(GH) run download $(RUN) --repo $(GITHUB_REPO) --name $(ARTIFACT)-$$machine --dir $(STAGED_FILES) || exit 1; done
+	@ls -lh $(STAGED_FILES)
 
 ##@ The package: the jar on GitHub Packages, for a build that takes archie as a dependency; staged by ci, published by cd
 # the folder it is staged in, a Maven repository of files, which build.gradle names too, and the name a run holds
@@ -282,7 +313,8 @@ gh-pages-build:   ## the site GitHub Pages serves, under build/site: every deck 
 	   echo '<pre>'; $(AS_HTML) $(LOGO); echo '</pre>'; \
 	   echo '<p><button onclick="navigator.clipboard.writeText(document.getElementById(&quot;get&quot;).textContent); this.textContent = &quot;Copied: paste it in your repository ✨&quot;" style="padding: 0.8rem 1.6rem; border: none; border-radius: 2rem; background: #2f7d4f; color: white; font: inherit; font-weight: 600; cursor: pointer">I want Archie ✨</button></p>'; \
 	   echo '<pre id="get" style="white-space: pre-wrap; word-break: break-all; padding: 1rem; border: 1px solid #8884; border-radius: 0.5rem">'"$$get"'</pre>'; \
-	   echo '<p>Run it in your repository: it takes <code>archiew</code>, and <code>./archiew help</code> is Archie, on your Java 25.</p><ul>'; \
+	   echo '<p>Run it in your repository: it takes <code>archiew</code>, and <code>./archiew help</code> is Archie, on your Java 25.</p>'; \
+	   echo '<p>A machine without Java 25 takes archie as one executable: <a href="https://github.com/$(GITHUB_REPO)#how-to-get-archie">How to get archie</a>.</p><ul>'; \
 	   for d in $(DECKS)/*.md; do n=$$(basename $$d .md); echo "<li><a href=\"$$n/\">$$(sed -n 's/^title: *//p' $$d | sed -n 1p)</a></li>"; done; \
 	   echo '</ul><p><a href="https://github.com/$(GITHUB_REPO)">The source</a></p></body></html>'; } > $(SITE)/index.html
 	@echo "$(SITE), built to be served under $(BASE)"
@@ -386,10 +418,11 @@ git-tag: git-tag-local   ## tag v<RELEASE> on HEAD and push it; a tag that is on
 # a release is published with its files, and does not change after: a wrapper holds the jar of a version to its
 # SHA-256. gh release create with files makes a draft, puts each file on it, and publishes it. A release that is
 # there, a draft a run left or one without a file, gets what it misses and is published; a file it holds stays.
-# Its notes open with how to get it, so the one who lands on a release knows what to do; gh adds what changed
-gh-release: release-check   ## publish the release v<RELEASE> on GitHub Releases with the files build/staged holds, the jar, its wrapper, and the download of each machine, as a run checked and staged them, and with how to get archie as its notes; the tag is there, make git-tag; red before it writes when a file is missing, and a file a release holds is left as it is
+# Its notes open with how to get it, so the one who lands on a release knows what to do, and name its features;
+# gh adds what changed
+gh-release: release-check   ## publish the release v<RELEASE> on GitHub Releases with the files build/staged holds, the jar, its wrapper, and the executable of each machine, as a run checked and staged them, and with how to get archie and its features as its notes; the tag is there, make git-tag; red before it writes when a file is missing, and a file a release holds is left as it is
 	@files="$(RELEASE_FILES)"; \
-	 for file in $$files; do test -f $$file || { echo "$(STAGED_FILES) holds no $$(basename $$file): make release-fetch and make download-fetch, with RUN=<run id>, take the files a run staged"; exit 1; }; done; \
+	 for file in $$files; do test -f $$file || { echo "$(STAGED_FILES) holds no $$(basename $$file): make release-fetch and make native-fetch, with RUN=<run id>, take the files a run staged"; exit 1; }; done; \
 	 if $(GH) release view v$(RELEASE) > /dev/null 2>&1; then \
 	   held=$$($(GH) release view v$(RELEASE) --json assets --jq '.assets[].name') || exit 1; \
 	   for file in $$files; do name=$$(basename $$file); \

@@ -84,13 +84,14 @@ stops it.
 <!-- nugget: get-archie -->
 ## How to get archie
 
-The tool is one jar, which runs on a Java 25, the same file on macOS, Linux, and Windows.
+The tool is one jar, which runs on a Java 25, the same file on macOS, Linux, and Windows, and one executable
+per machine, which needs no Java.
 [A release](https://github.com/Mathmagicians/solution-architecture-tools/releases/latest) brings it three ways:
 
 | You want archie | You get | You do |
 |---|---|---|
 | in a repository, at one version for everyone who checks it out | `archiew`, the wrapper, committed with the repository | one line, once |
-| on your own machine | `archie-<machine>.zip`, which brings a Java of its own | download the zip of your machine, and unpack it |
+| on your own machine | `archie`, one executable, which needs no Java | one line, which takes the executable of your machine |
 | in a build, as a dependency | the package `dk.mathmagicians.tools:archie` | name the registry and the package in your build |
 
 **`archiew`, in a repository.** The tool comes with the checkout, and nobody installs it:
@@ -128,38 +129,46 @@ The tool is one jar, which runs on a Java 25, the same file on macOS, Linux, and
 - A line `url=<the address of the jar>` of `archiew.properties` names the jar of one repository, where it is
   at another address.
 
-**`archie`, on your own machine.** The zip of your machine brings its own Java; put its `bin` on your path:
+**`archie`, on your own machine.** The tool is one executable, `archie`, which needs no Java. A release holds
+the executable of each machine under the name of that machine; one line takes yours and saves it as `archie`,
+to put on your path:
 
-| Your machine | Its download |
-|---|---|
-| Linux, x64 | `archie-linux-x64.zip` |
-| macOS, Apple silicon | `archie-macos-aarch64.zip` |
-| Windows, x64 | `archie-windows-x64.zip` |
+| Your machine | Its file on a release | You save it as |
+|---|---|---|
+| Linux, x64 | `archie-linux-x64` | `archie` |
+| macOS, Apple silicon | `archie-macos-aarch64` | `archie` |
+| Windows, x64 | `archie-windows-x64.exe` | `archie.exe` |
 
 ```bash
-curl -fsSLO https://github.com/Mathmagicians/solution-architecture-tools/releases/latest/download/archie-linux-x64.zip
-unzip archie-linux-x64.zip
-archie-linux-x64/bin/archie help
+curl -fsSLo archie https://github.com/Mathmagicians/solution-architecture-tools/releases/latest/download/archie-linux-x64 && chmod +x archie
+./archie --version
 ```
 
-On Windows the launcher is `archie-windows-x64\bin\archie.bat`. On another machine, `archiew` runs archie on
-its Java 25.
+- On Windows the line is `curl -fsSLo archie.exe` with the file `archie-windows-x64.exe`, and no `chmod`.
+- On another machine, as an Intel Mac, `archiew` runs archie on its Java 25.
+- `archie lint` reads Java sources with the compiler of a JDK: run it through `archiew`, on a JDK.
+- A file of a release is held to the build that made it:
+  `gh attestation verify archie -R Mathmagicians/solution-architecture-tools` names the run and the commit.
+- The executables carry no signature of Apple or of Microsoft, and macOS and Windows may warn of a file that was
+  downloaded. macOS opens it from System Settings, Privacy & Security, Open Anyway:
+  [Safely open apps on your Mac](https://support.apple.com/en-us/102445).
 
 **`archie`, in a build.** A build that takes archie as a dependency takes the package
 `dk.mathmagicians.tools:archie`, at the version of a release, from the Maven registry of this repository on
 GitHub Packages, `https://maven.pkg.github.com/mathmagicians/solution-architecture-tools`. GitHub Packages asks
 a token to read a package, a public one too: a personal access token (classic) with the scope `read:packages`,
-and in a workflow its `GITHUB_TOKEN` with `packages: read`. The wrapper and the downloads ask none.
+and in a workflow its `GITHUB_TOKEN` with `packages: read`. The wrapper and the executables ask none.
 <!-- /nugget -->
 
 ### Additional tools
 
-The jar and a Java 25 are all `archie help`, `archie init`, `archie nugget`, and `archie adr add`, `list`,
-`review`, and `decide` need. A workflow that reaches outside the tool needs what it reaches for:
+The tool is all `archie help`, `archie init`, `archie nugget`, and `archie adr add`, `list`, `review`, and
+`decide` need: the executable, or the jar and a Java 25. A workflow that reaches outside the tool needs what
+it reaches for:
 
 | For | You need | Without it |
 |---|---|---|
-| `archie lint`, the sources the setting `lint.sources` names | a JDK, whose compiler reads the Java; a download brings it | the command says this Java brings no compiler |
+| `archie lint`, the sources the setting `lint.sources` names | a JDK, whose compiler reads the Java, and `archiew`, which runs the tool on it | the command says this Java brings no compiler |
 | `archie adr decide`, your name as the approver | [`gh`](https://cli.github.com), the command line of GitHub, logged in | name yourself: `--approver`, or the line `ADR_APPROVER` of `.archie` |
 | `archie adr diff`, `archie adr update` | git, with the history of the repository | the command says git is not on this machine |
 | `archie adr update --ai-summary` | [`claude`](https://code.claude.com/docs/en/cli-reference), as `archie brief` needs it, and the section `brief` on | write the summary yourself: `archie adr update <number> <summary>` |
@@ -880,11 +889,11 @@ is for, and adopts DRY, one home per fact.
 make               # the targets
 make check         # format, compile, unit tests, jar: what the pipeline runs
 make install       # the command line from this checkout, under ~/.local; PREFIX=<folder> for another place
-make download-check   # the download for this machine, unpacked and run on the Java it brings
 make docker-lint      # the Dockerfile of the decks, held to hadolint's rules; it needs Docker
 make slides-mounts-check   # a deck built on Docker by the command line of this checkout, held to what its mounts bring; it needs Docker
 make docker-root-check     # security: no file a container wrote under build is root's; after slides-mounts-check
-make release-stage    # the files of a release ci builds, the jar after its check, its wrapper, and how to get archie, in build/staged
+make release-stage    # the files of a release ci builds, the jar after its check, its wrapper, and its notes, in build/staged
+make native-check     # after release-stage: archie as the executable of this machine, built from that jar, and asked for its version; it needs native-image of GraalVM on the path
 make gradle-verification   # after a change of a dependency: the SHA-256 Gradle holds every jar to
 archie help
 ```
@@ -897,14 +906,15 @@ On Windows, `make` runs in Git Bash, the shell Git for Windows brings: `make ins
 - A merge to `main` is a release: the pipeline checks it and tags it `v<version>`, with the version Gradle
   reads from the last tag, the next patch, `make version`. The first one is `0.1.0`.
 - A release is one build. The job `ci` builds the jar once, at the version it is released as, checks it, and
-  hands it on. The job `download` packs that jar with a Java, on a runner of each machine a download is for,
-  and asks each download for its version. The job `cd` alone publishes, and builds nothing: the tag, the
-  release with the jar, its wrapper, and the downloads on it, the package on GitHub Packages, and the site.
+  hands it on. The job `native` builds the executable of each machine from that jar, on a runner of that
+  machine, and asks it for its version: it compiles no source and plays no test. The job `cd` alone publishes,
+  and builds nothing: the tag, the release with the jar, its wrapper, and the executables on it, each attested,
+  the package on GitHub Packages, and the site.
 - Until `cd` publishes it, a build is a candidate: the files of its run, which no repository takes. The step
   of `cd` that creates the release on GitHub, with its files, is what makes it a release.
 - A release is published with its files, and does not change: a file it holds stays as it is. It says how to
   get it: its notes open with [How to get archie](#how-to-get-archie), with that release where this page says
-  the latest. The record is [ADR003](docs/adr/adr003-toolchain-security-and-dependency-management.md), The
+  the latest, and name its features. The record is [ADR003](docs/adr/adr003-toolchain-security-and-dependency-management.md), The
   pipeline.
 - The next minor or major is named once, by the line `release=0.3.0` of `gradle.properties`: it is the next
   release while it is above the next patch of the last tag, and the patches count on from there. The input
@@ -912,7 +922,9 @@ On Windows, `make` runs in Git Bash, the shell Git for Windows brings: `make ins
 
 ## Tech Stack
 
-- Java 25 - the tool, and the runtime its download brings, cut by `jlink` to the modules the tool runs on
+- Java 25 - the tool
+- GraalVM Community Edition 25.6.5.1, its `native-image` - builds the executable of a machine from the jar,
+  held to the SHA-256 of its archive
 - Gradle 9.7.1 (Groovy DSL) - wrapper committed and held to the SHA-256 of its distribution, and every jar held
   to its SHA-256 in `gradle/verification-metadata.xml`
 - Spotless 8.10.4 with google-java-format, AOSP style - the formatting of the Java sources
@@ -925,7 +937,7 @@ On Windows, `make` runs in Git Bash, the shell Git for Windows brings: `make ins
   [ADR003](docs/adr/adr003-toolchain-security-and-dependency-management.md)
 - GNU make - the entry point for users and the pipeline
 - GitHub Actions - the pipeline
-- GitHub Releases - the files of a release: the jar, its wrapper, and a download per machine
+- GitHub Releases - the files of a release: the jar, its wrapper, and an executable per machine
 - GitHub Packages - the jar as a package, for a build that takes archie as a dependency
 
 ## Licence

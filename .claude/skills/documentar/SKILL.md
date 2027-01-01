@@ -32,6 +32,8 @@ A term is a concept, the same in the README, the plan, the example, the features
 - A fact has one home. A feature is named once, in the catalog; a phase file refers to its row and never retells
   it. The overview holds the catalog and nothing that repeats a row: no list of the features in its opening lines,
   no paragraph on where a row came from.
+- The catalog of an overview stands between the two lines of the nugget `features`: the notes of a release take
+  it from there, under the heading Features, and `make release-stage` is red on an overview without it.
 - What is built is a row of a table: what, the date, a link to the scenario, the test, or the file. No owner, no
   quoted go, no account of how it was found or fixed.
 - A phase file holds what is open in its phase. When a gate is signed, the feature's section leaves the file, and

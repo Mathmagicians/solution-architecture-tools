@@ -1,12 +1,12 @@
 ---
 name: verification
-description: The Verification phase of the spec-driven method. A release's verification.md holds the release checks on the pull request and the gate In production, the download of the release running on each machine it is built for. Use when the features of a release are Spec green, when preparing its pull request, and after the merge to check the release.
+description: The Verification phase of the spec-driven method. A release's verification.md holds the release checks on the pull request and the gate In production, the executable of the release answering on each machine it is built for. Use when the features of a release are Spec green, when preparing its pull request, and after the merge to check the release.
 ---
 
 # Verification
 
-Verification closes a release: the release checks on its pull request, then, after the merge, the download of
-the release running on each machine it is built for. Its file is the release folder's `*verification.md`. The gate that closes
+Verification closes a release: the release checks on its pull request, then, after the merge, the executable of
+the release answering on each machine it is built for. Its file is the release folder's `*verification.md`. The gate that closes
 it is **In production**, once per release. The method, the folders, and the other phases are in
 `plan-and-supervise`.
 
@@ -33,12 +33,14 @@ After the merge:
 
 | Check | How |
 |---|---|
-| `v<version>` is on the merge commit, and the release holds its jar, its wrapper, and a download per machine | `gh api repos/<repo>/tags`; the release's page |
-| The download runs on each machine it is built for | the job `download` of the run on `main`, a leg per machine: each packed it and asked it for its version |
+| `v<version>` is on the merge commit, and the release holds its jar, its wrapper, and an executable per machine | `gh api repos/<repo>/tags`; the release's page |
+| The executable answers on each machine it is built for | the job `native` of the run on `main`, a leg per machine: each built it and asked it for its version |
 | The line of How to get archie takes the wrapper of the release, and the wrapper runs it | the line of the README, run in an empty folder, then `./archiew --version` |
+| The line of a machine takes its executable, and the executable says the version | the line of the README, run in an empty folder, then `./archie --version` |
+| A file of the release is held to its build | `gh attestation verify <file> -R <repo>` |
 | The package is on GitHub Packages at the version | the step of `cd` that publishes it, and the page of the package |
 
-Evidence presented: the runs by id, the PR's checks, what each download printed, and what the wrapper said.
+Evidence presented: the runs by id, the PR's checks, what each executable said, and what the wrapper said.
 `*verification.md` records each check with its evidence and date. On the yes, the release is in production, and the
 bookkeeping below closes it.
 
