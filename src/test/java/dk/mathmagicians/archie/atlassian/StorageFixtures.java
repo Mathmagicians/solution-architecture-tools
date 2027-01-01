@@ -66,6 +66,11 @@ final class StorageFixtures {
         return text.replace("&", Storage.AMP).replace("<", Storage.LT).replace(">", Storage.GT);
     }
 
+    /// A text as an attribute of the storage format holds it: its quote as an entity too.
+    static String inAnAttribute(String text) {
+        return escaped(text).replace("\"", Storage.QUOT);
+    }
+
     static String codeOf(String language, String line) {
         return onItsLine(code(language, FileFixtures.file(line)));
     }
@@ -99,9 +104,17 @@ final class StorageFixtures {
         return macro(Name.CODE, parameter(Name.LANGUAGE, language), plainText(text));
     }
 
+    /// what Confluence writes on an element and no file does: the version of a macro, the layout a
+    /// colleague gave it, the id of the macro, and the id of an element
+    static final String ITS_VERSION = " ac:schema-version=\"1\"";
+
+    static final String WIDE_LAYOUT = " data-layout=\"wide\"";
+    static final String ITS_MACRO_ID = " ac:macro-id=\"held\"";
+    static final String ITS_ID = " local-id=\"held\"";
+
     /// The macro as Confluence holds one a colleague made wide, with attributes no file writes.
     static String madeWide(String macro) {
-        return macro.replaceFirst(">", " ac:schema-version=\"1\" data-layout=\"wide\">");
+        return macro.replaceFirst(">", ITS_VERSION + WIDE_LAYOUT + ">");
     }
 
     /// The macro of an anchor as a push writes it: its name is its one parameter, which has no name
@@ -112,8 +125,7 @@ final class StorageFixtures {
 
     /// The macro as Confluence holds one its editor wrote, with the ids no file writes.
     static String ofTheEditor(String macro) {
-        return macro.replaceFirst(
-                ">", " ac:schema-version=\"1\" ac:local-id=\"held\" ac:macro-id=\"held\">");
+        return macro.replaceFirst(">", ITS_VERSION + " ac:local-id=\"held\"" + ITS_MACRO_ID + ">");
     }
 
     /// A link to an anchor of the page it stands on, as a push writes it: the anchor, and the words

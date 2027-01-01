@@ -192,7 +192,7 @@ final class ConfluenceFixtures {
 
     /// The empty paragraph Confluence holds where a colleague left a line open.
     static String emptyLine() {
-        return StorageFixtures.onItsLine("<p local-id=\"held\" />");
+        return StorageFixtures.onItsLine("<p" + StorageFixtures.ITS_ID + " />");
     }
 
     /// The table as Confluence holds it after a colleague widened it: on one line, with its layout
@@ -212,18 +212,17 @@ final class ConfluenceFixtures {
 
     /// A table with the layout a colleague gave it, and no width of a column.
     static String ofWideLayout(String table) {
-        return before(">", table, " data-layout=\"wide\"");
+        return before(">", table, StorageFixtures.WIDE_LAYOUT);
     }
 
     /// The fold as Confluence holds it after a colleague widened it: with the id of its macro and
     /// its width, which no file writes.
     static String widenedFold(String fold) {
-        String widened =
-                before(
-                        ">",
-                        fold,
-                        " ac:schema-version=\"1\" data-layout=\"wide\" ac:macro-id=\"held\"");
-        return before(Kept.BODY, widened, StorageFixtures.itsWidth());
+        String attributes =
+                StorageFixtures.ITS_VERSION
+                        + StorageFixtures.WIDE_LAYOUT
+                        + StorageFixtures.ITS_MACRO_ID;
+        return before(Kept.BODY, before(">", fold, attributes), StorageFixtures.itsWidth());
     }
 
     /// A parameter of the macro of draw.io, typed where its value is a number.
@@ -268,7 +267,7 @@ final class ConfluenceFixtures {
 
     /// The element as Confluence holds it: with the id it gives one, which no file writes.
     static String withAnId(String element) {
-        return element.replaceFirst(">", " local-id=\"held\">");
+        return element.replaceFirst(">", StorageFixtures.ITS_ID + ">");
     }
 
     /// An attachment as a list of attachments names it: its name, and as its comment the checksum

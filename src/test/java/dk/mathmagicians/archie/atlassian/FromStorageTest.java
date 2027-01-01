@@ -45,7 +45,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class FromStorageTest {
 
@@ -306,10 +305,8 @@ class FromStorageTest {
         }
     }
 
-    /// The marks, typed here: that a pull leaves none of them at the start of a line is what the
-    /// test proves.
     @ParameterizedTest
-    @ValueSource(strings = {"-", "2.", "#", ">", "|"})
+    @MethodSource(FileFixtures.THE_MARKS)
     void aPullBreaksNoLineBeforeWhatOpensABlock(String mark) {
         for (int rungs = 1; rungs <= 30; rungs++) {
             String before = Trench.rungs(rungs);

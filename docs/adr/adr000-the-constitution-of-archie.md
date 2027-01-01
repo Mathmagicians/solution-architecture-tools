@@ -58,6 +58,9 @@ fix, because a team trusts a tool that writes to its pages for what the tool nev
 - A design that cannot hold one stops before the code, and is decided with its facts.
 - A feature is held to the four three times: in its map before it is built, by a test that was red, and in its
   review.
+- A decision record binds as the four do. A change is done when it holds every record of `docs/adr` it reaches,
+  and its report names each with the line it holds. A change that cannot hold a record stops before the code:
+  the record is changed first, and decided again.
 - The grammar and the help are [ADR002](adr002-a-full-command-line-unix-style.md), and what a page and an issue
   hold is the [README](../../README.md#how-a-page-is-written).
 

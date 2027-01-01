@@ -71,6 +71,21 @@ final class Slidev {
         /// The code a command ended with, and what it printed.
         record Answer(int code, String printed) {}
 
+        /// Whom a folder of the machine belongs to, a user and a group by their numbers, as `chown`
+        /// names them; nobody on a machine whose folders carry no such numbers.
+        default Optional<String> owner(Path folder) {
+            try {
+                return Optional.of(
+                        Files.getAttribute(folder, "unix:uid")
+                                + ":"
+                                + Files.getAttribute(folder, "unix:gid"));
+            } catch (UnsupportedOperationException e) {
+                return Optional.empty();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
         /// What Docker is asked for the containers that are up, those whose name opens as the name.
         static List<String> up(String name) {
             return List.of(DOCKER, PS, FILTER, NAMED + name, FORMAT, NAMES);
@@ -149,6 +164,9 @@ final class Slidev {
 
     /// a person's own line: the mirror a machine that may not ask Microsoft's registry asks instead
     static final String MIRROR = "MCR";
+
+    /// what the image is built with to play as the owner of the folders Slidev writes into
+    static final String OWNER = "OWNER";
 
     static final String RUN = "run";
     static final String ONCE = "--rm";
@@ -372,7 +390,7 @@ final class Slidev {
     private List<String> played(String deck, Path written, String inImage, String does) {
         List<String> command = new ArrayList<>(List.of(DOCKER, RUN, ONCE));
         command.addAll(prepared(deck));
-        command.addAll(mount(folder.resolve(written), inImage));
+        command.addAll(mount(made(folder.resolve(written)), inImage));
         command.addAll(List.of(IMAGE, does, file(deck)));
         return command;
     }
@@ -406,11 +424,13 @@ final class Slidev {
         }
         List<String> mounts = new ArrayList<>(mount(written.getParent(), IN_IMAGE_DECKS));
         mounts.addAll(List.of(MOUNT, IN_IMAGE_DECKS + SLASH + PACKAGES));
+        made(written.resolveSibling(PACKAGES));
         beside(folder, settings)
                 .forEach(
-                        (place, given) ->
-                                mounts.addAll(
-                                        mount(given, IN_IMAGE_DECKS + SLASH + place + READ_ONLY)));
+                        (place, given) -> {
+                            landsAt(written.resolveSibling(place), given);
+                            mounts.addAll(mount(given, IN_IMAGE_DECKS + SLASH + place + READ_ONLY));
+                        });
         return mounts;
     }
 
@@ -473,6 +493,35 @@ final class Slidev {
         }
     }
 
+    /// A value the image is built with, by the name its Dockerfile takes it as.
+    private static List<String> taken(String name, String value) {
+        return List.of("--build-arg", name + "=" + value);
+    }
+
+    /// A folder Docker writes into or mounts at, made by the tool: one Docker makes is root's.
+    private static Path made(Path folder) {
+        try {
+            return Files.createDirectories(folder);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /// The place a mount lands at in the folder of the written decks, made as what is mounted there
+    /// is, a folder or a file: a place Docker makes is root's.
+    private static void landsAt(Path place, Path given) {
+        if (Files.isDirectory(given)) {
+            made(place);
+        } else if (Files.notExists(place)) {
+            made(place.getParent());
+            try {
+                Files.createFile(place);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+    }
+
     private boolean built;
 
     private void image() {
@@ -487,8 +536,10 @@ final class Slidev {
         List<String> build = new ArrayList<>(List.of(DOCKER, "build", "-q", "-t", IMAGE));
         String mirror = account.valueOr(MIRROR, null);
         if (mirror != null) {
-            build.addAll(List.of("--build-arg", MIRROR + "=" + mirror));
+            build.addAll(taken(MIRROR, mirror));
         }
+        docker.owner(made(folder.resolve(GENERATED)))
+                .ifPresent(owner -> build.addAll(taken(OWNER, owner)));
         build.addAll(List.of("-f", dockerfile.toString(), dockerfile.getParent().toString()));
         docker(build);
         built = true;

@@ -7,7 +7,7 @@ The checks of the release, each with its evidence and its date. The catalog is
 
 | Check | Evidence | Date |
 |---|---|---|
-| `make check` | `BUILD SUCCESSFUL`, on `1042c5a` with the element no pull reads, the link to a page, the layout of a table, and the backslash before a mark | 2026-12-30 |
+| `make check` | `BUILD SUCCESSFUL`, on the tree of `2d2f879` | 2026-12-30 |
 | The release holds [the constitution](../../adr/adr000-the-constitution-of-archie.md) | the gaps the review and the plan named are fixed, each a row of the catalog with its test; an element no pull reads is named on a line `!`, a link to a page stays on its words, a table keeps its layout and the widths of its columns, and a paragraph that opens with the mark of a block comes back as that paragraph; what a colleague set on a cell or a paragraph, as the colour of a cell and a line break, is a row of the table Parked of release 0.4.0, and waits on what the editor of a site writes | 2026-12-30 |
 | `make install`, and the command line it put there | `archie --version` printed `archie 0.3.0-SNAPSHOT`, and `archie help` the commands | 2026-12-30 |
 | Each feature the release ships has its proof; the others moved | the rows of the catalog, and its section Moved on | 2026-12-30 |
@@ -27,5 +27,9 @@ The checks of the release, each with its evidence and its date. The catalog is
 
 | Check | Evidence | Date |
 |---|---|---|
-| `v0.3.0` is on the merge commit, and the release holds the jar and the download | open | |
-| The download runs on the machine it is built for | open | |
+| `v0.3.0` is on the merge commit, and the release holds the jar and the download | run 52859274101 on `138aaa4`: `make git-tag RELEASE=0.3.0`, then `released: https://github.com/Mathmagicians/solution-architecture-tools/releases/tag/v0.3.0` with `archie-0.3.0-linux-x64.zip` and `archie-0.3.0.jar` | 2026-12-30 |
+| The download runs on the machine it is built for | run 52859274101, on the runner, Linux x64: `archie 0.3.0`, and `the download runs on its own Java: java.base@25.0.5.1 java.compiler@25.0.5.1 java.logging@25.0.5.1 java.net.http@25.0.5.1 jdk.compiler@25.0.5.1 jdk.internal.opt@25.0.5.1 jdk.zipfs@25.0.5.1` | 2026-12-30 |
+| The run on `main` publishes the site, and what a deck wrote on Docker belongs to the user of the runner | red: run 52859274101 on `138aaa4`, the job `release` ended with exit code 2 at `make gh-pages-publish`: `rm: cannot remove 'build/site/archies-journey/404.html': Permission denied`, `make: *** [Makefile:147: gh-pages-build] Error 1`. The deck the step before built on Docker was root's, so the site of 0.3.0 is not published; open for the run of the release that follows | 2026-12-31 |
+| The release opens with how to get archie, at its version, and names its features; the line of its step 1 takes the wrapper, which runs archie at that version, and the line of the jar takes the jar, which `java -jar` runs at that version | open | |
+| `ci` of a pull request hands the jar, its wrapper, and the package to its run; `make release-fetch RUN=<run id>` takes them to a laptop | open | |
+| On `main`, `cd` takes what `ci` staged and sets up no Java: the release is published with the jar and its wrapper of that run, each attested, `gh attestation verify <file> -R Mathmagicians/solution-architecture-tools`, the package is on GitHub Packages, and the site is the one `ci` built | open | |

@@ -8,6 +8,8 @@ GRADLE := sh ./gradlew
 # Gradle's version and the next one, evaluated once, on first use
 VERSION = $(eval VERSION := $(shell $(GRADLE) -q :version))$(VERSION)
 RELEASE = $(eval RELEASE := $(shell $(GRADLE) -q :nextVersion))$(RELEASE)
+# make hands a variable of the environment on to every recipe, and would call Gradle for a target that names neither
+unexport VERSION RELEASE
 # the logo, the one the tool's help prints
 LOGO := src/main/resources/dk/mathmagicians/archie/logo.txt
 # where make install puts the command line: PREFIX/lib/archie, and PREFIX/bin/archie, a script that starts it
@@ -19,8 +21,11 @@ GITHUB_REPO = $(eval GITHUB_REPO := $(shell git remote -v 2>/dev/null | awk '/^o
 
 .DEFAULT_GOAL := help
 .PHONY: help check build test gradle-verification gradle-wrapper format clean version next-version install uninstall git-tag gh-init gh-settings gh-main-protection gh-check gh-settings-check gh-main-protection-check gh-pages gh-pages-check
-.PHONY: download download-check gh-release-download jar gh-release-jar git-tag-local
+.PHONY: jar git-tag-local
 .PHONY: adr-check adr-decide adr-approve gh-release slides-lock docker-lint gh-pages-build gh-pages-publish
+.PHONY: install-check slides-mounts-check docker-root-check disk-show
+.PHONY: release-stage release-fetch release-check gh-pages-fetch
+.PHONY: gh-packages-stage gh-packages-fetch gh-packages-publish
 
 # sections are the ##@ lines, targets the ## comments
 help:      ## this list, with the logo
@@ -41,7 +46,7 @@ test:      ## unit tests
 # Gradle holds every build to this file once it is there. The tasks are the ones the targets of this file run, so
 # what a task resolves while it runs is in it; a run adds to the file and keeps what it holds
 gradle-verification:   ## write gradle/verification-metadata.xml, the SHA-256 of every jar the build resolves and of its metadata; after a change of a dependency, a plugin, or Gradle
-	@$(GRADLE) -q --write-verification-metadata sha256 build installDist runnableJar standaloneDistZip
+	@$(GRADLE) -q --write-verification-metadata sha256 build installDist runnableJar
 	@echo "gradle/verification-metadata.xml, $$(grep -c '<sha256 ' gradle/verification-metadata.xml) checksums"
 
 # Gradle, by its version and the SHA-256 Gradle publishes for that binary-only ZIP, and a bump changes both:
@@ -77,33 +82,111 @@ install:   ## build archie from this checkout and put it under PREFIX, default ~
 	@chmod +x "$(PREFIX)/bin/$(NAME)"
 	@echo "$(PREFIX)/bin/$(NAME)"
 
+install-check: install   ## make install, then ask the command line under PREFIX for its help and its version, held to the version of this build
+	@"$(PREFIX)/bin/$(NAME)" help
+	@said=$$("$(PREFIX)/bin/$(NAME)" --version); test "$$said" = "$(NAME) $(VERSION)" || { echo "the command line says $$said, and this build is $(NAME) $(VERSION)"; exit 1; }
+	@echo "$(PREFIX)/bin/$(NAME) is $(NAME) $(VERSION)"
+
 uninstall:   ## remove what make install put under PREFIX
 	@rm -rf "$(PREFIX)/lib/$(NAME)" "$(PREFIX)/bin/$(NAME)"
 
-##@ The download: the tool with a Java of its own, cut by jlink to what the tool runs on, for a machine without Java
-# the machine this build is for, macos-aarch64, linux-x64, windows-x64, and its download
-MACHINE = $(eval MACHINE := $(shell $(GRADLE) -q :machine))$(MACHINE)
-DOWNLOAD = build/distributions/$(NAME)-$(VERSION)-$(MACHINE).zip
-
-download:   ## the download for this machine, build/distributions/archie-<version>-<machine>.zip
-	@$(GRADLE) -q standaloneDistZip
-	@echo "$(DOWNLOAD), $$(du -h $(DOWNLOAD) | cut -f1)"
-
-# no JAVA_HOME, and a path without a Java: the tool starts on the Java it brings, or not at all
-download-check: download   ## unpack the download and run it without the Java of the machine: its version, a command that reads the settings, and archie lint, which reads the sources with the compiler of that Java
-	@rm -rf build/download-check && mkdir -p build/download-check && unzip -q $(DOWNLOAD) -d build/download-check
-	@test -x build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/runtime/bin/java$(if $(findstring windows,$(MACHINE)),.exe) || { echo "the Java of the download may not run: runtime/bin/java"; exit 1; }
-	@env -u JAVA_HOME -u JAVA_TOOL_OPTIONS PATH=/usr/bin:/bin build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/bin/$(NAME) --version
-	@env -u JAVA_HOME -u JAVA_TOOL_OPTIONS PATH=/usr/bin:/bin build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/bin/$(NAME) adr list > /dev/null
-	@env -u JAVA_HOME -u JAVA_TOOL_OPTIONS PATH=/usr/bin:/bin build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/bin/$(NAME) lint
-	@echo "the download runs on its own Java: $$(build/download-check/$(NAME)-$(VERSION)-$(MACHINE)/runtime/bin/java --list-modules | tr '\n' ' ')"
-
+##@ The files of a release, the jar and its wrapper: ci builds, checks, and stages them, and cd releases them
 JAR = build/distributions/$(NAME)-$(VERSION).jar
 
 jar:   ## the tool as one jar that java -jar runs on a Java 25, build/distributions/archie-<version>.jar: what ./archiew downloads; then its version, said by the jar
 	@$(GRADLE) -q runnableJar
 	@java -jar $(JAR) --version
 	@echo "$(JAR), $$(du -h $(JAR) | cut -f1)"
+
+# the folder they are staged in, and the names a run of the workflow cicd holds them and the site under, which
+# cicd.yaml types too
+STAGED_FILES := build/staged
+ARTIFACT := archie
+SITE_ARTIFACT := site
+# the wrapper a repository takes with one line: the three files archie wrapper writes, the last one with the
+# version and the SHA-256 of the jar
+PROPERTIES := archiew.properties
+WRAPPER := archiew archiew.bat $(PROPERTIES)
+# what a release says of itself: how to get it, and its features. Each text has one home: the README, its nugget
+# get-archie, and the overview of the release under docs/releases, its nugget features. The README names the
+# release in the lines that take its files, so the notes are the nugget as it is, and a build is red on a README
+# that names another release than the one it is built for
+NOTES := $(STAGED_FILES)/release-notes.md
+GET_ARCHIE := README.md\#get-archie
+DOWNLOAD := releases/download/v
+names-the-release = grep -qF "$(DOWNLOAD)$(RELEASE)/" $(NOTES) 2>/dev/null || { echo "README.md, How to get archie, does not name the release v$(RELEASE) in the lines that take its files: make next-version says the version"; exit 1; }
+# the overview of a release is the one of its minor, which holds its patches too, in docs/releases or archived
+MINOR = $(word 1,$(subst ., ,$(VERSION))).$(word 2,$(subst ., ,$(VERSION))).0
+OVERVIEW = $(firstword $(wildcard docs/releases/release-$(MINOR)/release-$(MINOR).md docs/releases/archived/release-$(MINOR)/release-$(MINOR).md))
+# a link of the overview leads to a file beside it: in the notes of a release it leads to that file at the tag
+AT_ITS_TAG = s|](\([^\#):][^):]*\))|](https://github.com/$(GITHUB_REPO)/blob/v$(VERSION)/$(dir $(OVERVIEW))\1)|g
+# the jar and the wrapper
+RELEASE_FILES = $(addprefix $(STAGED_FILES)/,$(NAME)-$(RELEASE).jar $(WRAPPER))
+# a target that takes from a run is told which
+a-run = test -n "$(RUN)" || { echo "RUN names the run of the workflow cicd: make $@ RUN=<run id>"; exit 1; }
+
+release-stage: jar   ## the files of a release ci builds, into build/staged: the jar of this build, after its check, the wrapper that jar writes, and the notes of the release, how to get archie, the section of the README, and the features, the catalog of the release; red when that section names another release than the next, make next-version; ci hands the folder to its run
+	@rm -rf $(STAGED_FILES) && mkdir -p $(STAGED_FILES) && cp $(JAR) $(STAGED_FILES)
+	@cd $(STAGED_FILES) && java -jar $(notdir $(JAR)) wrapper > /dev/null
+	@$(tool) nugget $(GET_ARCHIE) > $(NOTES)
+	@test -s $(NOTES) || { echo "README.md has no nugget get-archie: a release says how to get it"; exit 1; }
+	@$(names-the-release)
+	@test -n "$(OVERVIEW)" || { echo "docs/releases has no release-$(MINOR)/release-$(MINOR).md: a release names its features"; exit 1; }
+	@features=$$($(TOOL) nugget $(OVERVIEW)\#features | sed '$(AT_ITS_TAG)') && test -n "$$features" || { echo "$(OVERVIEW) has no nugget features: a release names its features"; exit 1; }; \
+	 printf '\n## Features\n\n%s\n' "$$features" >> $(NOTES)
+	@ls -lh $(STAGED_FILES)
+
+release-fetch:   ## the files of a release as the run RUN of the workflow cicd staged them, into build/staged, where cd releases them and builds no jar; it needs gh, with a token that reads the run
+	@$(a-run)
+	@rm -rf $(STAGED_FILES) && $(GH) run download $(RUN) --repo $(GITHUB_REPO) --name $(ARTIFACT) --dir $(STAGED_FILES)
+	@ls -lh $(STAGED_FILES)
+
+release-check:   ## red when build/staged does not hold the jar of the version v<RELEASE>, the wrapper that names that version and the SHA-256 of its jar, and the notes of that release, how to get it and its features: what is released is what was staged under that version
+	@test -f $(STAGED_FILES)/$(NAME)-$(RELEASE).jar || { echo "$(STAGED_FILES) holds no $(NAME)-$(RELEASE).jar, it holds: $$(ls $(STAGED_FILES) 2>/dev/null | tr '\n' ' ')"; exit 1; }
+	@for file in $(WRAPPER); do test -f $(STAGED_FILES)/$$file || { echo "$(STAGED_FILES) holds no $$file, a file of the wrapper"; exit 1; }; done
+	@grep -qx 'version=$(RELEASE)' $(STAGED_FILES)/$(PROPERTIES) || { echo "$(PROPERTIES) does not name the version $(RELEASE): $$(grep '^version=' $(STAGED_FILES)/$(PROPERTIES))"; exit 1; }
+	@grep -qxE 'sha256=[0-9a-f]{64}' $(STAGED_FILES)/$(PROPERTIES) || { echo "$(PROPERTIES) names no SHA-256 of the jar: without it ./archiew runs nothing"; exit 1; }
+	@$(names-the-release)
+	@grep -qx '## Features' $(NOTES) || { echo "$(NOTES) does not name the features of the release"; exit 1; }
+	@echo "$(STAGED_FILES) holds the jar of $(RELEASE), its wrapper, and the notes of that release"
+
+##@ The package: the jar on GitHub Packages, for a build that takes archie as a dependency; staged by ci, published by cd
+# the folder it is staged in, a Maven repository of files, which build.gradle names too, and the name a run holds
+# it under
+STAGED_PACKAGE := build/staged-package
+PACKAGE_ARTIFACT := package
+# the Maven registry of the repository on GitHub Packages
+PACKAGES = https://maven.pkg.github.com/$(shell echo $(GITHUB_REPO) | tr A-Z a-z)
+
+gh-packages-stage:   ## the jar of this build as the package dk.mathmagicians.tools:archie, with its POM, into build/staged-package, a Maven repository of files; nothing is published, and ci hands the folder to its run
+	@rm -rf $(STAGED_PACKAGE)
+	@$(GRADLE) -q publishArchiePublicationToStagedRepository
+	@find $(STAGED_PACKAGE) -type f | sort
+
+gh-packages-fetch:   ## the package the run RUN of the workflow cicd staged, into build/staged-package; it needs gh, with a token that reads the run
+	@$(a-run)
+	@rm -rf $(STAGED_PACKAGE) && $(GH) run download $(RUN) --repo $(GITHUB_REPO) --name $(PACKAGE_ARTIFACT) --dir $(STAGED_PACKAGE)
+	@find $(STAGED_PACKAGE) -type f | sort
+
+# A version is the folder of the staged repository that holds its POM. Its files go up as they are, each with a
+# PUT, as a Maven client sends them, and an answer that is no 2xx is red. A version the registry holds is left as
+# it is, and so is a file it refuses as there already, 409. The registry writes the list of the versions itself,
+# so the staged one stays behind. The checksums sha256 and sha512 are sent and may be refused, as Gradle sends them
+gh-packages-publish:   ## publish the package build/staged-package holds to GitHub Packages, the files as they are staged; a SNAPSHOT is refused, and a version that is there is left as it is; it needs GITHUB_ACTOR and GITHUB_TOKEN, a token that writes packages, or gh logged in
+	@test -d $(STAGED_PACKAGE) || { echo "no staged package in $(STAGED_PACKAGE): make gh-packages-stage, or make gh-packages-fetch RUN=<run id>"; exit 1; }
+	@actor=$${GITHUB_ACTOR:-$$($(GH) api user -q .login)}; token=$${GITHUB_TOKEN:-$$($(GH) auth token)}; cd $(STAGED_PACKAGE) && \
+	 for pom in $$(find . -name '*.pom' | sed 's|^\./||' | sort); do \
+	   folder=$$(dirname $$pom); version=$$(basename $$folder); \
+	   case $$version in *-SNAPSHOT) echo "$$version is no release: a package is published under the version of a release"; exit 1;; esac; \
+	   held=$$(curl -s -o /dev/null -w '%{http_code}' -u "$$actor:$$token" -I $(PACKAGES)/$$pom); \
+	   if [ "$$held" = 200 ]; then echo "$(NAME) $$version is on GitHub Packages, and stays as it is"; else \
+	     for file in $$(find $$folder -type f | sort); do \
+	       code=$$(curl -s -o /dev/null -w '%{http_code}' -u "$$actor:$$token" --upload-file $$file $(PACKAGES)/$$file); \
+	       case $$code:$$file in 2*|409:*|*.sha256|*.sha512) ;; *) echo "GitHub Packages answers $$code to $$file"; exit 1;; esac; \
+	     done; \
+	     echo "$(NAME) $$version is published to $(PACKAGES)"; \
+	   fi; \
+	 done
 
 ##@ The decks of docs/slides/
 # the command line of this checkout, built before a target runs it
@@ -119,7 +202,25 @@ BASE = /$(notdir $(GITHUB_REPO))/
 DECKS_BASE = mcr.microsoft.com/$(shell sed -n 's/^FROM $${MCR}//p' $(DECKS)/Dockerfile)
 
 slides-lock:   ## write $(DECKS)/package-lock.json from $(DECKS)/package.json, with the npm of the image the decks play in; after a change to package.json
-	@docker run --rm -v $(CURDIR)/$(DECKS):/slides -w /slides --entrypoint npm $(DECKS_BASE) install --package-lock-only --ignore-scripts --no-audit --no-fund
+	@docker run --rm --user $$(id -u):$$(id -g) -e HOME=/tmp -v $(CURDIR)/$(DECKS):/slides -w /slides --entrypoint npm $(DECKS_BASE) install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+# what only Docker shows, ADR004 of docs/adr: the deck keeps a picture in its folder and takes a drawing, so its
+# site holds both where the mounts landed
+DECK := archies-journey
+
+slides-mounts-check: install   ## make install, then build the deck archies-journey on Docker with that command line, and hold its site to what the mounts of a deck bring, the picture its folder keeps and the drawing it gets; it needs Docker
+	@"$(PREFIX)/bin/$(NAME)" slidev build $(DECK)
+	@test -f $(SITE)/$(DECK)/images/archies-glasses.svg || { echo "the site of $(DECK) has no images/archies-glasses.svg, the picture its folder keeps"; exit 1; }
+	@test -f $(SITE)/$(DECK)/diagrams/$(DECK).svg || { echo "the site of $(DECK) has no diagrams/$(DECK).svg, the drawing it gets"; exit 1; }
+	@echo "$(SITE)/$(DECK), with its picture and its drawing"
+
+##@ Security checks
+# a container that plays as root leaves root's files in the folders it is given, ADR003 of docs/adr: on Linux the
+# owner of a file a container wrote is the user the container played as
+docker-root-check:   ## security: red when a file under build belongs to another than the one who runs make, as a container that wrote as root leaves it; after a deck was built on Docker, make slides-mounts-check
+	@test -d $(SITE)/$(DECK) || { echo "no deck built on Docker under $(SITE): make slides-mounts-check builds one"; exit 1; }
+	@others=$$(find build ! -user $$(id -u) | head -3); test -z "$$others" || { echo "a container wrote as another than the one who ran it:"; echo "$$others"; exit 1; }
+	@echo "every file under build belongs to $$(id -un): no container wrote as root"
 
 ##@ The Dockerfiles
 # hadolint, the hadolint project's linter of Dockerfiles, GPL-3.0: its image of Docker Hub, named by its tag and
@@ -130,36 +231,45 @@ DOCKERFILES := $(DECKS)/Dockerfile
 docker-lint:   ## hold every Dockerfile against hadolint's rules, each printed with its findings; red on a warning or an error
 	@status=0; for file in $(DOCKERFILES); do echo "$$file"; docker run --rm -i --network none $(HADOLINT) hadolint --failure-threshold warning - < $$file || status=1; done; exit $$status
 
+disk-show:   ## print the room left on the disk of this machine, and what Docker holds on it: the pipeline prints it at the end of a job
+	@df -h / && docker system df
+
 ##@ The site GitHub Pages serves
 
 # a text as a page of HTML holds it
 AS_HTML := sed 's/&/\&amp;/g; s/</\&lt;/g'
 
 # the line that gets archie into a repository has one home, the README, under How to get archie: the page takes
-# it from there, with the version of this build where the README says <version>
-GET = grep -m1 'releases/download/v<version>' README.md | sed 's/^ *//; s/<version>/$(VERSION)/g' | $(AS_HTML)
+# it from there, as it is, with the release it names
+GET = grep -m1 '$(DOWNLOAD)' README.md | sed 's/^ *//' | $(AS_HTML)
 
 # .nojekyll has Pages serve the files as they are; the page at BASE has the button that copies the line that gets
-# archie, and lists the decks by their titles. The line names the jar of this build's version, so the site is
-# built on the commit of a release, and a SNAPSHOT, which no release carries, is refused
-gh-pages-build:   ## the site GitHub Pages serves, under build/site, built on the commit of a release: every deck as a static site of its own, served under /<repository>/, and a page that lists them and hands out the line that gets that release
-	@case "$(VERSION)" in *-SNAPSHOT) echo "$(VERSION) is no release: the page hands out the line that gets a release, so the site is built on a commit that carries a release tag"; exit 1;; esac
+# archie, and lists the decks by their titles
+gh-pages-build:   ## the site GitHub Pages serves, under build/site: every deck as a static site of its own, served under /<repository>/, and a page that lists them and hands out the line that gets archie
 	@rm -rf $(SITE) && mkdir -p $(SITE) && touch $(SITE)/.nojekyll
 	@$(tool) slidev build --base $(BASE)
-	@get=$$($(GET)); test -n "$$get" || { echo "README.md has no line that gets the jar of a release"; exit 1; }; \
+	@get=$$($(GET)); test -n "$$get" || { echo "README.md has no line that gets archie from a release"; exit 1; }; \
 	 { echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'; \
 	   echo '<meta name="color-scheme" content="light dark"><title>archie</title>'; \
 	   echo '<body style="font-family: system-ui, sans-serif; max-width: 44rem; margin: 3rem auto; padding: 0 1rem">'; \
 	   echo '<pre>'; $(AS_HTML) $(LOGO); echo '</pre>'; \
 	   echo '<p><button onclick="navigator.clipboard.writeText(document.getElementById(&quot;get&quot;).textContent); this.textContent = &quot;Copied: paste it in your repository ✨&quot;" style="padding: 0.8rem 1.6rem; border: none; border-radius: 2rem; background: #2f7d4f; color: white; font: inherit; font-weight: 600; cursor: pointer">I want Archie ✨</button></p>'; \
 	   echo '<pre id="get" style="white-space: pre-wrap; word-break: break-all; padding: 1rem; border: 1px solid #8884; border-radius: 0.5rem">'"$$get"'</pre>'; \
-	   echo '<p>Run it in your repository, with Java 25: it writes <code>archiew</code>, and <code>./archiew help</code> is Archie.</p><ul>'; \
+	   echo '<p>Run it in your repository: it takes <code>archiew</code>, and <code>./archiew help</code> is Archie, on your Java 25.</p>'; \
+	   echo '<p>Outside a repository, and in a build: <a href="https://github.com/$(GITHUB_REPO)#how-to-get-archie">How to get archie</a>.</p><ul>'; \
 	   for d in $(DECKS)/*.md; do n=$$(basename $$d .md); echo "<li><a href=\"$$n/\">$$(sed -n 's/^title: *//p' $$d | sed -n 1p)</a></li>"; done; \
 	   echo '</ul><p><a href="https://github.com/$(GITHUB_REPO)">The source</a></p></body></html>'; } > $(SITE)/index.html
 	@echo "$(SITE), built to be served under $(BASE)"
 
-# a commit of build/site on top of the branch, made without a checkout; a site that is the same is left as it is
-gh-pages-publish: gh-pages-build   ## publish build/site as the content of the branch gh-pages on origin, which GitHub Pages serves; no branch is checked out
+gh-pages-fetch:   ## the site the run RUN of the workflow cicd built, into build/site; it needs gh, with a token that reads the run
+	@$(a-run)
+	@rm -rf $(SITE) && $(GH) run download $(RUN) --repo $(GITHUB_REPO) --name $(SITE_ARTIFACT) --dir $(SITE)
+	@echo "$(SITE), as the run $(RUN) built it"
+
+# a commit of build/site on top of the branch, made without a checkout; a site that is the same is left as it is.
+# It publishes the site that is there and builds none: what a run built and checked is what is served
+gh-pages-publish:   ## publish build/site, as make gh-pages-build built it or make gh-pages-fetch took it, as the content of the branch gh-pages on origin, which GitHub Pages serves; no branch is checked out
+	@test -f $(SITE)/index.html && test -f $(SITE)/.nojekyll || { echo "no site under $(SITE): make gh-pages-build builds it, and make gh-pages-fetch RUN=<run id> takes the one a run built"; exit 1; }
 	@git fetch -q origin gh-pages 2>/dev/null || true
 	@cd $(SITE) && export GIT_DIR=$(CURDIR)/.git GIT_WORK_TREE=. GIT_INDEX_FILE=$$(mktemp -u) \
 	  && git add -A -f . && tree=$$(git write-tree) && rm -f $$GIT_INDEX_FILE \
@@ -205,8 +315,11 @@ adr-approve: adr-decide   ## an approval as a commit on the branch of the pull r
 #   gh repo create Mathmagicians/solution-architecture-tools --public --source=. --remote=origin
 gh-init: gh-settings gh-main-protection gh-pages   ## the settings of the repository on GitHub, the protection of main, and GitHub Pages on the branch gh-pages, after the first push; run again, it applies them again
 
-gh-settings:   ## apply .github/repository.json to the repository on GitHub: how a pull request merges, what the repository offers; then print them as GitHub holds them
+# immutable releases take no body: the file says on or off, and the setting is put or deleted
+gh-settings:   ## apply .github/repository.json to the repository on GitHub: how a pull request merges, what the repository offers; and .github/immutable-releases.json: a release that is published keeps its files and its tag; then print them as GitHub holds them
 	@$(GH) api --silent --method PATCH repos/$(GITHUB_REPO) --input .github/repository.json
+	@if grep -q '"enabled": true' .github/immutable-releases.json; then method=PUT; else method=DELETE; fi; \
+	 $(GH) api --silent --method $$method repos/$(GITHUB_REPO)/immutable-releases
 	@$(MAKE) --no-print-directory gh-settings-check
 
 gh-main-protection:   ## apply .github/branch-protection.json to main; main is on GitHub, after the first push; then print the protection as GitHub holds it
@@ -230,27 +343,36 @@ gh-check: gh-settings-check gh-main-protection-check gh-pages-check   ## the set
 
 gh-settings-check:   ## the settings of the repository as GitHub holds them, a line each
 	@$(GH) api repos/$(GITHUB_REPO) --jq '"$(GITHUB_REPO), \(.visibility)", "  description: \(.description)", "  wiki: \(.has_wiki)", "  projects: \(.has_projects)", "  squash merge: \(.allow_squash_merge)", "  merge commit: \(.allow_merge_commit)", "  rebase merge: \(.allow_rebase_merge)", "  auto merge: \(.allow_auto_merge)", "  delete branch on merge: \(.delete_branch_on_merge)"'
+	@$(GH) api repos/$(GITHUB_REPO)/immutable-releases --jq '"  immutable releases: \(.enabled)"' 2>/dev/null || echo "  immutable releases: false"
 
 gh-main-protection-check:   ## the protection of main as GitHub holds it, a line each; red when main is not protected
 	@$(GH) api repos/$(GITHUB_REPO)/branches/main/protection --jq '"main is protected", "  required checks: \(.required_status_checks.contexts | join(", "))", "  branch up to date before merge: \(.required_status_checks.strict)", "  admins included: \(.enforce_admins.enabled)", "  approving reviews: \(.required_pull_request_reviews.required_approving_review_count)", "  linear history: \(.required_linear_history.enabled)", "  force push: \(.allow_force_pushes.enabled)", "  deletions: \(.allow_deletions.enabled)"'
 
 # a build on a tagged commit says the version of the tag: the pipeline tags on the runner, builds and checks, and
 # pushes the tag when the build is green
-git-tag-local:   ## tag v<RELEASE> on HEAD, on this machine only, so a build says the version it is released as; a tag that is there is left as it is
+git-tag-local:   ## tag v<RELEASE> on HEAD, on this machine only, so a build says the version it is released as; a tag that is on HEAD is left as it is, and one on another commit is refused
 	@git rev-parse -q --verify refs/tags/v$(RELEASE) > /dev/null || git tag -a v$(RELEASE) -m "release $(RELEASE)"
+	@test "$$(git rev-parse 'v$(RELEASE)^{commit}')" = "$$(git rev-parse HEAD)" || { echo "v$(RELEASE) is on another commit than HEAD: a version is released from one commit"; exit 1; }
 
-git-tag: git-tag-local   ## tag v<RELEASE> on HEAD and push it; a tag that is there is left as it is; RELEASE defaults to the version of a tagged HEAD, else the next
+git-tag: git-tag-local   ## tag v<RELEASE> on HEAD and push it; a tag that is on HEAD is left as it is, and one on another commit is refused; RELEASE defaults to the version of a tagged HEAD, else the next
 	@git push -q origin v$(RELEASE)
 
-gh-release:   ## the release v<RELEASE> on GitHub Releases, where a download is put; the tag is there, make git-tag; a release that is there is left as it is
-	@$(GH) release view v$(RELEASE) > /dev/null 2>&1 || $(GH) release create v$(RELEASE) --verify-tag --title "$(NAME) $(RELEASE)" --generate-notes
-	@$(GH) release view v$(RELEASE) --json url --jq '"released: \(.url)"'
-
-gh-release-jar: jar  ## put the jar on the release v<RELEASE>, after it said its version; a jar that is there is put again
-	@$(GH) release upload v$(RELEASE) $(JAR) --clobber
-
-gh-release-download: download-check  ## put the download of this machine on the release v<RELEASE>, after its check; a download that is there is put again
-	@$(GH) release upload v$(RELEASE) $(DOWNLOAD) --clobber
+# a release is published with its files, and does not change after: a wrapper holds the jar of a version to its
+# SHA-256. gh release create with files makes a draft, puts each file on it, and publishes it. A release that is
+# there, a draft a run left or one without a file, gets what it misses and is published; a file it holds stays.
+# Its notes open with how to get it, so the one who lands on a release knows what to do, and name its features;
+# gh adds what changed
+gh-release: release-check   ## publish the release v<RELEASE> on GitHub Releases with the files build/staged holds, the jar and its wrapper, as a run checked and staged them, and with how to get archie and its features as its notes; the tag is there, make git-tag; red before it writes when a file is missing, and a file a release holds is left as it is
+	@files="$(RELEASE_FILES)"; \
+	 for file in $$files; do test -f $$file || { echo "$(STAGED_FILES) holds no $$(basename $$file): make release-fetch RUN=<run id> takes the files a run staged"; exit 1; }; done; \
+	 if $(GH) release view v$(RELEASE) > /dev/null 2>&1; then \
+	   held=$$($(GH) release view v$(RELEASE) --json assets --jq '.assets[].name') || exit 1; \
+	   for file in $$files; do name=$$(basename $$file); \
+	     if echo "$$held" | grep -qxF "$$name"; then echo "$$name is on the release, and stays as it is"; \
+	     else $(GH) release upload v$(RELEASE) $$file || exit 1; fi; done; \
+	   draft=$$($(GH) release view v$(RELEASE) --json isDraft --jq .isDraft) || exit 1; \
+	   if [ "$$draft" = true ]; then $(GH) release edit v$(RELEASE) --draft=false > /dev/null || exit 1; fi; \
+	 else $(GH) release create v$(RELEASE) $$files --verify-tag --title "$(NAME) $(RELEASE)" --notes "$$(cat $(NOTES))" --generate-notes > /dev/null || exit 1; fi
 	@$(GH) release view v$(RELEASE) --json url,assets --jq '"released: \(.url)", (.assets[] | "  \(.name)")'
 
 # what stays on the machine, beside this file

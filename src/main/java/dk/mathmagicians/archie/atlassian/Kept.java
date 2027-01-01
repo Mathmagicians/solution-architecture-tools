@@ -180,8 +180,9 @@ final class Kept {
             Matcher link = A_LINK_ON_WORDS.matcher(part);
             while (link.find()) {
                 int words = link.group(1) != null ? 1 : 2;
-                String title = TITLED.formatted(named.get(link.group(words)));
-                if (leadsTo(link.group()).equals(List.of(title))
+                String title = named.getOrDefault(link.group(words), "");
+                String byItsName = TITLED.formatted(Storage.inAnAttribute(title));
+                if (leadsTo(link.group()).equals(List.of(byItsName))
                         && !link.group().contains(Name.SPACE_KEY)) {
                     continue;
                 }

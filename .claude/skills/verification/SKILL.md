@@ -1,12 +1,12 @@
 ---
 name: verification
-description: The Verification phase of the spec-driven method. A release's verification.md holds the release checks on the pull request and the gate In production, the download of the release running on each machine it is built for. Use when the features of a release are Spec green, when preparing its pull request, and after the merge to check the release.
+description: The Verification phase of the spec-driven method. A release's verification.md holds the release checks on the pull request and the gate In production, the wrapper and the jar of the release running archie at its version. Use when the features of a release are Spec green, when preparing its pull request, and after the merge to check the release.
 ---
 
 # Verification
 
-Verification closes a release: the release checks on its pull request, then, after the merge, the download of
-the release running on each machine it is built for. Its file is the release folder's `*verification.md`. The gate that closes
+Verification closes a release: the release checks on its pull request, then, after the merge, the wrapper and
+the jar of the release running archie at its version. Its file is the release folder's `*verification.md`. The gate that closes
 it is **In production**, once per release. The method, the folders, and the other phases are in
 `plan-and-supervise`.
 
@@ -33,10 +33,13 @@ After the merge:
 
 | Check | How |
 |---|---|
-| `v<version>` is on the merge commit, and the release holds a download per machine | `gh api repos/<repo>/tags`; the release's page |
-| The download runs on each machine it is built for | `archie --version` and `archie help` from the download |
+| `v<version>` is on the merge commit, and the release holds its jar and its wrapper | `gh api repos/<repo>/tags`; the release's page |
+| The line of How to get archie takes the wrapper of the release, and the wrapper runs it | the line of the README, run in an empty folder, then `./archiew --version` |
+| The line of the jar takes it, and the jar says the version | the line of the README, run in an empty folder, then `java -jar archie-<version>.jar --version` |
+| A file of the release is held to its build | `gh attestation verify <file> -R <repo>` |
+| The package is on GitHub Packages at the version | the step of `cd` that publishes it, and the page of the package |
 
-Evidence presented: the runs by id, the PR's checks, and what each download printed.
+Evidence presented: the runs by id, the PR's checks, and what the wrapper and the jar said.
 `*verification.md` records each check with its evidence and date. On the yes, the release is in production, and the
 bookkeeping below closes it.
 

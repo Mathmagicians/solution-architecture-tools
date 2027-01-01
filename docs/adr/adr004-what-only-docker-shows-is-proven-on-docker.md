@@ -35,9 +35,10 @@ command line that was installed, on the Docker of the pipeline, because a stand-
 does.
 <!-- /nugget -->
 
-- A step of [`cicd.yaml`](../../.github/workflows/cicd.yaml) builds a deck of this repository,
-  `archie slidev build archies-journey`, in a pull request and before the tag of a release, and holds the site
-  to the picture and the drawing the deck gets.
+- Two steps of [`cicd.yaml`](../../.github/workflows/cicd.yaml) play it, in a pull request and before the tag of
+  a release. `make slides-mounts-check` builds a deck of this repository, `archie slidev build archies-journey`,
+  and holds the site to the picture and the drawing the deck gets. `make docker-root-check` holds what Docker
+  wrote to its owner, the one who ran the tool. The same targets play it on a machine with Docker.
 - A unit test proves what the tool decides, which folders a deck gets and which command line it builds, and
   asks no Docker.
 - No new test gives Docker a stand-in for what Docker does.

@@ -13,6 +13,7 @@ make target. Nothing is set by hand in the browser.
 | File | Holds | Applied by |
 |---|---|---|
 | `.github/repository.json` | how a pull request merges, what the repository offers, its description | `make gh-settings` |
+| `.github/immutable-releases.json` | whether a release that is published keeps its files and its tag: GitHub refuses a change of them | `make gh-settings`, which puts the setting or deletes it: it takes no body |
 | `.github/branch-protection.json` | the protection of `main`: the required checks, linear history, no force push, admins included | `make gh-main-protection` |
 | `.github/pages.json` | GitHub Pages: the branch and the folder it serves | `make gh-pages` |
 

@@ -10,7 +10,7 @@
 # and --global, into ~/.archie, for every repository.
 
 # The sources, for archie lint, which holds them to one home per fact. It needs the compiler of a JDK, which
-# the download for Linux brings, and reads the sources once the line below names their folder
+# ./archiew runs the tool on, and reads the sources once the line below names their folder
 lint:
   # The folder of the Java sources, from this file. A text a class types that stands in two places is a
   # finding, with both places. A text two facts spell alike has a line in the file two-facts.txt of that
@@ -92,7 +92,7 @@ slidev:
   enabled: true
   # The folder of the decks, from this file: a .md file is a deck. Leave it out for docs/slides
   # decks: docs/slides
-  # Your own Dockerfile for Slidev, a file from this file, built and played in place of the tool's image
+  # The Dockerfile for Slidev, a file from this file: the tool builds its image, and plays the decks in it
   dockerfile: docs/slides/Dockerfile
   # The one port archie slidev up plays a deck on: one deck plays at a time
   # port: 3333

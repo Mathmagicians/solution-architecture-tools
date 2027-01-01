@@ -54,6 +54,7 @@ document, a skill. A check that does not apply is named as such in the report, n
 | The rule | a behaviour stands in the plan before its code | the entry of the plan | the `plan-and-supervise` and `orchestrator` skills |
 | Test first | each behaviour has a test that was red for the reason the behaviour was missing, and is green | the test, by its name | the `testing` skill |
 | The ground rules | the change holds each of the four rules of the design it reaches: every row of The round trip, every row of The command line, and the tests of the release before, green and unchanged | the test of each row, by its name, and for a rule the change does not reach, the line that says so | `CLAUDE.md`, The ground rules of the design; this skill, The round trip and The command line |
+| The decision records | each record of `docs/adr` the change reaches was read before the change was drawn, and the change holds its decision: a job, a step, or a release target ADR003, The pipeline; an external, a version, an image ADR003; what starts Docker ADR003 and ADR004; a command, a flag, a help ADR002; the stack and make ADR001. A change that cannot hold a record stops: the record is changed first, on its own go, and decided again | per record, the line of its decision the change holds, with the file that holds it; for a record the change does not reach, the line that says so | `docs/adr`, listed by `archie adr list`; the constitution, ADR000 |
 | The build | `make check` on the tree as it is: the format, a compile without a warning, the unit tests, the jar | the test line | `CLAUDE.md`, The test line |
 | The standards | every file the change touches holds the `archie-dry`, `testing`, `code-comments`, and `voice` skills, as a whole, and the diff has no finding above Minor | "no findings", or each finding with its fix | the `review-standard` skill |
 | The kind | the defect the work fixes is gone from the whole tree, and so is each defect a check found on the way | the search, as the command that was run, and what it printed | this skill, A defect and its kind |
@@ -66,6 +67,10 @@ document, a skill. A check that does not apply is named as such in the report, n
 - The standards are checked by reading every changed file in full, and by the search the `review-standard` skill
   names. A look at the diff alone misses the copy in the file next to it.
 - What a check found is fixed before the gate, unasked, in the change and beside it: A defect and its kind.
+- A record is a decision that was taken, so it is read first and never rediscovered: a design that a record
+  already left behind, one job that builds and releases, a container that plays as root, is a defect of the
+  change that drew it. Work that breaks a record is reported as written, with the record it breaks, and never as
+  done.
 
 ## The round trip
 
@@ -104,7 +109,7 @@ holds the grammar; the rows below are what a change is played against, each by a
 | adds or changes a form of a command | the help of the command lists the form, and the usage a refusal answers with is the forms of the help, `ArchieTest`; the README's list of commands and its section say it |
 | adds a sign or a line a command prints | the help says what it means, `PlanTest`, and so does the README's table of the letters |
 | takes an argument, a file, or what stands after `--` | one that names nothing is refused with the usage, before an account is asked and before anything is written: it is never taken as everything |
-| adds a command to an area | it reads as its twin in the other areas, the same word, the same order, the same sign: `list` of the records, of the decks, and of the pages |
+| adds a command to an area | it reads as the same command of the other areas, the same word, the same order, the same sign: `list` of the records, of the decks, and of the pages |
 | is refused | it names the file, the setting, or the argument, and what to do, and it ends as the record says, with 1, or with 2 for what it does not know |
 | writes | `status` prints the line first and writes nothing, and what the write set, a command reads back |
 

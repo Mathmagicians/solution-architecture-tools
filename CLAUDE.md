@@ -99,6 +99,9 @@ and every feature, in a release and in a fix, and none of them is asked, traded 
   list, or a feature of a later release.
 - A design that cannot hold one of them stops before the code: the case goes to themathmagician with its facts,
   as a question of its map.
+- A decision record of `docs/adr` binds as the four do: the records a change reaches are read before it is
+  drawn, and a change that does not hold one is never reported as done. The check is The decision records, in
+  the done gate of the `software-factory` skill.
 
 ## Documentation rules
 
@@ -226,3 +229,5 @@ UNIT <passed>/<total> | BDD <passed>/<total> | <pending> pending | <failed> fail
 - Write feature or domain code when themathmagician asks for it.
 - Keep to the asked scope. What no standard decides is listed as a finding. A defect against a standard is never
   listed: it is fixed as its kind, the `software-factory` skill, A defect and its kind.
+- A finding is written as the `findings` skill says, in a reply, a report, and a message to a peer: where it
+  is, what is seen and what should be, who it hurts, and what happens next.

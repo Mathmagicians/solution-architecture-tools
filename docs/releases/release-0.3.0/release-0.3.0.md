@@ -2,12 +2,13 @@
 
 | **Version** | **Date** | **Updated** | **Branch** |
 |---|---|---|---|
-| 0.3.0 | 2026-12-12 | 2026-12-30 | `tool-evolves-as-dog-food` |
+| 0.3.0 | 2026-12-12 | 2027-01-01 | `tool-evolves-as-dog-food` |
 
 What a command does is in the README; a row here is where it lives and what proves it. The checks of the
 release are [its verification](verification.md). It follows
 [release 0.2.0](../archived/release-0.2.0/release-0.2.0.md).
 
+<!-- nugget: features -->
 | Feature | The code | Its proof |
 |---|---|---|
 | A quote over an empty line is one info panel | `atlassian/Storage`, `FromStorage` | 2026-12-22, `StorageTest`, `FromStorageTest`, `RoundTripTest` |
@@ -23,9 +24,18 @@ release are [its verification](verification.md). It follows
 | The help of `confluence` and of `jira` lists every form, and two dashes with no file are answered with the usage | `atlassian/Atlassian`, `Confluence`, `Jira`, `Plan` | 2026-12-30, `ArchieTest`, `PlanTest` |
 | `archie lint` holds the Java sources to one home per fact | `Lint`, `Sources` | 2026-12-29, `LintTest`, and `DryTest`, which plays it on this repository |
 | The jar of a release carries its version, `archie-<version>.jar` | `build.gradle`, `Makefile` | `make jar` |
-| The download brings the compiler `archie lint` reads the sources with | `build.gradle`, `Makefile` | `make download-check` |
 | Kroki 0.39.0, which fixes five advisories against 0.38.0 | `defaults.yaml` | 2026-12-30, `archie diagrams generate` drew the two drawings, and the mark of each names the images |
 | A deck gets the folders `slidev.mounts` names beside its decks | `Slidev`, `Settings`, `Lint` | 2026-12-30, `SlidevMountsTest`, `LintTest`; on Docker by a step of `cicd.yaml`, [ADR004](../../adr/adr004-what-only-docker-shows-is-proven-on-docker.md) |
+| What Slidev writes in Docker belongs to the one who runs the tool, and never to root: the image is built for the owner, and the tool makes the folders a mount lands at | `Slidev`, `docs/slides/Dockerfile`, `Makefile` | 2026-12-31, `SlidevTest`; on Docker by the same step, open in [its verification](verification.md) |
+| `archie lint` reads the Dockerfile the setting `slidev.dockerfile` names, and holds it to a user that is not root: a last stage that names no `USER` is a finding at its `FROM`, and a last `USER` that is root, by its name or its number, a finding at its line; a `USER` the build names, `USER ${OWNER}`, is none | `Dockerfile`, `Lint` | 2026-12-31, `LintTest`; `DryTest` plays it on the Dockerfile of this repository |
+| A release is one build, promoted: `ci` runs on every push, builds the jar and the site once, and hands them to the run; `cd` alone publishes what it takes, the release with its files, the package, and the site, and a file of a release stays as it is | `cicd.yaml`, `Makefile`, [ADR003](../../adr/adr003-toolchain-security-and-dependency-management.md), The pipeline | written 2027-01-01, `make release-stage` and `make release-check` played on a laptop; its runs are open in [its verification](verification.md) |
+| archie is handed out as one jar and its wrapper, and no Java: a release holds `archie-<version>.jar`, `archiew`, `archiew.bat`, and `archiew.properties`, and nothing built for a machine. The zip with a Java, which 0.3.0 brought for Linux, is not built | `cicd.yaml`, `Makefile` | 2027-01-01, `make release-stage` played on a laptop; on a release, open in [its verification](verification.md) |
+| A release says how to get archie and names its features: its notes open with the section How to get archie of the README, as the README has it, so the button I want Archie of a deck lands on what to do, and go on with this table under the heading Features | `Makefile`, the nugget `get-archie` of `README.md`, the nugget `features` of this overview | 2027-01-01, staged by `make release-stage`, and held by `make release-check`; on a release, open in [its verification](verification.md) |
+| How to get archie names the release in its lines: one line takes the wrapper, `archiew`, `archiew.bat`, and `archiew.properties`, from that release, and one line its jar, for `java -jar`. The pull request of a release writes its version there, and `ci` is red on a README that names another | `README.md`, `Makefile` | 2027-01-01, `make release-stage` played on a laptop, red on another release and green on the one the README names; the lines, open in [its verification](verification.md) |
+| A file of a release is held to the build that made it: `cd` attests the jar and the wrapper, and `gh attestation verify <file> -R Mathmagicians/solution-architecture-tools` says which run of which commit built it | `cicd.yaml` | written 2027-01-01; on a release, open in [its verification](verification.md) |
+| The jar is a package of GitHub Packages, `dk.mathmagicians.tools:archie`, for a build that takes archie as a dependency; Maven Central is not used | `build.gradle`, `Makefile`, `cicd.yaml` | written 2027-01-01, staged by `make gh-packages-stage`; published by `cd`, open in [its verification](verification.md) |
+| Behind a proxy of a company, as Artifactory, a machine names its mirror of GitHub once, `ARCHIEW_MIRROR=<base address>/`, and `./archiew` takes the jar of every repository from there; the committed files keep the public address, and a line `url=` of the properties still names the jar | `archiew`, `archiew.bat` | 2027-01-01, `WrapperTest`, which plays `archiew` on a folder as the mirror |
+<!-- /nugget -->
 
 ## Decided in this release
 

@@ -367,6 +367,11 @@ final class Trench {
     /// texts with a sign the storage format escapes: an ampersand, and an angle
     static final String DIG_AND_CLIMB = "Dig & climb";
 
+    /// the title of a page that holds a quote, and the name of its file
+    static final String THE_DEEP_END = "The \"Deep\" End";
+
+    static final String DEEP_END = "deep-end";
+
     static final String LESS = "a < b";
 
     /// A language Confluence has a name for beside Bash, what a fence of it holds, and a language

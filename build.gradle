@@ -3,6 +3,7 @@
 plugins {
     id 'java'
     id 'application'
+    id 'maven-publish'
     id 'com.diffplug.spotless' version '8.10.4'
 }
 
@@ -114,22 +115,6 @@ application {
     mainClass = 'dk.mathmagicians.archie.Archie'
 }
 
-// the launcher starts the Java that is beside it, the folder runtime of the download, before the machine's
-tasks.named('startScripts') {
-    doLast {
-        unixScript.text = unixScript.text.replace(
-                '# Determine the Java command to use to start the JVM.',
-                '# The download brings its own Java, the folder runtime.\n' +
-                'if [ -x "$APP_HOME/runtime/bin/java" ] ; then JAVA_HOME=$APP_HOME/runtime ; fi\n\n' +
-                '# Determine the Java command to use to start the JVM.')
-        windowsScript.text = windowsScript.text.replace(
-                '@rem Find java.exe',
-                '@rem The download brings its own Java, the folder runtime.\r\n' +
-                'if exist "%APP_HOME%\\runtime\\bin\\java.exe" set JAVA_HOME=%APP_HOME%\\runtime\r\n\r\n' +
-                '@rem Find java.exe')
-    }
-}
-
 // The jar archiew downloads: the tool and what it stands on in one file, run with java -jar on the Java 25 of a
 // machine, the same file on every operating system.
 tasks.register('runnableJar', Jar) {
@@ -148,54 +133,30 @@ tasks.register('runnableJar', Jar) {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-// The download: the tool with a Java of its own, cut by jlink to the modules the tool runs on, so a machine needs
-// no Java. jlink cuts for the machine it runs on, so the download is built once per operating system.
-// java.logging is what SnakeYAML logs with, java.net.http what calls Atlassian, and jdk.compiler what archie lint
-// reads the Java sources with.
-def runtimeModules = 'java.base,java.logging,java.net.http,jdk.compiler'
-def toolchainHome = javaToolchains.launcherFor(java.toolchain).map { it.metadata.installationPath.asFile }
-def runtimeFolder = layout.buildDirectory.dir('runtime')
-
-tasks.register('runtime', Exec) {
-    description = 'Cuts the Java the download brings, with jlink.'
-    group = 'distribution'
-    inputs.property 'modules', runtimeModules
-    outputs.dir runtimeFolder
-    def output = runtimeFolder.get().asFile
-    // jlink writes into no folder that is there
-    doFirst { output.deleteDir() }
-    executable = new File(toolchainHome.get(), 'bin/jlink').path
-    args '--add-modules', runtimeModules, '--strip-debug', '--no-header-files', '--no-man-pages',
-            '--compress', 'zip-9', '--output', output.path
-}
-
-// macos-aarch64, linux-x64, windows-x64: the machine the download is for
-def osName = System.getProperty('os.name').toLowerCase()
-def machine = (osName.contains('mac') ? 'macos' : osName.contains('win') ? 'windows' : 'linux') + '-' +
-        (System.getProperty('os.arch') in ['aarch64', 'arm64'] ? 'aarch64' : 'x64')
-
-distributions {
-    standalone {
-        distributionBaseName = 'archie'
-        distributionClassifier = machine
-        contents {
-            with distributions.main.contents
-            // an archive gives a file no right to run unless it is said: java, and what java starts a program with
-            from(tasks.named('runtime')) {
-                into 'runtime'
-                eachFile { file ->
-                    if (file.file.canExecute()) {
-                        file.permissions { unix('rwxr-xr-x') }
+// The package: that jar on GitHub Packages, for a build that takes the tool as a dependency. It is staged as a
+// Maven repository of files, which make names too, and the job that publishes puts the files up as they are.
+publishing {
+    publications {
+        archie(MavenPublication) {
+            artifactId = 'archie'
+            artifact tasks.named('runnableJar')
+            pom {
+                name = 'archie'
+                description = 'A command line for a solution architect.'
+                url = 'https://github.com/Mathmagicians/solution-architecture-tools'
+                licenses {
+                    license {
+                        name = 'MIT'
+                        url = 'https://github.com/Mathmagicians/solution-architecture-tools/blob/main/LICENSE'
                     }
                 }
             }
         }
     }
-}
-
-tasks.register('machine') {
-    description = 'Prints the machine the download of this build is for.'
-    group = 'help'
-    def name = machine
-    doLast { println name }
+    repositories {
+        maven {
+            name = 'staged'
+            url = layout.buildDirectory.dir('staged-package')
+        }
+    }
 }

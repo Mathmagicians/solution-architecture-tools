@@ -214,10 +214,6 @@ Decided 2026-12-12: absolutely nothing company specific goes with the tool.
 - `archie brief` played with `claude`, and `archie check` played with a site, with Docker, and with `claude`
 - a section of the README for the briefs, beside the workflows it has
 
-### Rule: The tool is a package, its version named once
-
-- a release puts the tool on GitHub Packages under its version, so a build takes it as a dependency
-
 ### Rule: The README says how to set the tool up and how a page is written
 
 - each scope of a token with the command that needs it
@@ -226,9 +222,7 @@ Decided 2026-12-12: absolutely nothing company specific goes with the tool.
 
 1. A plan in a public repository names `data-contracts-poc` and its files as the tool's first user, as drawn, or
    names no repository?
-2. The tool on GitHub Packages: still wanted, now that a repository takes the tool by `archiew`, the jar of a
-   release?
-3. `architecture-discovery` moves into `solution-architecture-tools` and becomes `archie architecture`, or
+2. `architecture-discovery` moves into `solution-architecture-tools` and becomes `archie architecture`, or
    stays where it is, as drawn?
 
 ## archie confluence and jira, what the scripts do today
@@ -587,8 +581,10 @@ reading the advisories.
 - an image a Dockerfile, a compose file, or a workflow names by a tag alone:
   `Dockerfile:1: node:24: is named without the digest of its tag`
 - an image a setting of `archie.yaml` names by a tag alone, `diagrams.image`: a finding of the same words
-- an action a workflow names by a tag or a branch:
-  `.github/workflows/build.yaml:12: actions/checkout@v7: is named by a tag, and by no commit SHA`
+- themathmagician, 2026-12-31: "we trust ghs own actions". An action of GitHub's own, `actions/<name>`, is named
+  by its major version, and is no finding
+- an action of another publisher that a workflow names by a tag or a branch:
+  `.github/workflows/build.yaml:12: gradle/actions/setup-gradle@v6: is named by a tag, and by no commit SHA`
 - a wrapper of Gradle without `distributionSha256Sum`, and a build of Gradle without
   `gradle/verification-metadata.xml`: a finding each
 - `archiew.properties` without its `sha256`: a finding
@@ -613,7 +609,8 @@ reading the advisories.
 
 - `make check` plays `archie lint` on the repository, as `DryTest` does for one home per fact: a pin that is
   missing is a red build
-- the actions of `cicd.yaml` and `adr.yaml` are named by their commit SHA, with the tag in a comment
+- GitHub's own actions of `cicd.yaml` and `adr.yaml` stay named by their major version; an action of another
+  publisher, `gradle/actions/setup-gradle`, is named by its commit SHA, with the tag in a comment
 - the workflow of the week runs on this repository
 
 **Questions**
@@ -641,7 +638,8 @@ reading the advisories.
 
 **Decisions for docs/adr, by title**
 
-- An action is named by its commit SHA: ADR003, updated
+- GitHub's own actions are trusted, and named by their major version; an action of another publisher is named by
+  its commit SHA: ADR003, updated
 
 ## archie slides
 

@@ -1,5 +1,6 @@
-@rem archiew.bat is the twin of archiew for cmd and PowerShell: what it reads, what it checks, and what it says
-@rem are the script's. A machine needs Java 25, and curl and certutil, which Windows brings.
+@rem archiew.bat runs archie in cmd and PowerShell, at the version archiew.properties names, as archiew does in
+@rem a shell. A machine needs Java 25, and curl and certutil, which Windows brings. Behind a proxy,
+@rem ARCHIEW_MIRROR names the machine's mirror of GitHub, with its trailing slash.
 
 @if "%DEBUG%"=="" @echo off
 setlocal EnableExtensions
@@ -31,7 +32,10 @@ if "%JARS%"=="" set JARS=%USERPROFILE%\.cache\archiew
 set JAR=%JARS%\archie-%VERSION%.jar
 if exist "%JAR%" goto check
 
-if "%URL%"=="" set URL=https://github.com/Mathmagicians/solution-architecture-tools/releases/download/v%VERSION%/archie-%VERSION%.jar
+@rem a line url= of the properties names the jar; without it the jar is on its release, on GitHub or the mirror
+set MIRROR=%ARCHIEW_MIRROR%
+if "%MIRROR%"=="" set MIRROR=https://github.com/
+if "%URL%"=="" set URL=%MIRROR%Mathmagicians/solution-architecture-tools/releases/download/v%VERSION%/archie-%VERSION%.jar
 if not exist "%JARS%" mkdir "%JARS%"
 curl.exe -fsSL -o "%JAR%.part" "%URL%"
 if %ERRORLEVEL% equ 0 goto downloaded

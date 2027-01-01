@@ -21,8 +21,8 @@ A feature is told by where it lives: the class, its test, and the files beside t
 | A record in a pull request: red while Draft, and an approval is a commit by the one who approves | `make adr-check`, `adr-decide`, `adr-approve`, `.github/workflows/adr.yaml` | not played: no pull request was approved by a second person |
 | `archie nugget`: a named part of a file, and its address | `Nugget` | `NuggetTest` |
 | `archie slidev`: `up`, `check`, `down`, `export`, `build`, with the nuggets of a deck in place | `Slidev`, `docs/slides` | `SlidevTest`, Docker faked |
-| The site of the decks on GitHub Pages | `make gh-pages-build`, `gh-pages-publish`, `gh-pages-check`, the job `release` of `.github/workflows/cicd.yaml` | the run of the workflow on the merge |
-| The download: the tool with the three modules of Java it runs on, a zip per machine | `build.gradle`, `make download`, `download-check`, the job `release` of `.github/workflows/cicd.yaml` | `make download-check`, on macOS and on Linux |
+| The site of the decks on GitHub Pages | `make gh-pages-build`, `gh-pages-publish`, `gh-pages-check`, the jobs `ci` and `cd` of `.github/workflows/cicd.yaml` | the run of the workflow on the merge |
+| The download: the tool with the three modules of Java it runs on, a zip per machine | `build.gradle`, `make download`, `download-check`, the jobs `ci` and `cd` of `.github/workflows/cicd.yaml` | `make download-check`, on macOS and on Linux |
 | The example of the Trench team | `example/` | the tests of the renderers play on it |
 | The repository: public, MIT, its build, its pipeline, its settings on GitHub | `LICENSE`, `Makefile`, `.github/` | `make check`, `make gh-check` |
 
